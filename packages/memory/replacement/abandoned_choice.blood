@@ -1,0 +1,39 @@
+namespace etch.memory
+
+// "vitest instead of jest" outdates the rule that says to use jest
+fn drops_what_it_used(old: Draft, new: Draft) -> bool {
+    let old_words = split_words(std.text.lower(old.title))
+
+    for name in list_dropped_names(std.text.lower("${new.title}\n${new.body}")) {
+        if asks_to_use(old_words, name) { return true }
+    }
+
+    false
+}
+
+fn list_dropped_names(text: str) -> Vec<str> {
+    let markers: Vec<str> = ["instead of ", "moved from ", "switched from ", "en vez de ", "en lugar de "]
+    let names: Vec<str> = []
+
+    for marker in markers {
+        let parts = text.split(marker)
+        for index in 1..parts.len() {
+            let name = split_words(parts[index]).get_cloned(0).unwrap_or("")
+            if name.len() >= 2 && !filler_words().contains(name) { names.push(move name) }
+        }
+    }
+
+    names
+}
+
+fn asks_to_use(words: Vec<str>, name: str) -> bool {
+    let verbs: Vec<str> = ["use", "uses", "using", "usa", "usar"]
+    let negations: Vec<str> = ["never", "not", "no", "nunca"]
+
+    for position in 1..words.len() {
+        if words[position] != name || !verbs.contains(words[position - 1]) { continue }
+        if position < 2 || !negations.contains(words[position - 2]) { return true }
+    }
+
+    false
+}
