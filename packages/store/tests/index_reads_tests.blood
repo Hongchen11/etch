@@ -1,0 +1,21 @@
+namespace etch.store
+
+test "the index lists newest and most used current memories of one project" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let first = insert_memory(mut store.database, PROJECT, decision("first", "body"), 1)? ?? 0
+        let second = insert_memory(mut store.database, PROJECT, decision("second", "body"), 2)? ?? 0
+        let _ = insert_memory(mut store.database, "/code/other", decision("elsewhere", "body"), 3)?
+        mark_memories_used(mut store.database, [first])?
+
+        let newest = list_newest_entries(mut store.database, PROJECT, 10)?
+        let most_used = list_most_used_entries(mut store.database, PROJECT, 10)?
+
+        assert newest.len() == 2
+        assert newest[0].id == second
+        assert most_used.len() == 1
+        assert most_used[0].id == first
+    }
+}
