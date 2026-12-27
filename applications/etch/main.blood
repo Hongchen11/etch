@@ -1,0 +1,7 @@
+namespace etch
+
+pub const USAGE: str = "etch: hook <event> | search <project> <query> | save | context <project> | mcp\n"
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(USAGE)?
+}

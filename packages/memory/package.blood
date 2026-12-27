@@ -1,0 +1,5 @@
+Package {
+    name: "etch.memory"
+    src: "."
+    caps: []
+}

@@ -1,0 +1,15 @@
+{
+  "name": "etch",
+  "private": true,
+  "type": "module",
+  "workspaces": ["applications/landing"],
+  "scripts": {
+    "prepare": "lefthook install",
+    "dev": "bun run --cwd applications/landing dev",
+    "build": "bun run --cwd applications/landing build",
+    "check:types": "bun run --cwd applications/landing check:types"
+  },
+  "devDependencies": {
+    "lefthook": "2.3.3"
+  }
+}
