@@ -1,0 +1,41 @@
+namespace etch.store
+
+pub fn insert_event(mut database: bsqlite.Database, event: etch.memory.Event) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [
+        bsqlite.OwnedVal.text(event.session_id),
+        bsqlite.OwnedVal.text(event.project),
+        bsqlite.OwnedVal.text(etch.memory.agent_name(event.agent)),
+        bsqlite.OwnedVal.text(etch.memory.event_kind_name(event.kind)),
+        bsqlite.OwnedVal.text(event.tool_name),
+        bsqlite.OwnedVal.text(event.body),
+        .Int(event.created_at_in_seconds),
+    ]
+    let _ = execute_waiting_for_lock(mut database, "INSERT INTO events (session_id, project, agent, kind, tool_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", parameters.view_of())?
+}
+
+pub fn list_session_events(mut database: bsqlite.Database, session_id: str) -> Vec<etch.memory.Event> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(session_id)]
+    let rows = database.query_params("SELECT session_id, project, agent, kind, tool_name, body, created_at FROM events WHERE session_id = ? ORDER BY id", parameters.view_of())?
+    let events: Vec<etch.memory.Event> = []
+
+    for row in 0..rows.len() {
+        if read_event(rows, row) is .Some(event) { events.push(move event) }
+    }
+
+    events
+}
+
+fn read_event(rows: bsqlite.RowSet, row: u64) -> Option<etch.memory.Event> {
+    let .Some(agent) = etch.memory.parse_agent(text_at(rows, row, 2)) else { return .None }
+    let .Some(kind) = etch.memory.parse_event_kind(text_at(rows, row, 3)) else { return .None }
+
+    .Some(etch.memory.Event {
+        session_id: text_at(rows, row, 0),
+        project: text_at(rows, row, 1),
+        agent: agent,
+        kind: kind,
+        tool_name: text_at(rows, row, 4),
+        body: text_at(rows, row, 5),
+        created_at_in_seconds: integer_at(rows, row, 6),
+    })
+}

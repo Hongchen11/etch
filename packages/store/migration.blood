@@ -1,0 +1,37 @@
+namespace etch.store
+
+fn read_schema_version(mut database: bsqlite.Database) -> i64 needs { std.sys.Fs } fails { bsqlite.Error } {
+    match (try database.query("SELECT version FROM schema_version")) {
+        .Ok(rows) => integer_at(rows, 0, 0)
+        .Err(error) => {
+            // a new database has no schema_version table yet
+            if error is .Busy { fail error }
+            0
+        }
+    }
+}
+
+fn migrate_schema(mut database: bsqlite.Database, target_version: i64) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = database.exec("BEGIN IMMEDIATE")?
+
+    match (try apply_pending_migrations(mut database, target_version)) {
+        .Ok(_) => { let _ = database.exec("COMMIT")? }
+        .Err(error) => {
+            let _ = database.exec("ROLLBACK")?
+            fail error
+        }
+    }
+}
+
+fn apply_pending_migrations(mut database: bsqlite.Database, target_version: i64) needs { std.sys.Fs } fails { bsqlite.Error } {
+    // read again under the write lock, another process may have migrated
+    let applied_version = read_schema_version(mut database)?
+
+    for version in (applied_version + 1)..=target_version {
+        for statement in migration_statements(version) {
+            let _ = database.exec(statement)?
+        }
+
+        let _ = database.exec_params("UPDATE schema_version SET version = ?", [bsqlite.OwnedVal.Int(version)])?
+    }
+}

@@ -1,0 +1,47 @@
+namespace etch.store
+
+fn seed_candidates(mut database: bsqlite.Database) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let _ = insert_memory(mut database, PROJECT, decision("orm is drizzle", "prisma binary was a pain"), 10)?
+    let _ = insert_memory(mut database, PROJECT, decision("tests run on vitest", "testing the cart"), 20)?
+    let _ = insert_memory(mut database, PROJECT, decision("money is stored in cents", "cart totals never use floats"), 30)?
+    let _ = insert_memory(mut database, "/code/other", decision("cart lives in redis", "cart"), 40)?
+}
+
+test "candidates of the project come with the most matched terms first" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        seed_candidates(mut store.database)?
+
+        let found = find_candidates(mut store.database, PROJECT, "\"cart\" OR \"test\"", 10)?
+
+        assert titles(found) == ["tests run on vitest", "money is stored in cents"]
+    }
+}
+
+test "candidates stop at the limit" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        seed_candidates(mut store.database)?
+
+        assert find_candidates(mut store.database, PROJECT, "\"cart\"", 1)?.len() == 1
+        assert find_candidates(mut store.database, PROJECT, "", 10)?.is_empty()
+    }
+}
+
+test "superseded memories are not candidates" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        seed_candidates(mut store.database)?
+        let .Some(new) = insert_memory(mut store.database, PROJECT, goal("unrelated", "s1"), 50)? else { fail bsqlite.Error.NotFound }
+
+        supersede_memory(mut store.database, 1, new)?
+
+        assert find_candidates(mut store.database, PROJECT, "\"drizzle\"", 10)?.is_empty()
+    }
+}

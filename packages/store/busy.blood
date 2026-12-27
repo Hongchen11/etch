@@ -1,0 +1,39 @@
+namespace etch.store
+
+const BUSY_WAIT_LIMIT_IN_MILLISECONDS: i64 = 2000
+
+// short, a waiter on a stale snapshot only succeeds with a fresh statement
+const BUSY_TIMEOUT_IN_MILLISECONDS: i64 = 50
+
+const BUSY_BACKOFF_IN_MILLISECONDS: i64 = 2
+
+fn execute_waiting_for_lock(mut database: bsqlite.Database, sql: str, params: [bsqlite.OwnedVal]) -> i64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let deadline = busy_deadline()
+    let attempt: i64 = 1
+
+    while std.perf.now_ns() < deadline {
+        match (try database.exec_params(sql, params)) {
+            .Ok(changed_rows) => { return changed_rows }
+            .Err(error) => {
+                if !(error is .Busy) { fail error }
+            }
+        }
+
+        wait_before_retry(attempt)
+        attempt += 1
+    }
+
+    database.exec_params(sql, params)?
+}
+
+fn execute(mut database: bsqlite.Database, sql: str) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let _ = execute_waiting_for_lock(mut database, sql, [])?
+}
+
+fn busy_deadline() -> u64 {
+    std.perf.now_ns() + BUSY_WAIT_LIMIT_IN_MILLISECONDS.to_u64() * 1000000
+}
+
+fn wait_before_retry(attempt: i64) needs { std.sys.Clock } {
+    std.sys.Clock.sleep(std.time.millis(BUSY_BACKOFF_IN_MILLISECONDS * std.num.min(attempt, 5)))
+}

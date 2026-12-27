@@ -1,0 +1,32 @@
+namespace etch.store
+
+const CURRENT_SCHEMA_VERSION: i64 = 2
+
+fn table_statements() -> Vec<str> {
+    [
+        "CREATE TABLE schema_version (version INTEGER NOT NULL)",
+        "INSERT INTO schema_version (version) VALUES (0)",
+        "CREATE TABLE events (id INTEGER PRIMARY KEY, session_id TEXT NOT NULL, project TEXT NOT NULL, agent TEXT NOT NULL, kind TEXT NOT NULL, tool_name TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL)",
+        "CREATE TABLE memories (id INTEGER PRIMARY KEY, project TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, session_id TEXT NOT NULL, agent TEXT NOT NULL, created_at INTEGER NOT NULL, use_count INTEGER NOT NULL DEFAULT 0, superseded_by INTEGER, UNIQUE (project, title))",
+        "CREATE VIRTUAL TABLE memories_search USING fts5(title, body, content='memories', content_rowid='id', tokenize='porter unicode61 remove_diacritics 2')",
+        "CREATE TRIGGER memories_indexed AFTER INSERT ON memories BEGIN INSERT INTO memories_search (rowid, title, body) VALUES (new.id, new.title, new.body); END",
+        "CREATE TRIGGER memories_unindexed AFTER DELETE ON memories BEGIN INSERT INTO memories_search (memories_search, rowid, title, body) VALUES ('delete', old.id, old.title, old.body); END",
+    ]
+}
+
+fn index_statements() -> Vec<str> {
+    [
+        "CREATE INDEX events_by_session ON events (session_id)",
+        "CREATE INDEX events_by_age ON events (created_at)",
+        "CREATE INDEX memories_by_project ON memories (project, created_at DESC) WHERE superseded_by IS NULL",
+        "CREATE INDEX memories_by_age ON memories (created_at DESC) WHERE superseded_by IS NULL",
+        "CREATE INDEX memories_by_session ON memories (session_id)",
+        "CREATE INDEX memories_by_replacement ON memories (superseded_by) WHERE superseded_by IS NOT NULL",
+    ]
+}
+
+fn migration_statements(version: i64) -> Vec<str> {
+    if version == 1 { return table_statements() }
+
+    index_statements()
+}

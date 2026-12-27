@@ -1,0 +1,49 @@
+namespace etch.store
+
+const PROJECT: str = "/code/shop"
+
+linear struct TemporaryStore {
+    pub directory: std.test.TempDir
+    pub database: bsqlite.Database
+}
+
+fn open_temporary_store() -> TemporaryStore needs { std.sys.Clock, std.sys.Env, std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
+    let directory = std.r#test.TempDir.with_prefix("etch-store")?
+
+    match (try open_store("${directory.path()}/nested/etch.db")) {
+        .Ok(database) => TemporaryStore { directory: directory, database: database }
+        .Err(error) => {
+            let _ = try std.r#test.TempDir.close(move directory)
+            fail error
+        }
+    }
+}
+
+fn close_temporary_store(move store: TemporaryStore) needs { std.sys.Fs } {
+    let TemporaryStore { directory, database } = move store
+
+    bsqlite.Database.close(move database)
+    let _ = try std.r#test.TempDir.close(move directory)
+}
+
+fn decision(title: str, body: str) -> etch.memory.Draft {
+    etch.memory.Draft { kind: .Decision, title: title.clone(), body: body.clone(), session_id: "s1", agent: .ClaudeCode }
+}
+
+fn goal(title: str, session_id: str) -> etch.memory.Draft {
+    etch.memory.Draft { kind: .Goal, title: title.clone(), body: "done", session_id: session_id.clone(), agent: .Codex }
+}
+
+fn prompt_event(session_id: str, body: str, created_at_in_seconds: i64) -> etch.memory.Event {
+    etch.memory.Event { session_id: session_id.clone(), project: PROJECT.clone(), agent: .Codex, kind: .Prompt, tool_name: "", body: body.clone(), created_at_in_seconds: created_at_in_seconds }
+}
+
+fn titles(memories: Vec<etch.memory.Memory>) -> Vec<str> {
+    let found: Vec<str> = []
+
+    for memory in memories {
+        found.push(memory.draft.title.clone())
+    }
+
+    found
+}

@@ -1,0 +1,59 @@
+namespace etch.store
+
+@derive(Copy)
+struct TermMatch {
+    pub id: i64
+    pub matched_terms: u64
+}
+
+pub fn find_candidates(mut database: bsqlite.Database, project: str, match_expression: str, limit: u64) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    if match_expression.is_empty() || limit == 0 { return [] }
+
+    let matches = count_term_matches(mut database, project, match_expression)?
+    matches.sort_by(order_by_relevance)
+
+    let ids: Vec<i64> = []
+    for position in 0..std.num.min(limit, matches.len()) {
+        ids.push(matches[position].id)
+    }
+
+    read_memories_in_order(mut database, ids.view_of())?
+}
+
+fn count_term_matches(mut database: bsqlite.Database, project: str, match_expression: str) -> Vec<TermMatch> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let counts: Map<i64, u64> = Map.new()
+
+    // bsqlite has no OR inside MATCH, so every term is searched on its own
+    for term in match_expression.split(" OR ") {
+        let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(term), bsqlite.OwnedVal.text(project)]
+        let rows = database.query_params("SELECT m.id FROM memories_search JOIN memories m ON m.id = memories_search.rowid WHERE memories_search MATCH ? AND m.project = ? AND m.superseded_by IS NULL", parameters.view_of())?
+
+        for row in 0..rows.len() {
+            let id = integer_at(rows, row, 0)
+            counts.insert(id, (counts.lookup(id) ?? 0) + 1)
+        }
+    }
+
+    let matches: Vec<TermMatch> = []
+    for id in counts.keys_view() {
+        matches.push(TermMatch { id: id, matched_terms: counts.lookup(id) ?? 0 })
+    }
+
+    matches
+}
+
+fn order_by_relevance(left: TermMatch, right: TermMatch) -> Ordering {
+    if left.matched_terms != right.matched_terms { return right.matched_terms.cmp(left.matched_terms) }
+
+    right.id.cmp(left.id)
+}
+
+fn read_memories_in_order(mut database: bsqlite.Database, ids: [i64]) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let memories: Vec<etch.memory.Memory> = []
+
+    for id in ids {
+        if read_memory(mut database, id)? is .Some(memory) { memories.push(move memory) }
+    }
+
+    memories
+}

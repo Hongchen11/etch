@@ -1,0 +1,57 @@
+namespace etch.store
+
+const REPLACEMENT_CANDIDATE_LIMIT: u64 = 500
+
+pub fn insert_memory(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, created_at_in_seconds: i64) -> Option<i64> needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    execute(mut database, "BEGIN IMMEDIATE")?
+
+    match (try insert_and_replace(mut database, project, draft, created_at_in_seconds)) {
+        .Ok(id) => {
+            execute(mut database, "COMMIT")?
+            id
+        }
+        .Err(error) => {
+            execute(mut database, "ROLLBACK")?
+            fail error
+        }
+    }
+}
+
+fn insert_and_replace(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, created_at_in_seconds: i64) -> Option<i64> needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [
+        bsqlite.OwnedVal.text(project),
+        bsqlite.OwnedVal.text(etch.memory.kind_name(draft.kind)),
+        bsqlite.OwnedVal.text(draft.title),
+        bsqlite.OwnedVal.text(draft.body),
+        bsqlite.OwnedVal.text(draft.session_id),
+        bsqlite.OwnedVal.text(etch.memory.agent_name(draft.agent)),
+        .Int(created_at_in_seconds),
+    ]
+    let inserted_rows = execute_waiting_for_lock(mut database, "INSERT INTO memories (project, kind, title, body, session_id, agent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (project, title) DO NOTHING", parameters.view_of())?
+    if inserted_rows == 0 { return .None }
+
+    let id = database.last_insert_rowid()
+    mark_replaced_memories(mut database, project, draft, id)?
+
+    .Some(id)
+}
+
+fn mark_replaced_memories(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, new_id: i64) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let older = list_memories(mut database, .Some(project.clone()), .Some(draft.kind), REPLACEMENT_CANDIDATE_LIMIT)?
+
+    for memory in older {
+        if memory.id == new_id || !etch.memory.is_replaced_by(memory.draft, draft) { continue }
+        supersede_memory(mut database, memory.id, new_id)?
+    }
+}
+
+pub fn supersede_memory(mut database: bsqlite.Database, old_id: i64, new_id: i64) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [.Int(new_id), .Int(old_id), .Int(new_id)]
+    let _ = execute_waiting_for_lock(mut database, "UPDATE memories SET superseded_by = ? WHERE id = ? AND id != ?", parameters.view_of())?
+}
+
+pub fn mark_memories_used(mut database: bsqlite.Database, ids: [i64]) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    if ids.len() == 0 { return }
+
+    let _ = execute_waiting_for_lock(mut database, "UPDATE memories SET use_count = use_count + 1 WHERE id IN (${placeholders(ids.len())})", id_parameters(ids).view_of())?
+}

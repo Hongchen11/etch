@@ -1,0 +1,59 @@
+namespace etch.store
+
+const MEMORY_COLUMNS: str = "id, project, kind, title, body, session_id, agent, created_at, use_count, superseded_by"
+
+pub fn list_memories(mut database: bsqlite.Database, project: Option<str>, kind: Option<etch.memory.Kind>, limit: u64) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let conditions = "superseded_by IS NULL"
+    let parameters: Vec<bsqlite.OwnedVal> = []
+
+    if project is .Some(name) {
+        conditions.push(" AND project = ?")
+        parameters.push(bsqlite.OwnedVal.text(name))
+    }
+    if kind is .Some(wanted) {
+        conditions.push(" AND kind = ?")
+        parameters.push(bsqlite.OwnedVal.text(etch.memory.kind_name(wanted)))
+    }
+
+    parameters.push(.Int(limit.to_i64()))
+    query_memories(mut database, "SELECT $MEMORY_COLUMNS FROM memories WHERE $conditions ORDER BY created_at DESC, id DESC LIMIT ?", parameters.view_of())?
+}
+
+pub fn read_memory(mut database: bsqlite.Database, id: i64) -> Option<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [.Int(id)]
+    let memories = query_memories(mut database, "SELECT $MEMORY_COLUMNS FROM memories WHERE id = ?", parameters.view_of())?
+
+    memories.get_cloned(0)
+}
+
+pub fn count_memories(mut database: bsqlite.Database) -> u64 needs { std.sys.Fs } fails { bsqlite.Error } {
+    let rows = database.query("SELECT count(*) FROM memories")?
+
+    integer_at(rows, 0, 0).to_u64()
+}
+
+fn query_memories(mut database: bsqlite.Database, sql: str, parameters: [bsqlite.OwnedVal]) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let rows = database.query_params(sql, parameters)?
+    let memories: Vec<etch.memory.Memory> = []
+
+    for row in 0..rows.len() {
+        if read_memory_row(rows, row) is .Some(memory) { memories.push(move memory) }
+    }
+
+    memories
+}
+
+fn read_memory_row(rows: bsqlite.RowSet, row: u64) -> Option<etch.memory.Memory> {
+    let .Some(kind) = etch.memory.parse_kind(text_at(rows, row, 2)) else { return .None }
+    let .Some(agent) = etch.memory.parse_agent(text_at(rows, row, 6)) else { return .None }
+    let draft = etch.memory.Draft { kind: kind, title: text_at(rows, row, 3), body: text_at(rows, row, 4), session_id: text_at(rows, row, 5), agent: agent }
+
+    .Some(etch.memory.Memory {
+        id: integer_at(rows, row, 0),
+        project: text_at(rows, row, 1),
+        draft: draft,
+        created_at_in_seconds: integer_at(rows, row, 7),
+        use_count: integer_at(rows, row, 8).to_u64(),
+        superseded_by: optional_integer_at(rows, row, 9),
+    })
+}

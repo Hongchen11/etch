@@ -1,0 +1,55 @@
+namespace etch.store
+
+test "the events of one session come back in order" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        insert_event(mut store.database, prompt_event("s1", "add a cart", 10))?
+        insert_event(mut store.database, prompt_event("s2", "other session", 11))?
+        insert_event(mut store.database, prompt_event("s1", "it's \"quoted\"; DROP TABLE events", 12))?
+
+        let events = list_session_events(mut store.database, "s1")?
+
+        assert events.len() == 2
+        assert events[0] == prompt_event("s1", "add a cart", 10)
+        assert events[1].body == "it's \"quoted\"; DROP TABLE events"
+    }
+}
+
+test "events older than the limit are deleted and the rest stay" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        insert_event(mut store.database, prompt_event("s1", "old", 10))?
+        insert_event(mut store.database, prompt_event("s1", "new", 30))?
+
+        assert delete_events_before(mut store.database, 20)? == 1
+        assert list_session_events(mut store.database, "s1")?.len() == 1
+    }
+}
+
+test "expired events are the ones past the retention in days" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        insert_event(mut store.database, prompt_event("s1", "eight days old", 1000000))?
+        insert_event(mut store.database, prompt_event("s1", "six days old", 1172800))?
+
+        assert delete_expired_events(mut store.database, 1691200, DEFAULT_RETENTION_IN_DAYS)? == 1
+        assert list_session_events(mut store.database, "s1")?[0].body == "six days old"
+    }
+}
+
+test "a body with a null byte is stored whole" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        insert_event(mut store.database, prompt_event("s1", "binary\0output", 10))?
+
+        assert list_session_events(mut store.database, "s1")?[0].body == "binary\0output"
+    }
+}

@@ -1,0 +1,75 @@
+namespace etch.store
+
+test "opening creates the parent folder and the current schema" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        assert read_schema_version(mut store.database)? == CURRENT_SCHEMA_VERSION
+        assert store.database.query("PRAGMA journal_mode")?.rows.len() == 1
+    }
+}
+
+test "the database runs in wal mode" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let rows = store.database.query("PRAGMA journal_mode")?
+
+        assert text_at(rows, 0, 0) == "wal"
+    }
+}
+
+test "opening twice changes nothing" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-store")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = "${directory.path()}/etch.db"
+
+        let first = open_store(path)?
+        let inserted = try insert_memory(mut first, PROJECT, decision("tests run on vitest", "jest was slow"), 10)
+        bsqlite.Database.close(move first)
+        assert inserted.is_ok()
+
+        let second = open_store(path)?
+        defer bsqlite.Database.close(move second)
+
+        assert count_memories(mut second)? == 1
+        assert read_schema_version(mut second)? == CURRENT_SCHEMA_VERSION
+    }
+}
+
+test "a database at version 1 migrates to the current version" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-store")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = "${directory.path()}/etch.db"
+
+        let old = bsqlite.Database.open_rw_trusted(path)?
+        let migrated_to_first = try migrate_schema(mut old, 1)
+        let first_version: Option<i64> = try read_schema_version(mut old)
+        bsqlite.Database.close(move old)
+        assert migrated_to_first.is_ok()
+        assert first_version == .Some(1)
+
+        let migrated = open_store(path)?
+        defer bsqlite.Database.close(move migrated)
+
+        assert read_schema_version(mut migrated)? == CURRENT_SCHEMA_VERSION
+        assert migrated.query("SELECT name FROM sqlite_master WHERE name = 'events_by_session'")?.rows.len() == 1
+    }
+}
+
+test "compacting keeps every memory" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let _ = insert_memory(mut store.database, PROJECT, decision("tests run on vitest", "jest was slow"), 10)?
+
+        compact_store(mut store.database)?
+
+        assert count_memories(mut store.database)? == 1
+    }
+}

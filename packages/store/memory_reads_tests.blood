@@ -1,0 +1,54 @@
+namespace etch.store
+
+test "a stored memory reads back with its fields" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let .Some(id) = insert_memory(mut store.database, PROJECT, decision("tests run on vitest", "jest was slow"), 10)? else { fail bsqlite.Error.NotFound }
+
+        let .Some(memory) = read_memory(mut store.database, id)? else { fail bsqlite.Error.NotFound }
+
+        assert memory.project == PROJECT
+        assert memory.draft == decision("tests run on vitest", "jest was slow")
+        assert memory.created_at_in_seconds == 10
+        assert memory.use_count == 0
+        assert memory.superseded_by == .None
+    }
+}
+
+test "an unknown id reads as nothing" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        assert read_memory(mut store.database, 99)?.is_none()
+    }
+}
+
+test "memories are listed newest first, filtered by project and kind" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let _ = insert_memory(mut store.database, PROJECT, goal("add a cart", "s1"), 10)?
+        let _ = insert_memory(mut store.database, PROJECT, decision("money is stored in cents", "no floats"), 20)?
+        let _ = insert_memory(mut store.database, "/code/other", goal("ship the blog", "s2"), 30)?
+
+        assert titles(list_memories(mut store.database, .None, .None, 10)?) == ["ship the blog", "money is stored in cents", "add a cart"]
+        assert titles(list_memories(mut store.database, .Some(PROJECT), .None, 1)?) == ["money is stored in cents"]
+        assert titles(list_memories(mut store.database, .Some(PROJECT), .Some(.Goal), 10)?) == ["add a cart"]
+    }
+}
+
+test "every memory is counted" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let _ = insert_memory(mut store.database, PROJECT, goal("add a cart", "s1"), 10)?
+        let _ = insert_memory(mut store.database, "/code/other", goal("ship the blog", "s2"), 30)?
+
+        assert count_memories(mut store.database)? == 2
+    }
+}

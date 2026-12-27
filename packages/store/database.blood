@@ -1,0 +1,48 @@
+namespace etch.store
+
+pub fn open_store(path: str) -> bsqlite.Database needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    // a busy connection can stay busy, only reopening it gets a fresh view of the log
+    let deadline = busy_deadline()
+    let attempt: i64 = 1
+
+    while std.perf.now_ns() < deadline {
+        match (try open_once(path)) {
+            .Ok(database) => { return database }
+            .Err(error) => {
+                if !(error is .Busy) { fail error }
+            }
+        }
+
+        wait_before_retry(attempt)
+        attempt += 1
+    }
+
+    open_once(path)?
+}
+
+fn open_once(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { bsqlite.Error } {
+    // skips the full b-tree walk so opening stays cheap, the file is our own
+    let database = bsqlite.Database.open_rw_trusted(path)?
+    database.set_busy_timeout(std.time.millis(BUSY_TIMEOUT_IN_MILLISECONDS))
+
+    match (try prepare_connection(mut database)) {
+        .Ok(_) => database
+        .Err(error) => {
+            bsqlite.Database.close(move database)
+            fail error
+        }
+    }
+}
+
+fn prepare_connection(mut database: bsqlite.Database) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = database.exec("PRAGMA synchronous=NORMAL")?
+
+    if read_schema_version(mut database)? < CURRENT_SCHEMA_VERSION {
+        let _ = database.exec("PRAGMA journal_mode=WAL")?
+        migrate_schema(mut database, CURRENT_SCHEMA_VERSION)?
+    }
+}
+
+pub fn compact_store(mut database: bsqlite.Database) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    execute(mut database, "VACUUM")?
+}

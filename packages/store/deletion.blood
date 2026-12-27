@@ -1,0 +1,31 @@
+namespace etch.store
+
+pub const DEFAULT_RETENTION_IN_DAYS: u64 = 7
+
+const SECONDS_PER_DAY: i64 = 86400
+
+pub fn delete_events_before(mut database: bsqlite.Database, seconds: i64) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [.Int(seconds)]
+
+    execute_waiting_for_lock(mut database, "DELETE FROM events WHERE created_at < ?", parameters.view_of())?.to_u64()
+}
+
+pub fn delete_expired_events(mut database: bsqlite.Database, now_in_seconds: i64, retention_in_days: u64) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    delete_events_before(mut database, now_in_seconds - retention_in_days.to_i64() * SECONDS_PER_DAY)?
+}
+
+pub fn delete_memory(mut database: bsqlite.Database, id: i64) -> bool needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [.Int(id)]
+    let _ = execute_waiting_for_lock(mut database, "UPDATE memories SET superseded_by = NULL WHERE superseded_by = ?", parameters.view_of())?
+
+    execute_waiting_for_lock(mut database, "DELETE FROM memories WHERE id = ?", parameters.view_of())? > 0
+}
+
+pub fn delete_session(mut database: bsqlite.Database, session_id: str) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(session_id)]
+    let _ = execute_waiting_for_lock(mut database, "UPDATE memories SET superseded_by = NULL WHERE superseded_by IN (SELECT id FROM memories WHERE session_id = ?)", parameters.view_of())?
+    let deleted_memories = execute_waiting_for_lock(mut database, "DELETE FROM memories WHERE session_id = ?", parameters.view_of())?
+    let deleted_events = execute_waiting_for_lock(mut database, "DELETE FROM events WHERE session_id = ?", parameters.view_of())?
+
+    (deleted_memories + deleted_events).to_u64()
+}
