@@ -1,0 +1,41 @@
+namespace etch.store_checks.concurrency
+
+pub fn main() needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, bsqlite.Error } {
+    let input: str = std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?.trim().clone()
+    let arguments = input.split(" ")
+    let started_at = std.perf.now_ns()
+
+    if arguments.len() == 3 {
+        write_event(arguments[0], arguments[1], arguments[2])?
+        std.sys.Stdio.write_out("${(std.perf.now_ns() - started_at) / 1000}\n")?
+        return
+    }
+
+    std.sys.Stdio.write_out("${count_events(input)?}\n")?
+}
+
+fn write_event(path: str, session_id: str, agent_label: str) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let database = etch.store.open_store(path)?
+    let written: Option<()> = try etch.store.insert_event(mut database, concurrency_event(session_id, agent_label))
+    bsqlite.Database.close(move database)
+
+    if written.is_none() { fail bsqlite.Error.Busy }
+}
+
+fn count_events(path: str) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let database = etch.store.open_store(path)?
+    let rows: Option<bsqlite.RowSet> = try database.query("SELECT count(*) FROM events")
+    bsqlite.Database.close(move database)
+
+    let .Some(found) = rows else { fail bsqlite.Error.Busy }
+    let .Some(cell) = found.cell(0, 0) else { fail bsqlite.Error.NotFound }
+    let .Int(count) = cell else { fail bsqlite.Error.Mismatch }
+
+    "$count"
+}
+
+fn concurrency_event(session_id: str, agent_label: str) -> etch.memory.Event {
+    let agent = etch.memory.parse_agent(agent_label) ?? .ClaudeCode
+
+    etch.memory.Event { session_id: session_id.clone(), project: "/code/concurrency", agent: agent, kind: .Command, tool_name: "Bash", body: "pnpm --filter @shop/api test", created_at_in_seconds: 1700000000 }
+}
