@@ -46,7 +46,11 @@ function fetchBuffer(url, redirectsLeft = MAXIMUM_REDIRECTS) {
                 if (statusCode >= 300 && statusCode < 400 && headers.location) {
                     response.resume();
                     if (redirectsLeft === 0) return reject(new Error(`too many redirects from ${url}`));
-                    return resolve(fetchBuffer(new URL(headers.location, url).href, redirectsLeft - 1));
+
+                    const target = new URL(headers.location, url).href;
+                    if (client === https && !target.startsWith("https:")) return reject(new Error(`insecure redirect from ${url}`));
+
+                    return resolve(fetchBuffer(target, redirectsLeft - 1));
                 }
                 if (statusCode !== 200) {
                     response.resume();

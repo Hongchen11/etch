@@ -82,7 +82,7 @@ main() {
     install_binary "$work/$asset" "$work/extracted" "$asset"
     printf 'installed %s/etch\n' "$install_directory"
     print_path_hint
-    "$install_directory/etch" init
+    printf 'connect your agents with:\n  etch init\n'
 }
 
 main
