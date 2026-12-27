@@ -30,7 +30,7 @@ export default async function OpenGraphImage(): Promise<ImageResponse> {
           </div>
           <div style={{ display: "flex", marginTop: 36, fontSize: 68, lineHeight: 1.05 }}>The fastest memory for coding agents.</div>
           <div style={{ display: "flex", marginTop: 16, fontSize: 30, color: BRAND_COLORS.ash }}>
-            {`${readBarText("promptHook", "Etch")} per hook. No daemon. No network.`}
+            {`${readBarText("promptHook", "Etch")} per hook. No daemon. No network access.`}
           </div>
         </div>
       </div>
