@@ -2,22 +2,38 @@
 import glob
 import json
 import os
+import re
+import shutil
 import sqlite3
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 
 from benchmark_files import DATASET_FOLDER, contains_every_keyword, read_questions, write_result
 
 ETCH_BINARY = os.environ.get("ETCH_BIN", "etch")
-PROJECT = "shoplane"
+PROJECT = "/home/dev/code/shoplane"
+MEMORY_HEADER = re.compile(r"^#\d+ (?:goal|fix|preference|decision) ", re.MULTILINE)
+ETCH_KINDS = ("goal", "fix", "preference", "decision")
 
 
 def reset_database(database):
     for suffix in ("", "-wal", "-shm"):
         if os.path.exists(database + suffix):
             os.remove(database + suffix)
+    shutil.rmtree(os.path.join(os.path.dirname(os.path.abspath(database)), "journal"), ignore_errors=True)
+
+
+def etch_command(database, *arguments):
+    return [ETCH_BINARY, arguments[0], "--database", database, *arguments[1:]]
+
+
+def save_memory(database, kind, title, body, environment):
+    etch_kind = kind if kind in ETCH_KINDS else "decision"
+    command = etch_command(database, "save", "--project", PROJECT, "--kind", etch_kind, "--", title, body)
+    subprocess.run(command, env=environment, stdout=subprocess.DEVNULL, check=False)
 
 
 def raw_event_text(payload):
@@ -25,7 +41,7 @@ def raw_event_text(payload):
     return payload.get("prompt") or payload.get("last_assistant_message") or json.dumps(fields)
 
 
-def replay_sessions(variant, environment):
+def replay_sessions(variant, database, environment):
     hook_milliseconds = []
     for session_path in sorted(glob.glob(os.path.join(DATASET_FOLDER, "sessions", "*.jsonl"))):
         with open(session_path) as session_file:
@@ -33,23 +49,25 @@ def replay_sessions(variant, environment):
                 event = json.loads(line)
                 if variant == "raw":
                     text = raw_event_text(event["payload"])
-                    subprocess.run([ETCH_BINARY, "save", PROJECT, "raw", text[:80], text[:3000]], env=environment, check=True)
+                    save_memory(database, "note", text[:80], text[:3000], environment)
                     continue
                 started = time.perf_counter()
-                subprocess.run([ETCH_BINARY, "hook", event["event"]], input=json.dumps(event["payload"]).encode(), env=environment, stdout=subprocess.DEVNULL, check=True)
+                subprocess.run(etch_command(database, "hook", event["event"]), input=json.dumps(event["payload"]).encode(), env=environment, stdout=subprocess.DEVNULL, check=True)
                 hook_milliseconds.append((time.perf_counter() - started) * 1000)
     return hook_milliseconds
 
 
-def save_extra_memories(memories_path, environment):
+def save_extra_memories(memories_path, database, environment):
     with open(memories_path) as memories_file:
         for memory in json.load(memories_file):
-            subprocess.run([ETCH_BINARY, "save", PROJECT, memory["kind"], memory["title"], memory["body"]], env=environment, check=True)
+            save_memory(database, memory["kind"], memory["title"], memory["body"], environment)
 
 
-def score_question(question, environment):
-    output = subprocess.run([ETCH_BINARY, "search", PROJECT, question["question"]], env=environment, capture_output=True, text=True).stdout
-    memories = [part for part in output.split("\n---\n") if part.strip()]
+def score_question(question, database, environment):
+    command = etch_command(database, "search", "--project", PROJECT, "--limit", "5", "--", question["question"])
+    output = subprocess.run(command, env=environment, capture_output=True, text=True, check=True).stdout
+    starts = [match.start() for match in MEMORY_HEADER.finditer(output)]
+    memories = [output[start:end] for start, end in zip(starts, starts[1:] + [len(output)])]
     rank = next((index + 1 for index, memory in enumerate(memories) if contains_every_keyword(memory, question["keywords"])), None)
     stale = any(old.lower() in output.lower() for old in question.get("stale", []))
     return {"id": question["id"], "type": question["type"], "hit": contains_every_keyword(output, question["keywords"]), "rank": rank, "stale_also_returned": stale, "tokens": round(len(output) / 4)}
@@ -88,14 +106,16 @@ def summarize(variant, database, rows, hook_milliseconds):
 
 def main():
     variant, database = sys.argv[1], sys.argv[2]
-    environment = dict(os.environ, ETCH_DB=database, ETCH_LIMIT="5")
+    environment = dict(os.environ, HOME=tempfile.mkdtemp(prefix="etch-benchmark-home-"))
+    environment.pop("ETCH_DATABASE", None)
+    os.makedirs(os.path.dirname(os.path.abspath(database)), exist_ok=True)
     reset_database(database)
-    hook_milliseconds = [] if variant == "llmonly" else replay_sessions(variant, environment)
+    hook_milliseconds = [] if variant == "llmonly" else replay_sessions(variant, database, environment)
     if variant in ("llm", "llmonly"):
-        save_extra_memories(sys.argv[3], environment)
-    rows = [score_question(question, environment) for question in read_questions()]
+        save_extra_memories(sys.argv[3], database, environment)
+    rows = [score_question(question, database, environment) for question in read_questions()]
     result = summarize(variant, database, rows, hook_milliseconds)
-    write_result(variant, result)
+    write_result(f"binary_{variant}", result)
     print(json.dumps({key: value for key, value in result.items() if key != "rows"}))
 
 
