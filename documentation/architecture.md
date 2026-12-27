@@ -94,7 +94,7 @@ Raw events are deleted after `DEFAULT_RETENTION_IN_DAYS` (7) with `delete_expire
 | File size with every event | 41 MB |
 | File size after retention and vacuum | 8 MB |
 
-Measured from outside, process start included, open, insert and close take 5.4 ms at p50 and 7.2 ms at p95 on the same disk. That is over the 5 ms budget of a hook. Most of it is the checkpoint on close.
+Measured from outside, process start included, open, insert and close take 5.3 to 5.8 ms at p50 and 7 to 12 ms at p95 on the same disk. That is over the 5 ms budget of a hook. Most of it is the checkpoint on close.
 
 ### Concurrent writers
 
