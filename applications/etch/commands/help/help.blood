@@ -12,6 +12,9 @@ pub const USAGE: str = """
       forget <id>                     delete a memory [--session id]
       vacuum                          shrink the database file
       mcp                             serve the MCP tools over stdio
+      init [--agent name] [--yes]     connect your agents [--project] [--remove]
+      doctor                          check that memory is working
+      uninstall [--delete-memories]   remove Etch from every agent
       --help, --version
 
     Options: --database <path> picks the database, --project <path> the project.

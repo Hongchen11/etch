@@ -1,0 +1,45 @@
+namespace etch
+
+struct SetupStop {
+    message: str
+}
+
+fn choose_agents(machine: Machine, requested: Vec<etch.memory.Agent>, asks_nothing: bool) -> Vec<etch.memory.Agent> needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, SetupStop } {
+    if !requested.is_empty() { return requested.clone() }
+
+    let found = find_installed_agents(machine)?
+    if found.is_empty() {
+        fail SetupStop { message: "No coding agent found. Name one: etch init --agent claude-code" }
+    }
+    if asks_nothing { return found }
+    if !std.sys.Stdio.is_tty(0) {
+        fail SetupStop { message: "Not a terminal, nothing changed. Run: etch init --yes (or --agent <name>)" }
+    }
+
+    ask_which_agents(found)?
+}
+
+fn ask_which_agents(found: Vec<etch.memory.Agent>) -> Vec<etch.memory.Agent> needs { std.sys.Stdio } fails { std.sys.IoError, SetupStop } {
+    let question: str = "Etch found these agents:\n"
+    for position in 0..found.len() {
+        question.push("  ${position + 1}. ${agent_title(found[position])}\n")
+    }
+    question.push("Connect which? [Enter = all, numbers or names, n = none] ")
+    std.sys.Stdio.write_out(std.bytes.of_str(question).view_of())?
+
+    let answer = read_answer()?
+    let .Some(chosen) = parse_selection(answer, found) else {
+        fail SetupStop { message: "Unknown choice, nothing changed. Run etch init again." }
+    }
+
+    chosen
+}
+
+fn read_answer() -> str needs { std.sys.Stdio } fails { std.sys.IoError, SetupStop } {
+    let input = std.bytes.Bytes.new()
+    if std.sys.Stdio.read_in(mut input)? == 0 {
+        fail SetupStop { message: "No answer, nothing changed." }
+    }
+
+    input.to_str() catch { std.Malformed => fail SetupStop { message: "Unreadable answer, nothing changed." } }
+}

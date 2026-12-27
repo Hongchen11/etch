@@ -1,0 +1,33 @@
+namespace etch
+
+fn connect_agents(machine: Machine, agents: Vec<etch.memory.Agent>, mut lines: Vec<str>) -> u8 needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let status: u8 = 0
+
+    for agent in agents {
+        let reports = connect_agent(machine, agent)?
+        render_agent_report(machine, agent, reports, "connected", mut lines)
+        if agent == .Codex && has_change(reports) { lines.push("  next, run /hooks in Codex and approve the Etch hooks") }
+        if has_problem(reports) { status = 1 }
+    }
+
+    if machine.keeps_database_in_project && ignore_etch_folder(machine.project)? { lines.push("Added .etch/ to .gitignore") }
+    if agents.is_empty() {
+        lines.push("Nothing connected.")
+    } else if status == 0 {
+        lines.push("Next: start a new agent session. Etch records it and recalls it next time.")
+    }
+
+    status
+}
+
+fn disconnect_agents(machine: Machine, agents: Vec<etch.memory.Agent>, mut lines: Vec<str>) -> u8 needs { std.sys.Fs } fails { std.sys.IoError } {
+    let status: u8 = 0
+
+    for agent in agents {
+        let reports = disconnect_agent(machine, agent)?
+        render_agent_report(machine, agent, reports, "removed", mut lines)
+        if has_problem(reports) { status = 1 }
+    }
+
+    status
+}

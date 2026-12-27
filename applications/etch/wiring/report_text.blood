@@ -15,15 +15,15 @@ fn render_file_report(machine: Machine, report: FileReport, mut lines: Vec<str>)
     match report.outcome {
         .Changed => { lines.push("  $path") }
         .Unchanged => {}
-        .Unreadable(reason) => { lines.push("  could not edit $path: $reason") }
-        .Refused(reason, manual) => {
+        .Unreadable { reason } => { lines.push("  could not edit $path: $reason") }
+        .Refused { reason, manual_text } => {
             lines.push("  left $path as it was: $reason")
-            if manual.is_empty() {
+            if manual_text.is_empty() {
                 lines.push("  fix or move that file, then run this again")
                 return
             }
             lines.push("  add this to it by hand:")
-            for line in manual.trim().lines() {
+            for line in manual_text.trim().lines() {
                 lines.push("    $line")
             }
         }

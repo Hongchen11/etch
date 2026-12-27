@@ -28,7 +28,7 @@ fn is_agent_installed(machine: Machine, agent: etch.memory.Agent) -> bool needs 
     if std.sys.Fs.exists(configuration_folder(machine, agent))? { return true }
 
     for name in program_names(agent) {
-        if is_on_search_path(machine, name)? { return true }
+        if is_on_search_path(machine, name) { return true }
     }
 
     false
@@ -37,11 +37,17 @@ fn is_agent_installed(machine: Machine, agent: etch.memory.Agent) -> bool needs 
 fn configuration_folder(machine: Machine, agent: etch.memory.Agent) -> str {
     match agent {
         .ClaudeCode => "${machine.home}/.claude"
-        .Codex => machine.codex_home ?? "${machine.home}/.codex"
+        .Codex => codex_folder(machine)
         .Cursor => "${machine.home}/.cursor"
         .Gemini => "${machine.home}/.gemini"
         .Opencode => "${machine.home}/.config/opencode"
     }
+}
+
+fn codex_folder(machine: Machine) -> str {
+    if machine.codex_home is .Some(folder) { return folder.clone() }
+
+    "${machine.home}/.codex"
 }
 
 fn program_names(agent: etch.memory.Agent) -> Vec<str> {
@@ -54,7 +60,7 @@ fn program_names(agent: etch.memory.Agent) -> Vec<str> {
     }
 }
 
-fn is_on_search_path(machine: Machine, name: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+fn is_on_search_path(machine: Machine, name: str) -> bool needs { std.sys.Fs } {
     for folder in machine.search_path {
         if folder.is_empty() { continue }
         match (try std.sys.Fs.exists("$folder/$name")) {

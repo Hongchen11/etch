@@ -22,7 +22,7 @@ fn disconnect_file(agent: etch.memory.Agent, target: Target) -> Outcome needs { 
         .Changed
     } catch {
         etch.setup.Refusal { reason } => .Refused { reason: reason, manual_text: "" }
-        std.sys.IoError as error => .Unreadable { reason: "$error" }
+        std.sys.IoError { path, .. } => .Unreadable { reason: "cannot use $path" }
         std.Malformed => .Unreadable { reason: "it is not UTF-8 text" }
     }
 }

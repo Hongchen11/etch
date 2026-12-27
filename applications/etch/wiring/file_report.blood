@@ -22,7 +22,7 @@ fn has_change(reports: Vec<FileReport>) -> bool {
 
 fn has_problem(reports: Vec<FileReport>) -> bool {
     for index in 0..reports.len() {
-        if reports[index].outcome is .Refused(_, _) || reports[index].outcome is .Unreadable(_) { return true }
+        if reports[index].outcome is .Refused { .. } || reports[index].outcome is .Unreadable { .. } { return true }
     }
 
     false

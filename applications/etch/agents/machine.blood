@@ -7,6 +7,7 @@ struct Machine {
     codex_home: Option<str>
     binary: str
     scope: etch.setup.Scope
+    keeps_database_in_project: bool
 }
 
 fn scope_root(machine: Machine) -> str {

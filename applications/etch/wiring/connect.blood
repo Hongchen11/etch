@@ -16,12 +16,13 @@ fn connect_file(machine: Machine, agent: etch.memory.Agent, target: Target) -> O
         let updated = etch.setup.add_etch(agent, target.file, current, machine.binary)?
         if updated == current { return .Unchanged }
 
-        replace_configuration(target.path, updated)?
+        let is_first_change = current.is_empty() || etch.setup.remove_etch(agent, target.file, current)? == current
+        replace_configuration(target.path, updated, is_first_change)?
 
         .Changed
     } catch {
         etch.setup.Refusal { reason } => .Refused { reason: reason, manual_text: manual_text(machine, agent, target) }
-        std.sys.IoError as error => .Unreadable { reason: "$error" }
+        std.sys.IoError { path, .. } => .Unreadable { reason: "cannot use $path" }
         std.Malformed => .Unreadable { reason: "it is not UTF-8 text" }
     }
 }
@@ -29,5 +30,5 @@ fn connect_file(machine: Machine, agent: etch.memory.Agent, target: Target) -> O
 fn manual_text(machine: Machine, agent: etch.memory.Agent, target: Target) -> str {
     if target.file.format is .OpencodePlugin { return "" }
 
-    etch.setup.add_etch(agent, target.file, "", machine.binary) catch { etch.setup.Refusal => "" }
+    etch.setup.add_etch(agent, target.file, "", machine.binary) ?? ""
 }
