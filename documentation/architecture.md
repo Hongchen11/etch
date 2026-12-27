@@ -56,6 +56,28 @@ Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not cov
 
 opencode has no shell hooks, so its hooks file is the plugin. Its source in `packages/setup/plugin` is a copy of `applications/opencode/plugin/etch.ts`, with the path of the installed binary filled in.
 
+## Commands
+
+`applications/etch/main.blood` only dispatches to `run_<command>`, one file per command in `commands/<group>/`. Every command exits 0 on success, 1 on failure and 2 on wrong usage, except `etch hook`, which always exits 0 and writes what failed, never payload text, to `~/.etch/errors.log`.
+
+### Where memory lives
+
+The database path is the first of these that is set:
+
+1. the `--database <path>` flag;
+2. the `ETCH_DATABASE` environment variable;
+3. a `database = <path>` line in `~/.etch/config`;
+4. `scope = project` in the same file, which gives `<project>/.etch/etch.db`;
+5. `~/.etch/etch.db`.
+
+The journal folder is `journal/` beside the database. The same file takes `context_budget` (500 tokens) and `retention_days` (7). The project of a folder is the folder that holds `.git`, a linked worktree belongs to its main repository, and a folder outside any repository is its own project.
+
+### The hook path
+
+`etch hook` reads at most 4 MB, appends one line to the journal and exits without opening SQLite. `Stop` and `SessionEnd` distill the session's journal and store the drafts. `SessionStart` prints the index of the project, newest and most used memories in turns within the budget, and deletes old journals at most once a day.
+
+A search does not write to the database, because the checkpoint on close costs an fsync. It appends the ids it returned to `journal/used-memories`, and the next distill adds them to the use counts.
+
 ## The shared types
 
 Every package talks in the types of `etch.memory`. An `Event` is one hook call: session, project key, agent, kind, tool name, a short body and the time. A `Draft` is a memory that is not stored yet: kind, title, body, and the session and agent that produced it. A `Memory` is a stored draft with its id, project key, creation time, use count and, when a newer memory replaced it, the `superseded_by` id.

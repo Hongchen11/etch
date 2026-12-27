@@ -14,14 +14,15 @@ def build_memory(index, chooser):
     return title, f"{title}\n{body}\nfiles: apps/api/src/{subject}/{target}.ts"
 
 
-def fill_store(etch_binary, database, project, count, environment):
+def fill_store(etch_binary, database, project, count, environment, project_count=1):
     subprocess.run([etch_binary, "save", "--database", database, "--project", project, "seed memory", "creates the schema"], env=environment, check=True, stdout=subprocess.DEVNULL)
     chooser = random.Random(7)
     connection = sqlite3.connect(database)
     rows = []
     for index in range(count - 1):
         title, body = build_memory(index, chooser)
-        rows.append((project, "decision", title, body, f"session-{index % 400}", "claude-code", 1_700_000_000 + index, index % 7 == 0))
+        owner = project if index % project_count == 0 else f"{project}-{index % project_count}"
+        rows.append((owner, "decision", title, body, f"session-{index % 400}", "claude-code", 1_700_000_000 + index, index % 7 == 0))
     connection.executemany("INSERT INTO memories (project, kind, title, body, session_id, agent, created_at, use_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows)
     connection.commit()
     connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
