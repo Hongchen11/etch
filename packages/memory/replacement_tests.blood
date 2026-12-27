@@ -67,6 +67,13 @@ test "a related cart decision keeps its own information" {
     assert !is_replaced_by(old, new)
 }
 
+test "the kind prefix of a title is not part of its subject" {
+    let old = draft(.Preference, "preference: run the tests", "run the tests")
+    let new = draft(.Preference, "preference: run lint instead of prettier", "run lint instead of prettier")
+
+    assert !is_replaced_by(old, new)
+}
+
 test "only the hosted checkout decision is replaced among the benchmark memories" {
     let memories = benchmark_drafts()
     let replaced_titles: Vec<str> = []

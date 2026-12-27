@@ -45,3 +45,14 @@ test "superseded memories are not candidates" {
         assert find_candidates(mut store.database, PROJECT, "\"drizzle\"", 10)?.is_empty()
     }
 }
+
+test "prefix terms from the search package match longer words" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        seed_candidates(mut store.database)?
+
+        assert titles(find_candidates(mut store.database, PROJECT, "\"vites\"* OR \"cent\"*", 10)?) == ["money is stored in cents", "tests run on vitest"]
+    }
+}
