@@ -14,6 +14,8 @@ fn empty_turn() -> Turn {
 }
 
 fn collect_goals(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Draft>) {
+    if !has_done_work(events) { return }
+
     let turn = empty_turn()
 
     for event in events {
@@ -27,6 +29,17 @@ fn collect_goals(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Dra
     }
 
     if events.len() > 0 { add_goal(turn, events[events.len() - 1], mut drafts) }
+}
+
+// a session that only asked questions would store its answers as facts
+fn has_done_work(events: Vec<etch.memory.Event>) -> bool {
+    for event in events {
+        if event.kind == .FileChange { return true }
+        let is_command = event.kind == .Command || event.kind == .FailedCommand
+        if is_command && !list_command_segments(event.body.split("\n").get_cloned(0).unwrap_or("")).is_empty() { return true }
+    }
+
+    false
 }
 
 fn add_goal(turn: Turn, source: etch.memory.Event, mut drafts: Vec<etch.memory.Draft>) {
@@ -45,7 +58,9 @@ fn is_useful_turn(turn: Turn) -> bool {
 
 fn pick_goal_subject(turn: Turn) -> str {
     for prompt in turn.prompts {
-        if is_real_prompt(prompt) { return prompt.clone() }
+        // the rules have their own memory, so the goal is named after the request
+        let request = drop_corrections(prompt)
+        if is_real_prompt(request) { return request }
     }
     if !turn.answer.is_empty() { return turn.answer.clone() }
 

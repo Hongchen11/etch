@@ -16,10 +16,10 @@ Etch gives coding agents a memory that survives between sessions. It is one Bloo
 | Hook | Event kind | Body |
 |---|---|---|
 | `UserPromptSubmit` | `prompt` | the prompt, up to 2000 bytes |
-| `PostToolUse` on `Bash` | `command` or `failed-command` | the command, and for a failure a new line with the output from its first error line |
+| `PostToolUse` on `Bash` | `command` or `failed-command` | the command up to 1000 bytes, line breaks written as `; `, and for a failure a new line with the output from its first error line |
 | `PostToolUse` on `Edit`, `Write`, `MultiEdit`, `NotebookEdit` | `file-change` | the file path |
 | `PostToolUse` on other tools | `tool` | the tool name |
-| `PostToolUseFailure` on `Bash` | `failed-command` | the command and the error |
+| `PostToolUseFailure` on `Bash` | `failed-command` | the command and the error from its first error line |
 | `Stop` | `answer` | the final answer, up to 4000 bytes |
 
 A command failed when the hook says so or its output has an error marker. Commands that only print files or history, such as `tail` or `git log`, are trusted to the hook alone, because the errors they show are not their own.
@@ -38,9 +38,9 @@ Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not cov
 
 `distill_session_events` applies three rules and drops repeated titles.
 
-- **Goal:** one for each final answer, holding the prompts that led to it, the answer and the files changed. Turns with nothing useful are dropped.
-- **Fix:** a command that failed and later passed, when files were edited in between. It holds the command, the error, what the agent said it did and a last line `files: a, b`.
-- **Preference:** a prompt that corrects the agent, in English or Spanish.
+- **Goal:** one for each final answer, holding the prompts that led to it, the answer and the files changed. Turns with nothing useful are dropped. The title leaves out the correcting sentences. A session that changed no file and ran no command doing real work stores no goal, so questions about memory never become facts.
+- **Fix:** a command that failed and later passed, when files were edited in between. A chain such as `cd x; cat test.js; node test.js` is matched by its last command that does real work (`cd`, `ls`, `cat`, `echo`, `printf` and `pwd` are ignored), and a later run that includes that command counts as passing. The title is that command and the first error line. The body holds the whole command, the error, what the agent said it did and a last line `files: a, b`.
+- **Preference:** only the sentences of a prompt that correct the agent, in English or Spanish. The title holds them whole, and the session index does not shorten it. In a session that did no work, a prompt that asks a question yields none.
 
 ## Agent setup
 
@@ -75,6 +75,8 @@ The journal folder is `journal/` beside the database. The same file takes `conte
 ### The hook path
 
 `etch hook` reads at most 4 MB, appends one line to the journal and exits without opening SQLite. `Stop` and `SessionEnd` distill the session's journal and store the drafts. `SessionStart` prints the index of the project, newest and most used memories in turns within the budget, and deletes old journals at most once a day.
+
+When nothing matches, `etch_search` and `etch search` say so and print the newest memories of the project as index lines.
 
 A search does not write to the database, because the checkpoint on close costs an fsync. It appends the ids it returned to `journal/used-memories`, and the next distill adds them to the use counts.
 
@@ -136,7 +138,7 @@ The journal folder and the folder of the database are `0700`, journals and the d
 
 ### Replaced memories
 
-`insert_memory` and `insert_memories` compare a new draft with the current memories of the same project and kind, using `etch.memory.is_replaced_by`. It is conservative. Goals are never replaced. A preference or decision is replaced when the titles differ only in numbers, or when they share at least two key terms covering half of the old title and the new text announces a change ("replaces", "moved to", "(was", "ya no"). A fix is replaced by a later fix of the same files with a similar title. A change that says none of this stays next to the old memory.
+`insert_memory` and `insert_memories` compare a new draft with the current memories of the same project and kind, using `etch.memory.is_replaced_by`. It is conservative. Goals are never replaced. A preference or decision is replaced when the titles differ only in numbers, or when they share at least two key terms covering half of the old title and the new text announces a change ("replaces", "moved to", "(was", "ya no"). A fix is replaced by a later fix of the same files with a similar title. A preference or decision also goes when the new text moves away from something the old title asks to use ("vitest instead of jest" outdates "use jest"). A change that says none of this stays next to the old memory, and so does an old value told in a goal, because goals hold other facts.
 
 ### Measurements
 

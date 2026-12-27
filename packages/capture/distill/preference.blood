@@ -1,11 +1,41 @@
 namespace etch.capture
 
 fn collect_preferences(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Draft>) {
-    for event in events {
-        if event.kind != .Prompt || !is_correction(event.body) { continue }
+    let did_work = has_done_work(events)
 
-        push_draft(mut drafts, build_draft(.Preference, summarize_title("preference: ", event.body), event.body, event))
+    for event in events {
+        if event.kind != .Prompt { continue }
+        // "do not change anything" next to a lone question is not a lasting rule
+        if !did_work && event.body.contains("?") { continue }
+        let rules = join_corrections(event.body)
+        if rules.is_empty() { continue }
+
+        let title: str = "preference: $rules"
+        push_draft(mut drafts, build_draft(.Preference, title, rules, event))
     }
+}
+
+fn join_corrections(prompt: str) -> str {
+    let rules: Vec<str> = []
+
+    for sentence in split_sentences(prompt) {
+        if is_correction(sentence) { rules.push(sentence.clone()) }
+    }
+
+    std.text.join(rules, " ")
+}
+
+// the goal leaves out the rules that are already stored as preferences
+fn drop_corrections(prompt: str) -> str {
+    let sentences = split_sentences(prompt)
+    let kept: Vec<str> = []
+
+    for sentence in sentences {
+        if !is_correction(sentence) { kept.push(sentence.clone()) }
+    }
+    if kept.len() == sentences.len() { return prompt.clone() }
+
+    std.text.join(kept, " ")
 }
 
 fn is_correction(prompt: str) -> bool {

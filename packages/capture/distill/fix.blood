@@ -8,44 +8,53 @@ fn collect_fixes(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Dra
     for index in 0..events.len() {
         if events[index].kind != .FailedCommand { continue }
 
-        let command = comparable_command(events[index].body)
+        let .Some(command) = find_culprit(events[index].body) else { continue }
         if seen_commands.contains(command) { continue }
         let .Some(passed_at) = find_passing_run(events, index + 1, command) else { continue }
         let files = list_files_changed(events, index, passed_at)
         if files.is_empty() { continue }
 
         seen_commands.push(command.clone())
-        add_fix(events, index, passed_at, files, mut drafts)
+        add_fix(events, index, passed_at, command, files, mut drafts)
     }
 }
 
-fn comparable_command(body: str) -> str {
-    let command = text_before(text_before(body, "\n"), "|")
+// the exit status of a chain comes from the last command that did real work
+fn find_culprit(body: str) -> Option<str> {
+    let segments = list_command_segments(body.split("\n").get_cloned(0).unwrap_or(""))
+    if segments.is_empty() { return .None }
 
-    text_before(command, "2>&1").trim()
-}
-
-fn text_before(text: str, separator: str) -> str {
-    text.split(separator).get_cloned(0).unwrap_or("")
+    segments.get_cloned(segments.len() - 1)
 }
 
 fn find_passing_run(events: Vec<etch.memory.Event>, start: u64, command: str) -> Option<u64> {
     for index in start..events.len() {
-        if events[index].kind == .Command && comparable_command(events[index].body) == command { return .Some(index) }
+        if events[index].kind == .Command && list_command_segments(events[index].body).contains(command) { return .Some(index) }
     }
 
     .None
 }
 
-fn add_fix(events: Vec<etch.memory.Event>, failed_at: u64, passed_at: u64, files: Vec<str>, mut drafts: Vec<etch.memory.Draft>) {
-    let command = comparable_command(events[failed_at].body)
-    let error = events[failed_at].body.split("\n")
-    let error_line = error.get_cloned(1).unwrap_or("")
-    let subject: str = "$command: ${error_line.trim()}"
+fn add_fix(events: Vec<etch.memory.Event>, failed_at: u64, passed_at: u64, command: str, files: Vec<str>, mut drafts: Vec<etch.memory.Draft>) {
+    let subject: str = "$command: ${find_error_line(events[failed_at].body)}"
     let answer = find_next_answer(events, passed_at)
     let body: str = "command: ${events[failed_at].body}\ndone: ${cut_to_bytes(answer, FIX_ANSWER_LIMIT_IN_BYTES)}\n${files_line(files)}"
 
     push_draft(mut drafts, build_draft(.Fix, summarize_title("fix: ", subject), body, events[failed_at]))
+}
+
+fn find_error_line(body: str) -> str {
+    let lines = body.split("\n")
+    let fallback = ""
+
+    for index in 1..lines.len() {
+        let line: str = lines[index].trim().clone()
+        if line.is_empty() || line.starts_with("Exit code") { continue }
+        if is_failure_line(line) { return line }
+        if fallback.is_empty() { fallback = move line }
+    }
+
+    fallback
 }
 
 fn list_files_changed(events: Vec<etch.memory.Event>, start: u64, end: u64) -> Vec<str> {

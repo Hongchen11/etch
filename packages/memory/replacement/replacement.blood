@@ -41,7 +41,7 @@ fn is_changed_subject(old: Draft, new: Draft) -> bool {
     let new_terms = subject_terms(new.title)
     if differs_only_in_numbers(old_terms, new_terms) { return true }
 
-    announces_change(new) && has_overlapping_subject(old_terms, new_terms)
+    announces_change(new) && (has_overlapping_subject(old_terms, new_terms) || drops_what_it_used(old, new))
 }
 
 fn has_overlapping_subject(old_terms: Vec<str>, new_terms: Vec<str>) -> bool {

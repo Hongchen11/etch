@@ -86,3 +86,17 @@ test "only the hosted checkout decision is replaced among the benchmark memories
 
     assert replaced_titles == ["Checkout initially used Stripe hosted Checkout page"]
 }
+
+test "moving away from a tool replaces the rule to use it" {
+    let old = draft(.Preference, "preference: Always use jest.", "Always use jest.")
+    let new = draft(.Preference, "preference: Use vitest instead of jest.", "Use vitest instead of jest.")
+
+    assert is_replaced_by(old, new)
+}
+
+test "dropping a tool keeps what does not ask to use it" {
+    let new = draft(.Preference, "preference: Use pnpm instead of npm.", "Use pnpm instead of npm.")
+
+    assert !is_replaced_by(draft(.Preference, "preference: Never use npm.", "a"), new)
+    assert !is_replaced_by(draft(.Preference, "preference: Never commit the npm lockfile.", "a"), new)
+}

@@ -28,7 +28,7 @@ fn run_search_tool(workspace: Workspace, query: str, limit: u64) -> str needs { 
     let memories = search_memories(mut database, workspace.project, query, limit)?
     note_used_memories(workspace.configuration.journal_folder, memories)
 
-    etch.mcp.describe_memories(memories, current_time_in_seconds())
+    describe_search(mut database, workspace.project, memories)?
 }
 
 fn run_save_tool(workspace: Workspace, title: str, body: str, kind: etch.memory.Kind, replaces: Option<i64>) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
