@@ -1,8 +1,8 @@
 import fs from "node:fs";
-import { installBinary } from "./install.js";
-import { detectReleasePlatform } from "./platform.js";
-import { compareVersions } from "./version.js";
-import { readInstalledVersion } from "./version-file.js";
+import { installBinary } from "./install-binary.js";
+import { detectReleasePlatform } from "../release/platform.js";
+import { compareVersions } from "../version/compare-versions.js";
+import { readInstalledVersion } from "../version/version-file.js";
 
 export async function ensureBinary(binaryPath: string, packageVersion: string, environment: NodeJS.ProcessEnv): Promise<void> {
     if (!fs.existsSync(binaryPath)) {

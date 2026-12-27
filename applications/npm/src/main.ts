@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import os from "node:os";
 import path from "node:path";
-import { ensureBinary } from "./ensure-binary.js";
-import { readPackageVersion } from "./package-version.js";
-import { runBinary } from "./run-binary.js";
+import { ensureBinary } from "./install/ensure-binary.js";
+import { readPackageVersion } from "./version/package-version.js";
+import { runBinary } from "./process/run-binary.js";
 
 async function main(): Promise<void> {
     const binaryPath = path.join(os.homedir(), ".etch", "bin", "etch");

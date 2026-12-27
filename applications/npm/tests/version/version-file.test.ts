@@ -3,8 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { compareVersions } from "../src/version.js";
-import { readInstalledVersion, writeInstalledVersion } from "../src/version-file.js";
+import { compareVersions } from "../../src/version/compare-versions.js";
+import { readInstalledVersion, writeInstalledVersion } from "../../src/version/version-file.js";
 
 test("a version file is read back as the version that was written", () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "etch-version-"));

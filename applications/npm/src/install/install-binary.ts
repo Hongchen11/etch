@@ -2,10 +2,10 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { verifyChecksum } from "./checksum.js";
-import { fetchBuffer } from "./download.js";
-import { releaseAssetName, releaseBaseUrl } from "./release.js";
-import { writeInstalledVersion } from "./version-file.js";
+import { verifyChecksum } from "../release/checksum.js";
+import { fetchBuffer } from "../release/download.js";
+import { releaseAssetName, releaseBaseUrl } from "../release/release-url.js";
+import { writeInstalledVersion } from "../version/version-file.js";
 
 export async function installBinary(
     platform: string,

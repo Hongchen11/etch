@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { releaseAssetName, releaseBaseUrl } from "../src/release.js";
-import { releasePlatformFor } from "../src/platform.js";
+import { releaseAssetName, releaseBaseUrl } from "../../src/release/release-url.js";
+import { releasePlatformFor } from "../../src/release/platform.js";
 
 test("the download URL override is used without its trailing slash", () => {
     assert.equal(releaseBaseUrl({ ETCH_DOWNLOAD_URL: "http://localhost:8080/" }, "0.1.0"), "http://localhost:8080");

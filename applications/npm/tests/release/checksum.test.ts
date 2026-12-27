@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { expectedChecksum, sha256Hex, verifyChecksum } from "../src/checksum.js";
+import { expectedChecksum, sha256Hex, verifyChecksum } from "../../src/release/checksum.js";
 
 const SUMS = "aaa  etch-linux-x86_64.tar.gz\nbbb  etch-macos-arm64.tar.gz\n";
 

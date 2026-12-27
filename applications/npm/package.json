@@ -14,11 +14,11 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "build:tests": "tsc -p tsconfig.test.json",
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "build:tests": "rm -rf build && tsc -p tsconfig.test.json",
     "check:types": "tsc -p tsconfig.test.json --noEmit",
     "prepack": "npm run build",
-    "test": "npm run build && npm run build:tests && node --test build/npm-tests/tests/*.test.js"
+    "test": "npm run build && npm run build:tests && node --test build/npm-tests/tests/*/*.test.js"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
