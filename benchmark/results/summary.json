@@ -1,0 +1,72 @@
+{
+  "measurement": {
+    "date": "27 December 2026",
+    "machine": "cloud Linux machine with 4 CPUs",
+    "source": "benchmark/README.md",
+    "shortVersions": "prototype on Blood 0.0.23, claude-mem 17.20.9, engram main",
+    "note": "Measured on the Etch prototype, not on the released binary.",
+    "versions": [
+      { "tool": "Etch", "version": "prototype on Blood 0.0.23" },
+      { "tool": "claude-mem", "version": "17.20.9 from npm, isolated home folder, telemetry off" },
+      { "tool": "engram", "version": "built from its main branch of 26 December" }
+    ]
+  },
+  "dataset": { "sessions": 12, "events": 277, "questions": 36, "changedDecisionQuestions": 3 },
+  "metrics": [
+    { "id": "promptHook", "title": "Hook latency per prompt", "description": "Median time the memory hook adds when you send a prompt. Starting /bin/true costs 1.2 ms on the same machine. engram's prompt hook runs bash and curl against its server.", "bars": [
+      { "label": "Etch", "value": 4.0, "text": "4.0 ms" },
+      { "label": "engram", "value": 58, "text": "58 ms" },
+      { "label": "claude-mem", "value": 140, "text": "140 ms" }
+    ] },
+    { "id": "toolHook", "title": "Hook latency per tool call", "description": "Median time added every time the agent finishes a tool call. engram does not capture tool calls at all.", "bars": [
+      { "label": "Etch", "value": 4.5, "text": "3.9 to 4.5 ms" },
+      { "label": "engram", "value": null, "text": "Not captured" },
+      { "label": "claude-mem", "value": 136, "text": "136 ms" }
+    ] },
+    { "id": "backgroundMemory", "title": "Memory held in the background", "description": "What stays running between hooks.", "bars": [
+      { "label": "Etch", "value": 0, "text": "No process" },
+      { "label": "engram", "value": 17.5, "text": "17.5 MB" },
+      { "label": "claude-mem", "value": 130, "text": "61 to 130 MB" }
+    ] },
+    { "id": "serverMemory", "title": "Memory with the MCP server open", "description": "Resident memory when the agent opens the MCP server.", "bars": [
+      { "label": "Etch", "value": 7.8, "text": "7.8 MB" },
+      { "label": "engram", "value": 17.3, "text": "17.3 MB" },
+      { "label": "claude-mem", "value": 82, "text": "82 MB" }
+    ] },
+    { "id": "installedSize", "title": "Installed size", "description": "claude-mem is 98 MB from npm plus a 685 MB plugin folder.", "bars": [
+      { "label": "Etch", "value": 5.5, "text": "5.5 MB" },
+      { "label": "engram", "value": 23, "text": "23 MB" },
+      { "label": "claude-mem", "value": 783, "text": "98 + 685 MB" }
+    ] },
+    { "id": "toolCount", "title": "MCP tools exposed", "description": "Every definition is loaded into every session.", "bars": [
+      { "label": "Etch", "value": 3, "text": "3" },
+      { "label": "engram", "value": 27, "text": "27" },
+      { "label": "claude-mem", "value": 26, "text": "26" }
+    ] },
+    { "id": "toolTokens", "title": "Tokens spent before any work starts", "description": "Cost of the MCP tool definitions, counting four characters per token.", "bars": [
+      { "label": "Etch", "value": 171, "text": "about 171" },
+      { "label": "engram", "value": 8600, "text": "about 8,600" },
+      { "label": "claude-mem", "value": 6300, "text": "about 6,300" }
+    ] }
+  ],
+  "recall": [
+    { "id": "distillation", "scale": 100, "title": "Right memory in the top 5, Etch variants", "description": "A question counts as answered when every one of its keywords appears in a single returned memory. A search returned about 1,300 tokens with rules alone and about 830 with a model summary.", "bars": [
+      { "label": "Rules plus one model summary", "value": 100, "text": "100%" },
+      { "label": "Rules alone, no model", "value": 97, "text": "97%" },
+      { "label": "Raw events, not distilled", "value": 86, "text": "86%" }
+    ] },
+    { "id": "firstResult", "scale": 100, "title": "Right memory first, Etch variants", "description": "The same questions, counting only the first result.", "bars": [
+      { "label": "Rules plus one model summary", "value": 69, "text": "69%" },
+      { "label": "Rules alone, no model", "value": 64, "text": "64%" },
+      { "label": "Raw events, not distilled", "value": 42, "text": "42%" }
+    ] },
+    { "id": "searchOnly", "scale": 100, "title": "Search alone, same memories in both, top 5", "description": "The same curated memories went into both tools. Etch returned about 410 tokens per search and engram about 490. The two are close. claude-mem was not measured.", "bars": [
+      { "label": "Etch", "value": 92, "text": "92%" },
+      { "label": "engram", "value": 89, "text": "89%" }
+    ] },
+    { "id": "summaryTokens", "title": "Tokens a model reads for 12 sessions", "description": "claude-mem's figure is a floor taken from the size of the tool call payloads, not a run of its observer.", "bars": [
+      { "label": "Etch session summaries", "value": 11900, "text": "about 11,900" },
+      { "label": "claude-mem observer", "value": 50300, "text": "at least 50,300" }
+    ] }
+  ]
+}
