@@ -58,6 +58,7 @@ install_binary() {
     mkdir -p "$install_directory"
     cp "$2/etch" "$staged_binary"
     chmod 755 "$staged_binary"
+    rm -f "$install_directory/etch.version"
     mv -f "$staged_binary" "$install_directory/etch"
 }
 
