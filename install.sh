@@ -1,0 +1,88 @@
+#!/bin/sh
+set -eu
+
+repository="francogalfre/etch"
+install_directory="$HOME/.etch/bin"
+staged_binary="$install_directory/.etch.$$"
+
+fail() {
+    printf 'etch install: %s\n' "$1" >&2
+    exit 1
+}
+
+detect_platform() {
+    case "$(uname -s):$(uname -m)" in
+        Linux:x86_64) platform="linux-x86_64" ;;
+        Linux:aarch64 | Linux:arm64) platform="linux-arm64" ;;
+        Darwin:arm64) platform="macos-arm64" ;;
+        *) fail "unsupported platform $(uname -s) $(uname -m); supported: Linux x86_64, Linux arm64, macOS arm64" ;;
+    esac
+}
+
+choose_release_url() {
+    if [ -n "${ETCH_DOWNLOAD_URL:-}" ]; then
+        release_url="${ETCH_DOWNLOAD_URL%/}"
+    elif [ -n "${ETCH_VERSION:-}" ]; then
+        case "$ETCH_VERSION" in
+            v*) release_url="https://github.com/$repository/releases/download/$ETCH_VERSION" ;;
+            *) fail "ETCH_VERSION must be a release tag such as v0.1.0" ;;
+        esac
+    else
+        release_url="https://github.com/$repository/releases/latest/download"
+    fi
+}
+
+download_file() {
+    curl -fsSL --retry 3 --output "$2" "$1" || fail "could not download $1"
+}
+
+sha256_of() {
+    if command -v sha256sum > /dev/null 2>&1; then
+        sha256sum "$1" | cut -d ' ' -f 1
+    else
+        shasum -a 256 "$1" | cut -d ' ' -f 1
+    fi
+}
+
+verify_checksum() {
+    expected=$(awk -v name="$3" '$2 == name { print $1 }' "$2")
+    [ -n "$expected" ] || fail "SHA256SUMS.txt has no entry for $3"
+    actual=$(sha256_of "$1")
+    [ -n "$actual" ] || fail "no sha256sum or shasum command found"
+    [ "$actual" = "$expected" ] || fail "checksum mismatch for $3; nothing was installed"
+}
+
+install_binary() {
+    tar -xzf "$1" -C "$2" || fail "could not extract $3"
+    [ -f "$2/etch" ] || fail "$3 does not contain an etch binary"
+    mkdir -p "$install_directory"
+    cp "$2/etch" "$staged_binary"
+    chmod 755 "$staged_binary"
+    mv -f "$staged_binary" "$install_directory/etch"
+}
+
+print_path_hint() {
+    case ":$PATH:" in
+        *":$install_directory:"*) ;;
+        *) printf 'add etch to your PATH:\n  export PATH="$HOME/.etch/bin:$PATH"\n' ;;
+    esac
+}
+
+main() {
+    command -v curl > /dev/null 2>&1 || fail "curl is required"
+    detect_platform
+    choose_release_url
+    asset="etch-$platform.tar.gz"
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"; rm -f "$staged_binary"' EXIT
+    download_file "$release_url/SHA256SUMS.txt" "$work/SHA256SUMS.txt"
+    download_file "$release_url/$asset" "$work/$asset"
+    verify_checksum "$work/$asset" "$work/SHA256SUMS.txt" "$asset"
+    mkdir "$work/extracted"
+    install_binary "$work/$asset" "$work/extracted" "$asset"
+    printf 'installed %s/etch\n' "$install_directory"
+    print_path_hint
+    printf 'connect your agents with:\n  etch init\n'
+}
+
+main

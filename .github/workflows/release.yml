@@ -1,0 +1,99 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-22.04
+            cpu_baseline: generic
+          - platform: linux-arm64
+            runner: ubuntu-22.04-arm
+            cpu_baseline: ""
+          - platform: macos-arm64
+            runner: macos-15
+            cpu_baseline: ""
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      BLOOD_TOOLCHAIN_AUTO: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: install blood 0.0.23
+        run: |
+          curl -fsSLO --retry 3 --retry-all-errors https://github.com/anomalyco/blood/raw/v0.0.23/tools/install/install.sh
+          sh install.sh --version 0.0.23
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: install clang 18 on linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo install -d /etc/apt/keyrings
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/keyrings/llvm.asc > /dev/null
+          echo "deb [signed-by=/etc/apt/keyrings/llvm.asc] http://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" | sudo tee /etc/apt/sources.list.d/llvm.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y clang-18
+          echo "BLOOD_CC=clang-18" >> "$GITHUB_ENV"
+      - name: select clang 16 or newer on macos
+        if: runner.os == 'macOS'
+        run: echo "BLOOD_CC=$(xcrun --find clang)" >> "$GITHUB_ENV"
+      - name: check clang version
+        run: |
+          major=$("$BLOOD_CC" --version | grep -oE '[0-9]+' | head -n 1)
+          echo "$BLOOD_CC is clang $major"
+          test "$major" -ge 16
+      - run: blood pkg fetch
+      - run: blood test
+      - name: build etch
+        env:
+          CPU_BASELINE: ${{ matrix.cpu_baseline }}
+        run: |
+          if [ -n "$CPU_BASELINE" ]; then export BLOOD_CPU="$CPU_BASELINE"; fi
+          blood build etch.main -o build/etch
+      - name: smoke run
+        run: |
+          build/etch > smoke.txt
+          grep -q '^etch: ' smoke.txt
+      - name: package
+        run: tar -czf "etch-${{ matrix.platform }}.tar.gz" -C build etch
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: etch-${{ matrix.platform }}
+          path: etch-${{ matrix.platform }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: etch-*
+          merge-multiple: true
+          path: dist
+      - name: write checksums
+        run: |
+          cd dist
+          sha256sum etch-*.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: create release
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/etch-*.tar.gz dist/SHA256SUMS.txt \
+            --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
