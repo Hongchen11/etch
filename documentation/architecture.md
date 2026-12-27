@@ -1,6 +1,6 @@
 # Architecture
 
-Etch gives coding agents a memory that survives between sessions. It is one Blood workspace: the `etch` binary in `applications/etch`, five libraries in `packages/`, and a Next.js landing page in `applications/landing`.
+Etch gives coding agents a memory that survives between sessions. It is one Blood workspace: the `etch` binary in `applications/etch`, five libraries and a package of store checks in `packages/`, and a Next.js landing page in `applications/landing`.
 
 ## How a session becomes memory
 
@@ -26,13 +26,49 @@ Blood checks at compile time which host services each package may use. Etch uses
 | `packages/search` | `etch.search` | none | Tokens and BM25 |
 | `packages/mcp` | `etch.mcp` | none | JSON-RPC protocol and tool definitions |
 | `packages/store` | `etch.store` | Clock, Fs, Stdio | SQLite schema and queries |
+| `packages/store-checks` | `etch.store_checks` | Clock, Fs, Stdio | Programs that stress and measure the store |
 | `applications/etch` | `etch` | Clock, Env, Fs, Stdio | Commands that wire everything together |
 
 No package has `.Net`, so no code in Etch can open a connection.
 
+## The store
+
+`open_store` creates the parent folder, opens the file in WAL mode with `synchronous=NORMAL` and applies the numbered migrations recorded in `schema_version`. An up to date database costs one read of that table. A memory title is unique per project. `memories_search` is an FTS5 index over titles and bodies, kept in step by triggers.
+
+### Limits of bsqlite 0.0.23
+
+- `MATCH` has no `OR`, `NOT`, `NEAR` or `bm25`. `find_candidates` takes the `"a" OR "b"` expression from `etch.search`, searches each term on its own and orders by how many terms matched. BM25 ranking happens in `etch.search`.
+- There is no `PRAGMA optimize` and no `ANALYZE`.
+- A connection that gets `Busy` while opening can stay busy until it is reopened. `open_store` reopens with a short backoff for up to 2 seconds, and writes retry the same way.
+- Closing the last connection always checkpoints the log, which costs an fsync.
+- `open_rw_trusted` is used because the default open walks every page of the file.
+
+### Replaced memories
+
+`insert_memory` compares the new draft with the current memories of the same project and kind, using `etch.memory.is_replaced_by`. It is conservative. Goals are never replaced. A preference or decision is replaced when the titles differ only in numbers, or when they share at least two key terms covering half of the old title and the new text announces a change ("replaces", "moved to", "(was", "ya no"). A fix is replaced by a later fix of the same files with a similar title. A change that says none of this stays next to the old memory.
+
+### Retention and size
+
+Raw events are deleted after `DEFAULT_RETENTION_IN_DAYS` (7) with `delete_expired_events`. Memories stay. `compact_store` vacuums the file.
+
+`packages/store-checks/scripts/measure_synthetic_store.sh` builds 100,000 events and 10,000 memories in 50 projects. On a Ryzen 5 5600X with ext4, release build, p50 of 200 runs inside the process:
+
+| What | Result |
+|---|---|
+| Open, insert one event, close | 4.0 ms |
+| Open and find candidates for three terms | 4.2 ms |
+| Open and list 20 memories of a project | 1.9 ms |
+| File size with every event | 41 MB |
+| File size after retention and vacuum | 8 MB |
+
+Measured from outside, process start included, open, insert and close take 5.4 ms at p50 and 7.2 ms at p95 on the same disk. That is over the 5 ms budget of a hook. Most of it is the checkpoint on close.
+
+### Concurrent writers
+
+`packages/store-checks/scripts/concurrent_writes.sh` runs 8 writers, each starting 200 processes that write one event to the same database. Ten runs in a row stored 1600 of 1600 events. The median was 2.3 ms and the slowest write 105 ms. CI does not run it yet.
+
 ## Planned
 
-- Mark a memory as replaced when a newer one contradicts it.
 - Meaning search with static model2vec embeddings next to BM25.
 - `etch init` that wires hooks and MCP for Claude Code, Codex, opencode, Cursor and Gemini CLI.
 - Importers for claude-mem and engram.
