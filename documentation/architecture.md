@@ -58,7 +58,7 @@ Blood checks at compile time which host services each package may use. Etch uses
 | `packages/capture` | `etch.capture` | none | Hook payload parsing and distill rules |
 | `packages/search` | `etch.search` | none | Tokens and BM25 |
 | `packages/mcp` | `etch.mcp` | none | JSON-RPC protocol and tool definitions |
-| `packages/store` | `etch.store` | Clock, Fs, Stdio | SQLite schema and queries |
+| `packages/store` | `etch.store` | Clock, Fs, Stdio | SQLite schema and queries, in one folder per concern with tests in `tests/` |
 | `packages/store-checks` | `etch.store_checks` | Clock, Fs, Stdio | Programs that stress and measure the store |
 | `applications/etch` | `etch` | Clock, Env, Fs, Stdio | Commands that wire everything together |
 
@@ -66,13 +66,13 @@ No package has `.Net`, so no code in Etch can open a connection.
 
 ## The store
 
-`open_store` creates the parent folder, opens the file in WAL mode with `synchronous=NORMAL` and applies the numbered migrations recorded in `schema_version`. An up to date database costs one read of that table. A memory title is unique per project. `memories_search` is an FTS5 index over titles and bodies, kept in step by triggers.
+The hook writes through `record_event`, which opens, inserts one event and closes. `open_store` creates the parent folder, opens the file in WAL mode with `synchronous=NORMAL` and applies the numbered migrations recorded in `schema_version`. An up to date database costs one read of that table. A memory title is unique per project. `memories_search` is an FTS5 index over titles and bodies, kept in step by triggers.
 
 ### Limits of bsqlite 0.0.23
 
 - `MATCH` has no `OR`, `NOT`, `NEAR` or `bm25`. `find_candidates` takes the `"a" OR "b"` expression from `etch.search`, searches each term on its own and orders by how many terms matched. BM25 ranking happens in `etch.search`.
 - There is no `PRAGMA optimize` and no `ANALYZE`.
-- A connection that gets `Busy` while opening can stay busy until it is reopened. `open_store` reopens with a short backoff for up to 2 seconds, and writes retry the same way.
+- A connection that gets `Busy` can stay busy until it is reopened. `open_store` and `record_event` reopen with a short backoff for up to 5 seconds. Other writes retry on the same connection.
 - Closing the last connection always checkpoints the log, which costs an fsync.
 - `open_rw_trusted` is used because the default open walks every page of the file.
 
@@ -98,7 +98,7 @@ Measured from outside, process start included, open, insert and close take 5.4 m
 
 ### Concurrent writers
 
-`packages/store-checks/scripts/concurrent_writes.sh` runs 8 writers, each starting 200 processes that write one event to the same database. Ten runs in a row stored 1600 of 1600 events. The median was 2.3 ms and the slowest write 105 ms. CI does not run it yet.
+`packages/store-checks/scripts/concurrent_writes.sh` runs 8 writers, each starting 200 processes that call `record_event` on the same database. Ten runs in a row stored 1600 of 1600 events. The median was 2.3 to 2.6 ms and the slowest write 113 ms. With 24 writers on a loaded machine, 19 of 14,400 writes still failed after 5 seconds. CI does not run it yet.
 
 ## Planned
 

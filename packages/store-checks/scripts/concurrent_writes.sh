@@ -3,7 +3,7 @@ set -euo pipefail
 
 writers=8
 events_per_writer=200
-busy_timeout_in_microseconds=2000000
+wait_limit_in_microseconds=5000000
 agents=(claude-code codex cursor gemini opencode claude-code codex cursor)
 
 work="$(mktemp -d)"
@@ -31,4 +31,4 @@ failures="$(wc -l <"$work/failures")"
 
 echo "stored $stored of $expected events, $failures failed writes, median ${median} us, slowest ${slowest} us"
 
-[ "$stored" -eq "$expected" ] && [ "$failures" -eq 0 ] && [ "$slowest" -lt "$busy_timeout_in_microseconds" ]
+[ "$stored" -eq "$expected" ] && [ "$failures" -eq 0 ] && [ "$slowest" -lt "$wait_limit_in_microseconds" ]

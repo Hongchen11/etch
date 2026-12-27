@@ -15,11 +15,7 @@ pub fn main() needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys
 }
 
 fn write_event(path: str, session_id: str, agent_label: str) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    let database = etch.store.open_store(path)?
-    let written: Option<()> = try etch.store.insert_event(mut database, concurrency_event(session_id, agent_label))
-    bsqlite.Database.close(move database)
-
-    if written.is_none() { fail bsqlite.Error.Busy }
+    etch.store.record_event(path, concurrency_event(session_id, agent_label))?
 }
 
 fn count_events(path: str) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {

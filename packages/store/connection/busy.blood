@@ -1,6 +1,6 @@
 namespace etch.store
 
-const BUSY_WAIT_LIMIT_IN_MILLISECONDS: i64 = 2000
+const BUSY_WAIT_LIMIT_IN_MILLISECONDS: i64 = 5000
 
 // short, a waiter on a stale snapshot only succeeds with a fresh statement
 const BUSY_TIMEOUT_IN_MILLISECONDS: i64 = 50

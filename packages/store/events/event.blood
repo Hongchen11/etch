@@ -1,7 +1,13 @@
 namespace etch.store
 
+const INSERT_EVENT: str = "INSERT INTO events (session_id, project, agent, kind, tool_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+
 pub fn insert_event(mut database: bsqlite.Database, event: etch.memory.Event) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    let parameters: Vec<bsqlite.OwnedVal> = [
+    let _ = execute_waiting_for_lock(mut database, INSERT_EVENT, event_parameters(event).view_of())?
+}
+
+fn event_parameters(event: etch.memory.Event) -> Vec<bsqlite.OwnedVal> {
+    [
         bsqlite.OwnedVal.text(event.session_id),
         bsqlite.OwnedVal.text(event.project),
         bsqlite.OwnedVal.text(etch.memory.agent_name(event.agent)),
@@ -10,7 +16,6 @@ pub fn insert_event(mut database: bsqlite.Database, event: etch.memory.Event) ne
         bsqlite.OwnedVal.text(event.body),
         .Int(event.created_at_in_seconds),
     ]
-    let _ = execute_waiting_for_lock(mut database, "INSERT INTO events (session_id, project, agent, kind, tool_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", parameters.view_of())?
 }
 
 pub fn list_session_events(mut database: bsqlite.Database, session_id: str) -> Vec<etch.memory.Event> needs { std.sys.Fs } fails { bsqlite.Error } {
