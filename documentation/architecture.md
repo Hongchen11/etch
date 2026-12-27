@@ -1,6 +1,6 @@
 # Architecture
 
-Etch gives coding agents a memory that survives between sessions. It is one Blood workspace: the `etch` binary in `applications/etch`, five libraries in `packages/`, and a Next.js landing page in `applications/landing`.
+Etch gives coding agents a memory that survives between sessions. It is one Blood workspace: the `etch` binary in `applications/etch`, six libraries in `packages/`, and a Next.js landing page in `applications/landing`.
 
 ## How a session becomes memory
 
@@ -42,6 +42,20 @@ Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not cov
 - **Fix:** a command that failed and later passed, when files were edited in between. It holds the command, the error, what the agent said it did and a last line `files: a, b`.
 - **Preference:** a prompt that corrects the agent, in English or Spanish.
 
+## Agent setup
+
+`etch.setup` works on text only: the binary reads and writes the files. `plan_agent_setup` lists the files of one agent, relative to the home directory or the project root, and `add_etch`, `remove_etch` and `has_etch` edit or inspect one of them. Edits are spliced into the existing bytes, so keys, comments, indentation and the hooks of other tools stay, and removing what was added returns the original file. A file that cannot be parsed is refused and left as it was.
+
+| Agent | Hooks | MCP server, user scope | MCP server, project scope |
+|---|---|---|---|
+| Claude Code | `.claude/settings.json` | `.claude.json` | `.mcp.json` |
+| Codex | `.codex/hooks.json` | `.codex/config.toml` | `.codex/config.toml` |
+| Cursor | `.cursor/hooks.json` | `.cursor/mcp.json` | `.cursor/mcp.json` |
+| Gemini CLI | `.gemini/settings.json` | `.gemini/settings.json` | `.gemini/settings.json` |
+| opencode | `.config/opencode/plugins/etch.ts`, project `.opencode/plugins/etch.ts` | `.config/opencode/opencode.json` | `opencode.json` |
+
+opencode has no shell hooks, so its hooks file is the plugin. Its source in `packages/setup/plugin` is a copy of `applications/opencode/plugin/etch.ts`, with the path of the installed binary filled in.
+
 ## The shared types
 
 Every package talks in the types of `etch.memory`. An `Event` is one hook call: session, project key, agent, kind, tool name, a short body and the time. A `Draft` is a memory that is not stored yet: kind, title, body, and the session and agent that produced it. A `Memory` is a stored draft with its id, project key, creation time, use count and, when a newer memory replaced it, the `superseded_by` id.
@@ -58,6 +72,7 @@ Blood checks at compile time which host services each package may use. Etch uses
 | `packages/capture` | `etch.capture` | none | Hook payload parsing and distill rules |
 | `packages/search` | `etch.search` | none | Tokens and BM25 |
 | `packages/mcp` | `etch.mcp` | none | JSON-RPC protocol and tool definitions |
+| `packages/setup` | `etch.setup` | none | The edits `etch init` and `etch uninstall` make to agent configuration text |
 | `packages/store` | `etch.store` | Clock, Fs, Stdio | SQLite schema and queries |
 | `applications/etch` | `etch` | Clock, Env, Fs, Stdio | Commands that wire everything together |
 
