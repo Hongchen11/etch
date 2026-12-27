@@ -1,0 +1,31 @@
+namespace etch
+
+fn render_agent_report(machine: Machine, agent: etch.memory.Agent, reports: Vec<FileReport>, done: str, mut lines: Vec<str>) {
+    let status = if has_problem(reports) { "needs your help" } else if has_change(reports) { done.clone() } else { "no changes" }
+    lines.push("${agent_title(agent)}: $status")
+
+    for index in 0..reports.len() {
+        render_file_report(machine, reports[index], mut lines)
+    }
+}
+
+fn render_file_report(machine: Machine, report: FileReport, mut lines: Vec<str>) {
+    let path = shorten_home(report.path, machine)
+
+    match report.outcome {
+        .Changed => { lines.push("  $path") }
+        .Unchanged => {}
+        .Unreadable(reason) => { lines.push("  could not edit $path: $reason") }
+        .Refused(reason, manual) => {
+            lines.push("  left $path as it was: $reason")
+            if manual.is_empty() {
+                lines.push("  fix or move that file, then run this again")
+                return
+            }
+            lines.push("  add this to it by hand:")
+            for line in manual.trim().lines() {
+                lines.push("    $line")
+            }
+        }
+    }
+}

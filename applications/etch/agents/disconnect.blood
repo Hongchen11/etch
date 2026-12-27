@@ -1,0 +1,28 @@
+namespace etch
+
+fn disconnect_agent(machine: Machine, agent: etch.memory.Agent) -> Vec<FileReport> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let reports: Vec<FileReport> = []
+
+    for target in plan_targets(machine, agent)? {
+        reports.push(FileReport { path: target.path.clone(), outcome: disconnect_file(agent, target) })
+    }
+
+    reports
+}
+
+fn disconnect_file(agent: etch.memory.Agent, target: Target) -> Outcome needs { std.sys.Fs } {
+    try {
+        let current = read_configuration(target.path)?
+        if current.is_empty() { return .Unchanged }
+        let updated = etch.setup.remove_etch(agent, target.file, current)?
+        if updated == current { return .Unchanged }
+
+        restore_configuration(target.path, updated)?
+
+        .Changed
+    } catch {
+        etch.setup.Refusal { reason } => .Refused { reason: reason, manual_text: "" }
+        std.sys.IoError as error => .Unreadable { reason: "$error" }
+        std.Malformed => .Unreadable { reason: "it is not UTF-8 text" }
+    }
+}

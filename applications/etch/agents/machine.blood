@@ -1,0 +1,22 @@
+namespace etch
+
+struct Machine {
+    home: str
+    project: str
+    search_path: Vec<str>
+    codex_home: Option<str>
+    binary: str
+    scope: etch.setup.Scope
+}
+
+fn scope_root(machine: Machine) -> str {
+    if machine.scope is .Project { return machine.project.clone() }
+
+    machine.home.clone()
+}
+
+fn shorten_home(path: str, machine: Machine) -> str {
+    if machine.home.is_empty() || !path.starts_with("${machine.home}/") { return path.clone() }
+
+    "~${path[machine.home.len()..path.len()]}"
+}

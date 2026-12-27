@@ -1,0 +1,83 @@
+namespace etch
+
+struct InitOptions {
+    agents: Vec<etch.memory.Agent>
+    accepts_all: bool
+    removes: bool
+}
+
+fn choose_agents(machine: Machine, options: InitOptions) -> Vec<etch.memory.Agent> needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, SetupStop } {
+    if !options.agents.is_empty() { return options.agents.clone() }
+
+    let found = find_installed_agents(machine)?
+    if found.is_empty() {
+        fail SetupStop { message: "No coding agent found. Name one: etch init --agent claude-code" }
+    }
+    if options.accepts_all || options.removes { return found }
+    if !std.sys.Stdio.is_tty(0) {
+        fail SetupStop { message: "Not a terminal, nothing changed. Run: etch init --yes (or --agent <name>)" }
+    }
+
+    ask_which_agents(found)?
+}
+
+struct SetupStop {
+    message: str
+}
+
+fn ask_which_agents(found: Vec<etch.memory.Agent>) -> Vec<etch.memory.Agent> needs { std.sys.Stdio } fails { std.sys.IoError, SetupStop } {
+    let question: str = "Etch found these agents:\n"
+    for position in 0..found.len() {
+        question.push("  ${position + 1}. ${agent_title(found[position])}\n")
+    }
+    question.push("Connect which? [Enter = all, numbers or names, n = none] ")
+    std.sys.Stdio.write_out(std.bytes.of_str(question).view_of())?
+
+    let answer = read_answer()?
+    let .Some(chosen) = parse_selection(answer, found) else {
+        fail SetupStop { message: "Unknown choice, nothing changed. Run etch init again." }
+    }
+
+    chosen
+}
+
+fn read_answer() -> str needs { std.sys.Stdio } fails { std.sys.IoError, SetupStop } {
+    let input = std.bytes.Bytes.new()
+    if std.sys.Stdio.read_in(mut input)? == 0 {
+        fail SetupStop { message: "No answer, nothing changed." }
+    }
+
+    input.to_str() catch { std.Malformed => fail SetupStop { message: "Unreadable answer, nothing changed." } }
+}
+
+fn connect_agents(machine: Machine, agents: Vec<etch.memory.Agent>, mut lines: Vec<str>) -> u8 needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let status: u8 = 0
+
+    for agent in agents {
+        let reports = connect_agent(machine, agent)?
+        render_agent_report(machine, agent, reports, "connected", mut lines)
+        if agent == .Codex && has_change(reports) { lines.push("  next, run /hooks in Codex and approve the Etch hooks") }
+        if has_problem(reports) { status = 1 }
+    }
+
+    if machine.scope is .Project && ignore_etch_folder(machine.project)? { lines.push("Added .etch/ to .gitignore") }
+    if agents.is_empty() {
+        lines.push("Nothing connected.")
+    } else if status == 0 {
+        lines.push("Next: start a new agent session. Etch records it and recalls it next time.")
+    }
+
+    status
+}
+
+fn disconnect_agents(machine: Machine, agents: Vec<etch.memory.Agent>, mut lines: Vec<str>) -> u8 needs { std.sys.Fs } fails { std.sys.IoError } {
+    let status: u8 = 0
+
+    for agent in agents {
+        let reports = disconnect_agent(machine, agent)?
+        render_agent_report(machine, agent, reports, "removed", mut lines)
+        if has_problem(reports) { status = 1 }
+    }
+
+    status
+}

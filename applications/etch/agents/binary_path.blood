@@ -1,0 +1,41 @@
+namespace etch
+
+fn find_etch_binary(home: str) -> Option<str> needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let installed = "$home/.etch/bin/etch"
+    let running = find_running_binary()?
+
+    if running is .Some(path) && is_lasting_binary(path) { return .Some(path.clone()) }
+    if std.sys.Fs.exists(installed)? { return .Some(installed) }
+
+    .None
+}
+
+// the setup package only recognises its own entries when the program is named etch
+fn is_lasting_binary(path: str) -> bool {
+    path.ends_with("/etch") && !path.contains("/_npx/") && !path.starts_with("/tmp/")
+}
+
+fn find_running_binary() -> Option<str> needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    if std.sys.Fs.exists("/proc/self/exe")? { return .Some(std.sys.Fs.read_link("/proc/self/exe")?) }
+
+    let .Some(bytes) = std.sys.Env.arg0_bytes() else { return .None }
+    let name = bytes.to_str() catch { std.Malformed => return .None }
+    if name.contains("/") { return .Some(std.sys.Fs.resolve(name)?) }
+
+    for folder in search_path_folders() {
+        let candidate = "$folder/$name"
+        if std.sys.Fs.exists(candidate)? { return .Some(std.sys.Fs.resolve(candidate)?) }
+    }
+
+    .None
+}
+
+fn search_path_folders() -> Vec<str> needs { std.sys.Env } {
+    let folders: Vec<str> = []
+
+    for folder in (std.sys.Env.var("PATH") ?? "").split(":") {
+        if !folder.is_empty() { folders.push(folder.clone()) }
+    }
+
+    folders
+}

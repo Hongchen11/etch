@@ -1,0 +1,26 @@
+namespace etch
+
+fn parse_selection(answer: str, found: Vec<etch.memory.Agent>) -> Option<Vec<etch.memory.Agent>> {
+    let words = answer.trim().replace(",", " ")
+    if words.is_empty() { return .Some(found.clone()) }
+    if words == "n" || words == "none" { return .Some(Vec.new()) }
+
+    let chosen: Vec<etch.memory.Agent> = []
+    for word in words.split(" ") {
+        if word.is_empty() { continue }
+        let .Some(agent) = parse_choice(word, found) else { return .None }
+        if !chosen.contains(agent) { chosen.push(agent) }
+    }
+
+    .Some(chosen)
+}
+
+fn parse_choice(word: str, found: Vec<etch.memory.Agent>) -> Option<etch.memory.Agent> {
+    let number = std.num.parse_u64(word) catch {
+        std.Malformed => return etch.memory.parse_agent(word)
+        std.Overflow => return .None
+    }
+    if number == 0 { return .None }
+
+    found.get_cloned(number - 1)
+}
