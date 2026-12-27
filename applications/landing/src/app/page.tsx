@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
 
-import { Agents } from "@/components/agents";
-import { Hero } from "@/components/hero";
-import { HookSection } from "@/components/hook-section";
-import { HowItWorks } from "@/components/how-it-works";
-import { LatencySection } from "@/components/latency-section";
-import { Privacy } from "@/components/privacy";
-import { StillAhead } from "@/components/still-ahead";
+import { Agents } from "@/components/agents/agents";
+import { StillAhead } from "@/components/ahead/still-ahead";
+import { BenchmarkSection } from "@/components/benchmark/benchmark-section";
+import { Hero } from "@/components/hero/hero";
+import { HookSection } from "@/components/hook/hook-section";
+import { HowItWorks } from "@/components/how-it-works/how-it-works";
+import { Privacy } from "@/components/privacy/privacy";
 
 export default function HomePage(): ReactNode {
   return (
     <main>
       <Hero />
       <HookSection />
-      <LatencySection />
+      <BenchmarkSection />
       <HowItWorks />
       <Privacy />
       <Agents />
