@@ -16,8 +16,8 @@ export function ArtBand(properties: ArtBandProperties): ReactNode {
           src={properties.artwork.image}
           alt={properties.artwork.alt}
           fill
-          quality={88}
-          sizes="(max-width: 640px) 600px, (max-width: 1000px) 100vw, 1000px"
+          quality={92}
+          sizes="(max-width: 640px) 620px, 1140px"
           className="drift object-cover"
         />
       </div>

@@ -12,9 +12,9 @@ export function HeroArtwork(): ReactNode {
         alt={HERO_ARTWORK_ALT}
         preload
         fetchPriority="high"
-        quality={88}
+        quality={92}
         fill
-        sizes="(max-width: 1000px) 100vw, 1000px"
+        sizes="(max-width: 640px) 520px, 1140px"
         className="drift object-cover object-[50%_70%]"
       />
     </div>

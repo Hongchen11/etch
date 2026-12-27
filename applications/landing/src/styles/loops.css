@@ -6,18 +6,6 @@
     }
   }
 
-  [data-playing] .travel {
-    animation: travel 4.2s linear infinite both;
-  }
-
-  [data-playing] .dissolving {
-    animation: dissolving 4.2s linear infinite both;
-  }
-
-  [data-playing] .settle {
-    animation: settle 4.2s ease-in-out infinite;
-  }
-
   [data-playing] .append {
     animation: append 5s ease-out infinite both;
   }
@@ -28,14 +16,6 @@
 
   [data-playing] .recalled {
     animation: recalled 5s ease-out infinite both;
-  }
-
-  [data-playing] .pulse {
-    animation: pulse-travel 3s ease-in-out infinite both;
-  }
-
-  [data-playing] .cut {
-    animation: cut 3s ease-in-out infinite;
   }
 
   [data-playing="false"] * {
@@ -49,49 +29,6 @@
   }
   to {
     transform: translateY(6%) scale(1.14);
-  }
-}
-
-@keyframes travel {
-  0% {
-    transform: translateX(0);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-}
-
-@keyframes dissolving {
-  0% {
-    transform: translateX(0);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  55%,
-  100% {
-    transform: translateX(55%);
-    opacity: 0;
-  }
-}
-
-@keyframes settle {
-  0%,
-  60%,
-  100% {
-    transform: translateX(0);
-  }
-  72% {
-    transform: translateX(-4px);
   }
 }
 
@@ -139,23 +76,46 @@
   }
 }
 
-@keyframes pulse-travel {
+@media (prefers-reduced-motion: no-preference) {
+  [data-playing] .flowing {
+    stroke-dasharray: 14 120;
+    animation: flowing 3.5s cubic-bezier(0.45, 0, 0.55, 1) infinite both;
+  }
+
+  [data-playing] .contained {
+    animation: contained 6s cubic-bezier(0.22, 0.6, 0.36, 1) infinite both;
+  }
+
+  [data-playing="false"] * {
+    animation-play-state: paused !important;
+  }
+}
+
+@keyframes flowing {
   0% {
     opacity: 0;
-    transform: translate(0, 0);
+    stroke-dashoffset: 14;
   }
   15%,
-  80% {
+  85% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(var(--shift), 100%);
+    stroke-dashoffset: -100;
   }
 }
 
-@keyframes cut {
-  50% {
-    opacity: 0.35;
+@keyframes contained {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
   }
 }

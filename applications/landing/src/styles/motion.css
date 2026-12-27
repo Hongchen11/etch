@@ -1,0 +1,135 @@
+@layer base {
+  a,
+  button {
+    transition-property: color, background-color, border-color, opacity, translate, scale;
+    transition-duration: 300ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.underline-grow {
+  background: linear-gradient(var(--color-blood), var(--color-blood)) left calc(100% - 4px) / 0 1px no-repeat;
+  transition:
+    background-size 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 300ms;
+}
+
+.underline-grow:hover {
+  background-size: 100% 1px;
+}
+
+.drawer,
+.palette {
+  transition-property: opacity, translate, overlay, display;
+  transition-duration: 450ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+.drawer {
+  translate: -100% 0;
+}
+
+.drawer:popover-open {
+  translate: 0 0;
+}
+
+.palette {
+  opacity: 0;
+  translate: 0 -12px;
+}
+
+.palette[open] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.drawer::backdrop,
+.palette::backdrop {
+  background-color: transparent;
+  transition:
+    background-color 450ms,
+    overlay 450ms allow-discrete,
+    display 450ms allow-discrete;
+}
+
+.drawer:popover-open::backdrop,
+.palette[open]::backdrop {
+  background-color: rgb(11 8 9 / 0.7);
+}
+
+@starting-style {
+  .drawer:popover-open {
+    translate: -100% 0;
+  }
+
+  .palette[open] {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+
+  .drawer:popover-open::backdrop,
+  .palette[open]::backdrop {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .entrance {
+    animation: rise 1100ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .page-enter {
+    animation: appear 800ms ease-out backwards;
+  }
+
+  .pop {
+    animation: pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .ripple {
+    animation: ripple 700ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::backdrop {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0.01;
+    transform: translateY(20px);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0.01;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes ripple {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}

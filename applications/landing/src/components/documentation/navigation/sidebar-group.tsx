@@ -19,7 +19,7 @@ export function SidebarGroup(properties: SidebarGroupProperties): ReactNode {
             <Link
               href={makePagePath(page.slug)}
               aria-current={page.slug === properties.currentSlug ? "page" : undefined}
-              className="relative block py-1.5 transition-colors hover:text-bone aria-[current=page]:text-bone aria-[current=page]:before:absolute aria-[current=page]:before:top-1/2 aria-[current=page]:before:-left-3 aria-[current=page]:before:size-1 aria-[current=page]:before:-translate-y-1/2 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-blood"
+              className="relative block py-1.5 hover:text-bone aria-[current=page]:text-bone aria-[current=page]:before:absolute aria-[current=page]:before:top-1/2 aria-[current=page]:before:-left-3 aria-[current=page]:before:size-1 aria-[current=page]:before:-translate-y-1/2 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-blood"
             >
               {page.title}
             </Link>

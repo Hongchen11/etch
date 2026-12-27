@@ -12,7 +12,7 @@ export function CopyPageButton(properties: CopyPageButtonProperties): ReactNode 
   const { status, copyText } = useCopy(properties.markdown);
 
   return (
-    <button type="button" onClick={copyText} className="cursor-pointer rounded-md bg-surface px-3 py-1.5 text-xs text-ash transition-colors hover:text-bone">
+    <button type="button" onClick={copyText} className="cursor-pointer rounded-md bg-surface px-3 py-1.5 text-xs text-ash hover:text-bone">
       <span aria-live="polite">{status || "Copy page"}</span>
     </button>
   );

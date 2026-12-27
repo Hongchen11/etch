@@ -18,7 +18,7 @@ export function TableOfContents(properties: TableOfContentsProperties): ReactNod
       <ul className="mt-2 text-xs text-ash">
         {titles.map((title) => (
           <li key={title}>
-            <a href={`#${makeAnchor(title)}`} className="block py-1.5 transition-colors hover:text-bone">
+            <a href={`#${makeAnchor(title)}`} className="block py-1.5 hover:text-bone">
               {title}
             </a>
           </li>

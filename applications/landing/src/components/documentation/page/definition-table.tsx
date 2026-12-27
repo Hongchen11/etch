@@ -12,7 +12,7 @@ export function DefinitionTable(properties: DefinitionTableProperties): ReactNod
       {properties.rows.map(([term, description]) => (
         <div key={term} className="grid gap-1 border-t border-line py-3 last:border-b sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
           <dt className="font-mono text-[11px] leading-5 break-all">{term}</dt>
-          <dd className="leading-relaxed text-ash">
+          <dd className="leading-relaxed text-bone/70">
             <InlineText text={description} />
           </dd>
         </div>

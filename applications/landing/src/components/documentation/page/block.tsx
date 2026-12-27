@@ -26,7 +26,7 @@ export function Block(properties: BlockProperties): ReactNode {
   if (block.kind === "table") return <DefinitionTable rows={block.rows} />;
 
   return (
-    <p className="text-[13px] leading-relaxed text-ash">
+    <p className="text-sm leading-7 text-bone/75">
       <InlineText text={block.text} />
     </p>
   );

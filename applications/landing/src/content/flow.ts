@@ -1,30 +1,20 @@
-export type FlowEvent = {
-  label: string;
-  isKept: boolean;
-};
-
-export type MemoryCard = {
-  kind: string;
+export type SessionLine = {
+  event: string;
   text: string;
+  keptAs: string | null;
 };
 
 export const FLOW_TITLE = "Most of it fades";
 
 export const FLOW_LEAD = "Hooks append to a journal. Rules keep what matters.";
 
-export const FLOW_CAPTION = "An example session.";
+export const DROPPED_LABEL = "Dropped";
 
-export const FLOW_EVENTS: FlowEvent[] = [
-  { label: "Prompt", isKept: true },
-  { label: "Answer", isKept: true },
-  { label: "Failed command", isKept: true },
-  { label: "File change", isKept: true },
-  { label: "Tool call", isKept: false },
-  { label: "Correction", isKept: true },
-];
-
-export const MEMORY_CARDS: MemoryCard[] = [
-  { kind: "Goal", text: "Round totals on the invoice" },
-  { kind: "Fix", text: "Rounding test: apply tax first" },
-  { kind: "Preference", text: "Never round before tax" },
+export const SESSION_LINES: SessionLine[] = [
+  { event: "Prompt", text: "Round the totals on the invoice", keptAs: "Goal" },
+  { event: "Tool call", text: "Read src/invoice.ts", keptAs: null },
+  { event: "Failed command", text: "Rounding test is off by one cent", keptAs: "Fix" },
+  { event: "Tool call", text: "List the test folder", keptAs: null },
+  { event: "Correction", text: "Never round before tax", keptAs: "Preference" },
+  { event: "Tool call", text: "Check the git status", keptAs: null },
 ];

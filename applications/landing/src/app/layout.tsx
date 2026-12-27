@@ -32,7 +32,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout(properties: RootLayoutProperties): ReactNode {
   return (
-    <html lang="en" className={[DISPLAY_FONT, WORDMARK_FONT, SANS_FONT, MONO_FONT].map((font) => font.variable).join(" ")}>
+    <html lang="en" data-scroll-behavior="smooth" className={[DISPLAY_FONT, WORDMARK_FONT, SANS_FONT, MONO_FONT].map((font) => font.variable).join(" ")}>
       <body className="font-sans text-sm antialiased">
         <MotionProvider>
           <div className="mx-auto min-h-dvh max-w-[1000px]">

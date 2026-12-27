@@ -12,7 +12,7 @@ import { REPOSITORY_URL } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Benchmark",
-  description: "Speed, weight, token cost and recall of Etch next to claude-mem and engram, one chart per metric.",
+  description: "Speed, weight, token cost and recall of Etch next to other memory tools, one chart per metric.",
 };
 
 export default function BenchmarkPage(): ReactNode {
@@ -23,7 +23,7 @@ export default function BenchmarkPage(): ReactNode {
         <p>
           {MEASUREMENT.date}, {MEASUREMENT.machine}. {MEASUREMENT.note}
         </p>
-        <ul>
+        <ul className="flex flex-wrap gap-x-5">
           {MEASUREMENT.versions.map((entry) => (
             <li key={entry.tool}>
               {entry.tool}: {entry.version}
@@ -41,7 +41,7 @@ export default function BenchmarkPage(): ReactNode {
       </Section>
 
       <Section id="speed" title="Speed, weight and tokens" lead={BENCHMARK_LEAD}>
-        <div className="grid gap-x-12 gap-y-12 sm:grid-cols-2">
+        <div className="space-y-16">
           {TOOL_METRICS.map((metric) => (
             <MetricFigure key={metric.id} metric={metric} isDetailed />
           ))}
@@ -49,7 +49,7 @@ export default function BenchmarkPage(): ReactNode {
       </Section>
 
       <Section id="recall" title="Recall and reading cost" lead={RECALL_LEAD}>
-        <div className="grid gap-x-12 gap-y-12 sm:grid-cols-2">
+        <div className="space-y-16">
           {RECALL_METRICS.map((metric) => (
             <MetricFigure key={metric.id} metric={metric} isDetailed />
           ))}

@@ -15,7 +15,7 @@ export function SiteHeader(): ReactNode {
         </Link>
         <nav aria-label="Main" className="flex gap-4 text-[13px] sm:gap-6 text-ash">
           {NAVIGATION_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="py-2 transition-colors hover:text-bone">
+            <Link key={link.href} href={link.href} className="underline-grow py-2 hover:text-bone">
               {link.label}
             </Link>
           ))}
