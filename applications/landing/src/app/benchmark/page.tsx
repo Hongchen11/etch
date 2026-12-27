@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { MetricFigure } from "@/components/metric-figure";
-import { DATASET, MEASUREMENT, RECALL_METRICS, TOOL_METRICS } from "@/benchmark/summary";
-import { REPOSITORY_URL } from "@/links";
+import { ComparisonTable } from "@/components/benchmark/comparison-table";
+import { MetricFigure } from "@/components/benchmark/metric-figure";
+import { Section } from "@/components/layout/section";
+import { Entrance } from "@/components/motion/entrance";
+import { TextLink } from "@/components/ui/text-link";
+import { MEASUREMENT, RECALL_METRICS, TOOL_METRICS } from "@/benchmark/summary";
+import { BENCHMARK_LEAD, RECALL_LEAD } from "@/content/benchmark";
+import { REPOSITORY_URL } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Benchmark",
@@ -12,11 +17,11 @@ export const metadata: Metadata = {
 
 export default function BenchmarkPage(): ReactNode {
   return (
-    <main className="mx-auto max-w-6xl px-5 pt-10 pb-24 sm:px-8">
-      <h1 className="font-display text-5xl font-semibold tracking-tight sm:text-7xl">Benchmark</h1>
-      <div className="mt-6 max-w-prose space-y-4 leading-relaxed text-ash">
+    <main>
+      <Entrance className="space-y-3 px-6 pt-20 pb-16 text-xs leading-relaxed text-ash sm:px-12">
+        <h1 className="font-display text-[32px] font-semibold tracking-tight text-bone">Benchmark</h1>
         <p>
-          Measured on {MEASUREMENT.date} on a {MEASUREMENT.machine}. {MEASUREMENT.note}
+          {MEASUREMENT.date}, {MEASUREMENT.machine}. {MEASUREMENT.note}
         </p>
         <ul>
           {MEASUREMENT.versions.map((entry) => (
@@ -26,32 +31,30 @@ export default function BenchmarkPage(): ReactNode {
           ))}
         </ul>
         <p>
-          The method, the dataset and the raw results are in the{" "}
-          <a href={`${REPOSITORY_URL}/tree/main/benchmark`} className="text-bone underline underline-offset-4">
-            benchmark folder
-          </a>
-          . The hook timings for claude-mem and engram were taken by hand.
+          <TextLink href={`${REPOSITORY_URL}/tree/main/benchmark`}>Method and raw results</TextLink>. Hook timings for claude-mem and engram were taken by
+          hand.
         </p>
-      </div>
+      </Entrance>
 
-      <h2 className="mt-20 font-display text-3xl font-semibold">Speed, weight and token cost</h2>
-      <p className="mt-2 text-ash">Shorter bars are better.</p>
-      <div className="mt-10 grid gap-x-16 gap-y-14 md:grid-cols-2">
-        {TOOL_METRICS.map((metric) => (
-          <MetricFigure key={metric.id} metric={metric} />
-        ))}
-      </div>
+      <Section id="comparison" title="Side by side">
+        <ComparisonTable />
+      </Section>
 
-      <h2 className="mt-24 font-display text-3xl font-semibold">Recall and reading cost</h2>
-      <p className="mt-2 max-w-prose text-ash">
-        {DATASET.sessions} synthetic sessions replayed as {DATASET.events} hook events, and {DATASET.questions} questions. Higher recall and fewer
-        tokens are better. End to end recall of claude-mem and engram was not measured.
-      </p>
-      <div className="mt-10 grid gap-x-16 gap-y-14 md:grid-cols-2">
-        {RECALL_METRICS.map((metric) => (
-          <MetricFigure key={metric.id} metric={metric} />
-        ))}
-      </div>
+      <Section id="speed" title="Speed, weight and tokens" lead={BENCHMARK_LEAD}>
+        <div className="grid gap-x-12 gap-y-12 sm:grid-cols-2">
+          {TOOL_METRICS.map((metric) => (
+            <MetricFigure key={metric.id} metric={metric} isDetailed />
+          ))}
+        </div>
+      </Section>
+
+      <Section id="recall" title="Recall and reading cost" lead={RECALL_LEAD}>
+        <div className="grid gap-x-12 gap-y-12 sm:grid-cols-2">
+          {RECALL_METRICS.map((metric) => (
+            <MetricFigure key={metric.id} metric={metric} isDetailed />
+          ))}
+        </div>
+      </Section>
     </main>
   );
 }
