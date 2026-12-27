@@ -1,5 +1,30 @@
 namespace etch
 
-pub fn run_show(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
-    report_failure("this command is not built yet")
+pub fn run_show(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    show_from_arguments(arguments) catch {
+        UsageError { message } => report_usage_error(message)
+        ConfigurationError { message } => report_failure(message)
+        error => report_database_failure(error)
+    }
+}
+
+fn show_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, bsqlite.Error } {
+    let options = parse_command(arguments, [])?
+    let .Some(text) = options.positionals.get_view(0) else { fail UsageError { message: "show needs an id, see etch list" } }
+    let id = parse_id(text)?
+
+    let database = open_database(open_workspace(options)?)?
+
+    defer bsqlite.Database.close(move database)
+    let .Some(memory) = etch.store.read_memory(mut database, id)? else { return report_failure("there is no memory #$id, see etch list") }
+    print_memory(memory, current_time_in_seconds())
+
+    EXIT_SUCCESS
+}
+
+fn print_memory(memory: etch.memory.Memory, now_in_seconds: i64) needs { std.sys.Stdio } {
+    print_line(etch.mcp.describe_memories([memory.clone()], now_in_seconds))
+    print_line("\nproject: ${memory.project}")
+
+    if memory.superseded_by is .Some(newer) { print_line("replaced by #$newer") }
 }

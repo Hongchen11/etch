@@ -1,0 +1,31 @@
+namespace etch
+
+struct Workspace {
+    configuration: Configuration
+    project: str
+}
+
+// every memory command takes --database and --project
+fn open_workspace(options: Options) -> Workspace needs { std.sys.Env, std.sys.Fs } fails { ConfigurationError } {
+    let directory = read_option(options, "--project") ?? current_directory()
+    let project = resolve_project(absolute_path(current_directory(), directory))
+    let configuration = resolve_configuration(read_option(options, "--database"), project)?
+
+    Workspace { configuration: configuration, project: project }
+}
+
+fn open_database(workspace: Workspace) -> bsqlite.Database needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    etch.store.open_store(workspace.configuration.database_path)?
+}
+
+fn parse_command(arguments: Vec<str>, value_names: Vec<str>) -> Options fails { UsageError } {
+    let names = value_names.clone()
+    names.push("--database")
+    names.push("--project")
+
+    parse_options(arguments, names, [])?
+}
+
+fn report_database_failure(error: bsqlite.Error) -> u8 needs { std.sys.Stdio } {
+    report_failure("the database failed (${error}). Run etch doctor, or pick another with --database.")
+}

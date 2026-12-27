@@ -1,5 +1,18 @@
 namespace etch
 
-pub fn run_vacuum(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
-    report_failure("this command is not built yet")
+pub fn run_vacuum(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    vacuum_from_arguments(arguments) catch {
+        UsageError { message } => report_usage_error(message)
+        ConfigurationError { message } => report_failure(message)
+        error => report_database_failure(error)
+    }
+}
+
+fn vacuum_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, bsqlite.Error } {
+    let database = open_database(open_workspace(parse_command(arguments, [])?)?)?
+    defer bsqlite.Database.close(move database)
+    etch.store.compact_store(mut database)?
+    print_line("the database is compacted")
+
+    EXIT_SUCCESS
 }

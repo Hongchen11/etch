@@ -1,5 +1,44 @@
 namespace etch
 
-pub fn run_forget(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
-    report_failure("this command is not built yet")
+pub fn run_forget(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    forget_from_arguments(arguments) catch {
+        UsageError { message } => report_usage_error(message)
+        ConfigurationError { message } => report_failure(message)
+        std.sys.IoError { kind } => report_failure("cannot delete the journal (${kind}).")
+        error => report_database_failure(error)
+    }
+}
+
+fn forget_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, std.sys.IoError, bsqlite.Error } {
+    let options = parse_command(arguments, ["--session"])?
+    if read_option(options, "--session") is .Some(session_id) { return forget_session(options, session_id)? }
+
+    forget_memory(options)?
+}
+
+fn forget_memory(options: Options) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, bsqlite.Error } {
+    let .Some(text) = options.positionals.get_view(0) else { fail UsageError { message: "forget needs an id, or --session <id>" } }
+    let id = parse_id(text)?
+
+    let database = open_database(open_workspace(options)?)?
+
+    defer bsqlite.Database.close(move database)
+    if !etch.store.delete_memory(mut database, id)? { return report_failure("there is no memory #$id, see etch list") }
+    print_line("forgot #$id")
+
+    EXIT_SUCCESS
+}
+
+// the journal goes too, or the next stop of that session would bring the memories back
+fn forget_session(options: Options, session_id: str) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, std.sys.IoError, bsqlite.Error } {
+    if session_id.is_empty() { fail UsageError { message: "--session needs a session id" } }
+
+    let workspace = open_workspace(options)?
+    let database = open_database(workspace)?
+    defer bsqlite.Database.close(move database)
+    let deleted = etch.store.delete_session(mut database, session_id)?
+    etch.store.delete_session_journal(workspace.configuration.journal_folder, session_id)?
+    print_line("forgot $deleted memories of that session")
+
+    EXIT_SUCCESS
 }

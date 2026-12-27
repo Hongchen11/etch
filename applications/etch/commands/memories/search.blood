@@ -1,5 +1,26 @@
 namespace etch
 
-pub fn run_search(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
-    report_failure("this command is not built yet")
+const DEFAULT_SEARCH_LIMIT: u64 = 5
+
+pub fn run_search(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    search_from_arguments(arguments) catch {
+        UsageError { message } => report_usage_error(message)
+        ConfigurationError { message } => report_failure(message)
+        error => report_database_failure(error)
+    }
+}
+
+fn search_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, bsqlite.Error } {
+    let options = parse_command(arguments, ["--limit"])?
+    if options.positionals.is_empty() { fail UsageError { message: "search needs a query, for example etch search port" } }
+    let limit = read_count(options, "--limit", DEFAULT_SEARCH_LIMIT)?
+
+    let workspace = open_workspace(options)?
+    let database = open_database(workspace)?
+    defer bsqlite.Database.close(move database)
+    let memories = search_memories(mut database, workspace.project, std.text.join(options.positionals, " "), limit)?
+    print_line(etch.mcp.describe_memories(memories, current_time_in_seconds()))
+    note_used_memories(workspace.configuration.journal_folder, memories)
+
+    EXIT_SUCCESS
 }

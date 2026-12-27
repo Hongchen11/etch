@@ -1,5 +1,17 @@
 namespace etch
 
-pub fn run_context(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
-    report_failure("this command is not built yet")
+pub fn run_context(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    print_context(arguments) catch {
+        UsageError { message } => report_usage_error(message)
+        ConfigurationError { message } => report_failure(message)
+        std.sys.IoError { kind } => report_failure("cannot read the database (${kind}). Check --database.")
+        error => report_database_failure(error)
+    }
+}
+
+fn print_context(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, std.sys.IoError, bsqlite.Error } {
+    let workspace = open_workspace(parse_command(arguments, [])?)?
+    print_text(read_session_index(workspace.configuration, workspace.project)?)
+
+    EXIT_SUCCESS
 }
