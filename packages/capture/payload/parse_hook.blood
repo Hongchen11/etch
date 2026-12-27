@@ -13,7 +13,7 @@ pub fn parse_hook(agent: etch.memory.Agent, event_name: str, payload: str, proje
 fn classify_hook(agent: etch.memory.Agent, event_name: str, tool_name: str) -> (HookStep, ToolClass) {
     match agent {
         .ClaudeCode => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
-        .Codex => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
+        .Codex => (classify_codex_step(event_name), classify_codex_tool(tool_name))
         .Cursor => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
         .Gemini => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
         .Opencode => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
