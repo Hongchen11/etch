@@ -14,7 +14,7 @@ test "candidates of the project come with the most matched terms first" {
 
         seed_candidates(mut store.database)?
 
-        let found = find_candidates(mut store.database, PROJECT, "\"cart\" OR \"test\"", 10)?
+        let found = find_candidates(mut store.database, PROJECT, "\"cart\"* OR \"test\"*", 10)?
 
         assert titles(found) == ["tests run on vitest", "money is stored in cents"]
     }
@@ -54,5 +54,20 @@ test "prefix terms from the search package match longer words" {
         seed_candidates(mut store.database)?
 
         assert titles(find_candidates(mut store.database, PROJECT, "\"vites\"* OR \"cent\"*", 10)?) == ["money is stored in cents", "tests run on vitest"]
+    }
+}
+
+test "the prefix terms the search package builds match the stored words" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+        let words: Vec<str> = ["postgres", "migrations", "queries", "running", "testing", "cookies", "policies", "tables", "deployment", "caching", "indexes", "conversión"]
+        let body = std.text.join(words, " ")
+        let _ = insert_memory(mut store.database, PROJECT, decision("stack notes", body), 10)?
+
+        for word in words {
+            assert find_candidates(mut store.database, PROJECT, etch.search.build_match_expression(word), 5)?.len() == 1
+        }
+        assert find_candidates(mut store.database, PROJECT, etch.search.build_match_expression("postgre"), 5)?.len() == 1
     }
 }

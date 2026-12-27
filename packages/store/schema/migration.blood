@@ -11,10 +11,10 @@ fn read_schema_version(mut database: bsqlite.Database) -> i64 needs { std.sys.Fs
     }
 }
 
-fn migrate_schema(mut database: bsqlite.Database, target_version: i64) needs { std.sys.Fs } fails { bsqlite.Error } {
+fn migrate_schema(mut database: bsqlite.Database, migrations: Vec<Vec<str>>) needs { std.sys.Fs } fails { bsqlite.Error } {
     let _ = database.exec("BEGIN IMMEDIATE")?
 
-    match (try apply_pending_migrations(mut database, target_version)) {
+    match (try apply_pending_migrations(mut database, migrations)) {
         .Ok(_) => { let _ = database.exec("COMMIT")? }
         .Err(error) => {
             let _ = database.exec("ROLLBACK")?
@@ -23,15 +23,21 @@ fn migrate_schema(mut database: bsqlite.Database, target_version: i64) needs { s
     }
 }
 
-fn apply_pending_migrations(mut database: bsqlite.Database, target_version: i64) needs { std.sys.Fs } fails { bsqlite.Error } {
+fn apply_pending_migrations(mut database: bsqlite.Database, migrations: Vec<Vec<str>>) needs { std.sys.Fs } fails { bsqlite.Error } {
     // read again under the write lock, another process may have migrated
-    let applied_version = read_schema_version(mut database)?
+    let applied_version = read_schema_version(mut database)?.to_u64()
+    if applied_version == 0 { create_version_table(mut database)? }
 
-    for version in (applied_version + 1)..=target_version {
-        for statement in migration_statements(version) {
+    for position in applied_version..migrations.len() {
+        for statement in migrations[position] {
             let _ = database.exec(statement)?
         }
 
-        let _ = database.exec_params("UPDATE schema_version SET version = ?", [bsqlite.OwnedVal.Int(version)])?
+        let _ = database.exec_params("UPDATE schema_version SET version = ?", [bsqlite.OwnedVal.Int(position.to_i64() + 1)])?
     }
+}
+
+fn create_version_table(mut database: bsqlite.Database) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = database.exec("CREATE TABLE schema_version (version INTEGER NOT NULL)")?
+    let _ = database.exec("INSERT INTO schema_version (version) VALUES (0)")?
 }

@@ -16,18 +16,15 @@ test "deleting a memory removes it from search and restores what it replaced" {
     }
 }
 
-test "deleting a session removes its events and memories" {
+test "deleting a session removes its memories only" {
     provide { std.sys.Host } {
         let store = open_temporary_store()?
         defer close_temporary_store(move store)
 
-        insert_event(mut store.database, prompt_event("s1", "add a cart", 10))?
-        insert_event(mut store.database, prompt_event("s2", "ship it", 10))?
         let _ = insert_memory(mut store.database, PROJECT, goal("add a cart", "s1"), 10)?
         let _ = insert_memory(mut store.database, PROJECT, goal("ship it", "s2"), 10)?
 
-        assert delete_session(mut store.database, "s1")? == 2
+        assert delete_session(mut store.database, "s1")? == 1
         assert count_memories(mut store.database)? == 1
-        assert list_session_events(mut store.database, "s2")?.len() == 1
     }
 }

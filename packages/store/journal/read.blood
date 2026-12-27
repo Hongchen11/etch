@@ -1,0 +1,35 @@
+namespace etch.store
+
+pub fn read_session_events(folder: str, session_id: str) -> Vec<etch.memory.Event> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let events: Vec<etch.memory.Event> = []
+
+    for event in read_journal(journal_path(folder, session_id))? {
+        if event.session_id == session_id { events.push(event.clone()) }
+    }
+
+    events
+}
+
+fn read_journal(path: str) -> Vec<etch.memory.Event> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let bytes = read_if_present(path)?
+    let events: Vec<etch.memory.Event> = []
+    let start: u64 = 0
+
+    for position in 0..bytes.len() {
+        if bytes[position] != '\n' { continue }
+        if decode_line(bytes.view_of()[start..position]) is .Some(event) { events.push(move event) }
+        start = position + 1
+    }
+
+    events
+}
+
+fn read_if_present(path: str) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError } {
+    match (try std.sys.Fs.read(path)) {
+        .Ok(bytes) => bytes
+        .Err(error) => {
+            if !(error.kind is .NotFound) { fail error }
+            []
+        }
+    }
+}

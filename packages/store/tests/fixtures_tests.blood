@@ -34,10 +34,6 @@ fn goal(title: str, session_id: str) -> etch.memory.Draft {
     etch.memory.Draft { kind: .Goal, title: title.clone(), body: "done", session_id: session_id.clone(), agent: .Codex }
 }
 
-fn prompt_event(session_id: str, body: str, created_at_in_seconds: i64) -> etch.memory.Event {
-    etch.memory.Event { session_id: session_id.clone(), project: PROJECT.clone(), agent: .Codex, kind: .Prompt, tool_name: "", body: body.clone(), created_at_in_seconds: created_at_in_seconds }
-}
-
 fn titles(memories: Vec<etch.memory.Memory>) -> Vec<str> {
     let found: Vec<str> = []
 
