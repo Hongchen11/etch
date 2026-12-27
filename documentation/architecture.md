@@ -9,6 +9,23 @@ Etch gives coding agents a memory that survives between sessions. It is one Bloo
 3. **Store.** Events and memories go into one SQLite file, `~/.etch/etch.db`, through Blood's own SQLite engine.
 4. **Recall.** On the next session start, Etch prints the newest memories of the project. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25, `etch_save` stores a decision, `etch_context` lists the newest ones.
 
+### Capture
+
+`parse_hook` in `etch.capture` turns one hook call into an `Event` and never fails: a broken payload keeps whatever was read before the broken byte, and an unknown event becomes a short `tool` event. Each agent has its own parser behind that function. Only Claude Code has one today, and the other agents go through it.
+
+| Hook | Event kind | Body |
+|---|---|---|
+| `UserPromptSubmit` | `prompt` | the prompt, up to 2000 bytes |
+| `PostToolUse` on `Bash` | `command` or `failed-command` | the command, and for a failure a new line with the output from its first error line |
+| `PostToolUse` on `Edit`, `Write`, `MultiEdit`, `NotebookEdit` | `file-change` | the file path |
+| `PostToolUse` on other tools | `tool` | the tool name |
+| `PostToolUseFailure` on `Bash` | `failed-command` | the command and the error |
+| `Stop` | `answer` | the final answer, up to 4000 bytes |
+
+A command failed when the hook says so or its output has an error marker. Commands that only print files or history, such as `tail` or `git log`, are trusted to the hook alone, because the errors they show are not their own.
+
+Every body is redacted before it leaves the parser. `<private>...</private>` blocks are removed, and known key prefixes, long mixed-case random strings and the values of names containing `KEY`, `TOKEN`, `SECRET` or `PASSWORD` become `[redacted]`. Git shas, UUIDs and file paths are kept.
+
 ## The shared types
 
 Every package talks in the types of `etch.memory`. An `Event` is one hook call: session, project key, agent, kind, tool name, a short body and the time. A `Draft` is a memory that is not stored yet: kind, title, body, and the session and agent that produced it. A `Memory` is a stored draft with its id, project key, creation time, use count and, when a newer memory replaced it, the `superseded_by` id.
