@@ -11,7 +11,7 @@ Etch gives coding agents a memory that survives between sessions. It is one Bloo
 
 ### Capture
 
-`parse_hook` in `etch.capture` turns one hook call into an `Event` and never fails: a broken payload keeps whatever was read before the broken byte, and an unknown event becomes a short `tool` event. Each agent has its own parser behind that function. Only Claude Code has one today, and the other agents go through it.
+`parse_hook` in `etch.capture` turns one hook call into an `Event` and never fails: a broken payload keeps whatever was read before the broken byte, and an unknown event becomes a short `tool` event. Each agent has its own event and tool names in `packages/capture/agents/<agent>/`, and they share the field reading, redaction, limits and event building in `packages/capture/payload/`. `documentation/agents.md` lists what each agent sends. The table below uses the Claude Code names.
 
 | Hook | Event kind | Body |
 |---|---|---|
