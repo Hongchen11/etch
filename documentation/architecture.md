@@ -9,6 +9,12 @@ Etch gives coding agents a memory that survives between sessions. It is one Bloo
 3. **Store.** Events and memories go into one SQLite file, `~/.etch/etch.db`, through Blood's own SQLite engine.
 4. **Recall.** On the next session start, Etch prints the newest memories of the project. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25, `etch_save` stores a decision, `etch_context` lists the newest ones.
 
+## The shared types
+
+Every package talks in the types of `etch.memory`. An `Event` is one hook call: session, project key, agent, kind, tool name, a short body and the time. A `Draft` is a memory that is not stored yet: kind, title, body, and the session and agent that produced it. A `Memory` is a stored draft with its id, project key, creation time, use count and, when a newer memory replaced it, the `superseded_by` id.
+
+A memory is a `goal`, a `fix`, a `preference` or a `decision`. Kinds and agents are enums, and their names are only parsed and printed at the edges.
+
 ## Packages and capabilities
 
 Blood checks at compile time which host services each package may use. Etch uses that to keep memory on the machine.
