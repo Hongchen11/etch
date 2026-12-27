@@ -1,0 +1,19 @@
+namespace etch.import
+
+fn add_summary(table: Table, row: u64, sessions: Map<str, ClaudeSession>, mut reading: SourceReading) {
+    let request = cell_text(table, row, "request")
+    let completed = cell_text(table, row, "completed")
+    let learned = cell_text(table, row, "learned")
+    let next_steps = cell_text(table, row, "next_steps")
+
+    let body = clean_body([completed.clone(), labelled("learned", learned), labelled("next", next_steps)])
+    let title = clean_title(request, completed)
+
+    add_claude_memory(table, row, sessions, .Goal, title, body, mut reading)
+}
+
+fn labelled(label: str, text: str) -> str {
+    if text.trim().is_empty() { return "" }
+
+    "$label: $text"
+}

@@ -23,6 +23,7 @@ fn run_command(name: str, arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.
         "init" => run_init(arguments)
         "uninstall" => run_uninstall(arguments)
         "doctor" => run_doctor(arguments)
+        "import" => run_import(arguments)
         _ => report_usage_error("unknown command $name")
     }
 }

@@ -1,6 +1,6 @@
 # Architecture
 
-Etch gives coding agents a memory that survives between sessions. It is one Blood workspace: the `etch` binary in `applications/etch`, six libraries and a package of store checks in `packages/`, and a Next.js landing page in `applications/landing`.
+Etch gives coding agents a memory that survives between sessions. It is one Blood workspace: the `etch` binary in `applications/etch`, seven libraries and a package of store checks in `packages/`, and a Next.js landing page in `applications/landing`.
 
 ## How a session becomes memory
 
@@ -73,6 +73,7 @@ Blood checks at compile time which host services each package may use. Etch uses
 | `packages/search` | `etch.search` | none | Tokens and BM25 |
 | `packages/mcp` | `etch.mcp` | none | JSON-RPC protocol and tool definitions |
 | `packages/setup` | `etch.setup` | none | The edits `etch init` and `etch uninstall` make to agent configuration text |
+| `packages/import` | `etch.import` | Clock, Fs, Stdio | Reads claude-mem and engram databases, read only, into Etch drafts |
 | `packages/store` | `etch.store` | Clock, Fs, Stdio | Event journal, SQLite schema and queries, in one folder per concern with tests in `tests/` |
 | `packages/store-checks` | `etch.store_checks` | Clock, Fs, Stdio | Programs that stress and measure the store |
 | `applications/etch` | `etch` | Clock, Env, Fs, Stdio | Commands that wire everything together |
@@ -128,6 +129,17 @@ Ryzen 5 5600X, ext4, release build.
 
 `packages/store-checks/scripts/concurrent_writes.sh` runs in CI. 24 processes append 200 events each across 8 sessions, then 24 processes call `insert_memories` at once. Three runs in a row kept 4800 of 4800 events, one intact line each, and 120 of 120 memories.
 
+## Importing
+
+`etch import claude-mem|engram` reads the other tool's SQLite database in place, opened read only in one snapshot, so its write ahead log is included and nothing is written to it. A missing table or column is refused. Every text goes through `etch.capture.redact_secrets` before it is cut and stored.
+
+| Source | Becomes `fix` | `goal` | `preference` | `decision` | Skipped |
+|---|---|---|---|---|---|
+| claude-mem | `bugfix` | `feature`, `refactor`, `change`, session summaries | none | the other types | `sensitive` |
+| engram | `bugfix`, `bug` | `session_summary` and activity types | `preference` | the other types | deleted and superseded rows |
+
+The project key is resolved from the folder the source stored (`sdk_sessions.cwd`, `sessions.directory`), the same way a hook resolves its own. A memory without a folder is reported and left out, until `--project <folder>` matches it by the name of that folder. History is inserted as it was, one transaction per project and without marking replacements. A title already stored in the project is skipped, so running an import twice adds nothing. 5,000 claude-mem observations in 10 projects take 0.6 to 0.7 s (Ryzen 5 5600X, release build).
+
 ## Setup commands
 
 `etch init`, `etch uninstall` and `etch doctor` are the only commands that touch agent files. `applications/etch/agents/` finds the installed agents, `wiring/` reads and writes their files and `doctor/` holds the checks.
@@ -141,4 +153,3 @@ Ryzen 5 5600X, ext4, release build.
 ## Planned
 
 - Meaning search with static model2vec embeddings next to BM25.
-- Importers for claude-mem and engram.

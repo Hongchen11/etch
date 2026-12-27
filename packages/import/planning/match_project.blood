@@ -1,0 +1,25 @@
+namespace etch.import
+
+// the folder a memory belongs to, empty when the source cannot tell
+pub fn pick_source_folder(memory: SourceMemory, requested_folder: str) -> str {
+    if !requested_folder.is_empty() && belongs_to_folder(memory, requested_folder) { return requested_folder.clone() }
+    if memory.source_directory.starts_with("/") { return memory.source_directory.clone() }
+
+    ""
+}
+
+fn belongs_to_folder(memory: SourceMemory, folder: str) -> bool {
+    if memory.source_directory == folder || memory.source_directory.starts_with("$folder/") { return true }
+
+    let name = std.text.lower(memory.project_name)
+    let folder_name = std.text.lower(last_part(folder))
+
+    // claude-mem names a worktree "repository/worktree"
+    name == folder_name || name.starts_with("$folder_name/")
+}
+
+fn last_part(folder: str) -> str {
+    let parts = folder.split("/")
+
+    parts[parts.len() - 1].clone()
+}

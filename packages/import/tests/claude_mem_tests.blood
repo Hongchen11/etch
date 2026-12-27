@@ -1,0 +1,51 @@
+namespace etch.import
+
+test "claude-mem observations and summaries are read with their folder, agent and log" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-import")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = copy_fixture("claude-mem.db", directory.path())?
+        let _ = copy_fixture("claude-mem.db-wal", directory.path())?
+
+        let reading = read_claude_mem(path) catch { ImportError { message } => { assert message == ""; return } }
+
+        assert titles_of(reading) == ["Add a feed", "Keep prices in cents", "Fix rounding of totals", "Add a cart"]
+        assert reading.skipped.lookup("marked sensitive") == .Some(1)
+        assert reading.memories[0].draft.agent == .Codex
+        assert reading.memories[0].source_directory == ""
+        assert reading.memories[2].source_directory == "/code/shop"
+        assert reading.memories[2].draft.kind == .Fix
+        assert reading.memories[2].draft.body.ends_with("\nfiles: src/total.ts")
+        assert reading.memories[2].created_at_in_seconds == 1772445600
+        assert !reading.memories[1].draft.body.contains("abcdefghijklmnop")
+    }
+}
+
+test "reading a database and its log changes no byte of either" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-import")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = copy_fixture("claude-mem.db", directory.path())?
+        let log = copy_fixture("claude-mem.db-wal", directory.path())?
+        let database_before = std.sys.Fs.read(path)?
+        let log_before = std.sys.Fs.read(log)?
+
+        let _ = read_claude_mem(path) catch { ImportError { message } => { assert message == ""; return } }
+
+        assert std.sys.Fs.read(path)? == database_before
+        assert std.sys.Fs.read(log)? == log_before
+    }
+}
+
+test "a database with an unknown schema is refused" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-import")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = copy_fixture("engram.db", directory.path())?
+
+        match (try read_claude_mem(path)) {
+            .Ok(_) => { assert false }
+            .Err(error) => { assert error.message.contains("schema Etch does not know") }
+        }
+    }
+}

@@ -1,0 +1,33 @@
+namespace etch.import
+
+pub fn read_engram(path: str) -> SourceReading needs { std.sys.Clock, std.sys.Fs } fails { ImportError } {
+    let database = open_source(path)?
+    let reading = try collect_engram(mut database)
+    bsqlite.Database.close(move database)
+
+    reading?
+}
+
+fn collect_engram(mut database: bsqlite.Database) -> SourceReading needs { std.sys.Fs } fails { ImportError } {
+    let sessions = load_table(mut database, "sessions", ["id", "project", "directory"], "")?
+    let observations = load_table(mut database, "observations", ["session_id", "type", "title", "content", "project", "created_at"], "ORDER BY created_at DESC")?
+    let replaced = load_replaced_ids(mut database)?
+    let directories = map_directories(sessions)
+    let reading = SourceReading { memories: [], skipped: Map.new() }
+
+    for row in 0..row_count(observations) {
+        add_engram_observation(observations, row, directories, replaced, mut reading)
+    }
+
+    reading
+}
+
+fn map_directories(sessions: Table) -> Map<str, str> {
+    let directories: Map<str, str> = Map.new()
+
+    for row in 0..row_count(sessions) {
+        directories.insert(cell_text(sessions, row, "id"), cell_text(sessions, row, "directory"))
+    }
+
+    directories
+}

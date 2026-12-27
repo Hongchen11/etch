@@ -1,0 +1,25 @@
+namespace etch.import
+
+pub fn read_claude_mem(path: str) -> SourceReading needs { std.sys.Clock, std.sys.Fs } fails { ImportError } {
+    let database = open_source(path)?
+    let reading = try collect_claude_mem(mut database)
+    bsqlite.Database.close(move database)
+
+    reading?
+}
+
+fn collect_claude_mem(mut database: bsqlite.Database) -> SourceReading needs { std.sys.Fs } fails { ImportError } {
+    let sessions = load_claude_sessions(mut database)?
+    let observations = load_table(mut database, "observations", ["memory_session_id", "project", "type", "title", "narrative", "created_at_epoch"], "ORDER BY created_at_epoch DESC")?
+    let summaries = load_table(mut database, "session_summaries", ["memory_session_id", "project", "request", "completed", "created_at_epoch"], "ORDER BY created_at_epoch DESC")?
+    let reading = SourceReading { memories: [], skipped: Map.new() }
+
+    for row in 0..row_count(observations) {
+        add_observation(observations, row, sessions, mut reading)
+    }
+    for row in 0..row_count(summaries) {
+        add_summary(summaries, row, sessions, mut reading)
+    }
+
+    reading
+}
