@@ -1,0 +1,11 @@
+namespace etch
+
+fn delete_stored_memories(configuration: Configuration) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let database = configuration.database_path
+
+    for path in [database.clone(), "$database-wal", "$database-shm"] {
+        if std.sys.Fs.exists(path)? { std.sys.Fs.remove(path)? }
+    }
+
+    let _ = etch.store.delete_journals_before(configuration.journal_folder, std.i64.MAX)?
+}

@@ -140,7 +140,16 @@ Ryzen 5 5600X, ext4, release build.
 
 The project key is resolved from the folder the source stored (`sdk_sessions.cwd`, `sessions.directory`), the same way a hook resolves its own. A memory without a folder is reported and left out, until `--project <folder>` matches it by the name of that folder. History is inserted as it was, one transaction per project and without marking replacements. A title already stored in the project is skipped, so running an import twice adds nothing. 5,000 claude-mem observations in 10 projects take 0.6 to 0.7 s (Ryzen 5 5600X, release build).
 
+## Setup commands
+
+`etch init`, `etch uninstall` and `etch doctor` are the only commands that touch agent files. `applications/etch/agents/` finds the installed agents, `wiring/` reads and writes their files and `doctor/` holds the checks.
+
+- A file is written atomically with its permissions kept. A symlinked file is resolved first, so a dotfile manager keeps its link.
+- The first change of an existing file saves `<file>.etch-backup` beside it. Removal deletes the backup when the file is back to its old bytes.
+- A file that did not exist is deleted on removal. Folders created for it stay.
+- Hooks call the absolute path of the running binary, or `~/.etch/bin/etch` when it runs from a temporary folder. The program must be named `etch`.
+- `etch doctor` runs the steps of one hook inside its own process, so the latency it prints leaves out process start. `etch` has no `.Process` capability.
+
 ## Planned
 
 - Meaning search with static model2vec embeddings next to BM25.
-- `etch init` that wires hooks and MCP for Claude Code, Codex, opencode, Cursor and Gemini CLI.

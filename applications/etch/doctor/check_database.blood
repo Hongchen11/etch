@@ -1,0 +1,31 @@
+namespace etch
+
+fn check_database(machine: Machine, configuration: Configuration, mut diagnosis: Diagnosis) needs { std.sys.Clock, std.sys.Fs } {
+    let path = configuration.database_path
+    let source = database_source_name(configuration.database_source)
+    diagnosis.lines.push("Database: ${shorten_home(path, machine)} (${source})")
+
+    try {
+        if !std.sys.Fs.exists(path)? {
+            diagnosis.lines.push("  not created yet, the first session creates it")
+            return
+        }
+
+        let size = std.sys.Fs.stat(path)?.len
+        let database = etch.store.open_store(path)?
+        let count = try etch.store.count_memories(mut database)
+        bsqlite.Database.close(move database)
+
+        diagnosis.lines.push("  ${count?} memories, ${render_size(size)}")
+    } catch {
+        std.sys.IoError { path, .. } => report_problem(mut diagnosis, "cannot use $path", "check the permissions of that folder")
+        error => report_problem(mut diagnosis, "cannot read it ($error)", "mv $path $path.broken")
+    }
+}
+
+fn render_size(bytes: u64) -> str {
+    if bytes < 1024 { return "$bytes B" }
+    if bytes < 1024 * 1024 { return "${bytes / 1024} KB" }
+
+    "${bytes / (1024 * 1024)} MB"
+}

@@ -1,0 +1,5 @@
+namespace etch
+
+fn working_directory() -> str needs { std.sys.Env, std.sys.Fs } {
+    std.sys.Fs.resolve(".") catch { std.sys.IoError { .. } => std.sys.Env.var("PWD") ?? "" }
+}

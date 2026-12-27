@@ -1,0 +1,76 @@
+namespace etch
+
+struct InitOptions {
+    agents: Vec<etch.memory.Agent>
+    accepts_all: bool
+    removes: bool
+    is_project: bool
+}
+
+pub fn run_init(arguments: Vec<str>) -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let options = parse_init_options(arguments) catch { UsageError { message } => return report_usage_error(message) }
+    let project = resolve_project(working_directory())
+
+    try {
+        let configuration = resolve_configuration(.None, project)?
+        let scope: etch.setup.Scope = if options.is_project { .Project } else { .User }
+        let machine = read_machine(scope, project, configuration)?
+
+        set_up(machine, options)?
+    } catch {
+        SetupStop { message } => report_failure(message)
+        ConfigurationError { message } => report_failure(message)
+        std.sys.IoError { path, .. } => report_failure("cannot use $path")
+        std.Malformed => report_failure(".gitignore is not UTF-8 text, add .etch/ to it by hand")
+    }
+}
+
+fn set_up(machine: Machine, options: InitOptions) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, SetupStop } {
+    if machine.binary.is_empty() && !options.removes {
+        fail SetupStop { message: "Cannot tell where etch is installed. Run it as ~/.etch/bin/etch" }
+    }
+
+    let agents = choose_agents(machine, options.agents, options.accepts_all || options.removes)?
+    let lines: Vec<str> = []
+    let status = if options.removes { disconnect_agents(machine, agents, mut lines)? } else { connect_agents(machine, agents, mut lines)? }
+
+    print_line(std.text.join(lines, "\n"))
+
+    status
+}
+
+// --project takes no value here, so the shared parser reads --agent one at a time
+fn parse_init_options(arguments: Vec<str>) -> InitOptions fails { UsageError } {
+    let options = InitOptions { agents: [], accepts_all: false, removes: false, is_project: false }
+    let position: u64 = 0
+
+    while position < arguments.len() {
+        let argument = arguments[position].clone()
+        position += 1
+
+        if argument == "--yes" {
+            options.accepts_all = true
+        } else if argument == "--remove" {
+            options.removes = true
+        } else if argument == "--project" {
+            options.is_project = true
+        } else if argument == "--agent" && position < arguments.len() {
+            options.agents.push(require_agent(arguments[position])?)
+            position += 1
+        } else if argument.starts_with("--agent=") {
+            options.agents.push(require_agent(argument[8..argument.len()])?)
+        } else {
+            fail UsageError { message: "init does not understand $argument" }
+        }
+    }
+
+    options
+}
+
+fn require_agent(name: str) -> etch.memory.Agent fails { UsageError } {
+    let .Some(agent) = etch.memory.parse_agent(name) else {
+        fail UsageError { message: "unknown agent $name, use claude-code, codex, cursor, gemini or opencode" }
+    }
+
+    agent
+}

@@ -26,11 +26,12 @@ Blood red is never used for small text: on night it only passes contrast at larg
 
 ## Type
 
-- **Gabarito** 600 for titles and the wordmark.
+- **IM Fell DW Pica** 400 for headings on the landing page. It is an old, delicate serif: never fake bold it, set it large with tight line height, and use italic only for a rare accent. It is licensed under the SIL Open Font License; the file and licence used by the Open Graph image are in `applications/landing/src/assets/fonts/`.
+- **Gabarito** 600 for the wordmark.
 - **Inter** 400 and 500 for text.
 - **Azeret Mono** for code and numbers.
 
-All three are on Google Fonts.
+All four are on Google Fonts.
 
 ## Banner
 
@@ -45,3 +46,15 @@ Etch borrows its mood from old, dark paintings and prints. All of them are publi
 These copies are about 2,000 pixels wide. The Met's own files are larger, so a video that needs full resolution should start from the original on each work's page: [Böcklin](https://www.metmuseum.org/art/collection/search/435683), [Goya](https://www.metmuseum.org/art/collection/search/338473) and [Dürer](https://www.metmuseum.org/art/collection/search/336228).
 
 `readme/hook-latency.jpg` puts the hook latency from the benchmark in a card over the Böcklin night version.
+
+## Landing artwork
+
+The landing page shows five works as one graded series: monochrome, warm shadows, deep blacks and a faint grain. Every file comes from the museum's largest open access download and is marked CC0 on its page.
+
+| Title | Artist | Year | Museum | Page |
+|---|---|---|---|---|
+| Island of the Dead | Arnold Böcklin | 1880 | The Metropolitan Museum of Art | https://www.metmuseum.org/art/collection/search/435683 |
+| Point Judith, Rhode Island | Martin Johnson Heade | 1867-68 | Cleveland Museum of Art | https://clevelandart.org/art/1970.161 |
+| Paradise Lost: The Creation of Light | John Martin | 1824, published 1825 | Cleveland Museum of Art | https://clevelandart.org/art/1983.84 |
+| Paradise Lost: Adam and Eve Driven out of Paradise | John Martin | 1824-27 | Cleveland Museum of Art | https://clevelandart.org/art/1989.80 |
+| Noah: The Eve of the Deluge | John Linnell | 1848 | Cleveland Museum of Art | https://clevelandart.org/art/1972.119 |

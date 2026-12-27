@@ -1,0 +1,11 @@
+namespace etch
+
+fn examine(machine: Machine, configuration: Configuration, now_in_seconds: i64) -> Diagnosis needs { std.sys.Clock, std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let diagnosis = Diagnosis { lines: [], is_broken: false }
+
+    check_database(machine, configuration, mut diagnosis)
+    check_agents(machine, configuration, now_in_seconds, mut diagnosis)?
+    test_one_hook(mut diagnosis)
+
+    diagnosis
+}

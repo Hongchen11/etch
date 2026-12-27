@@ -1,0 +1,46 @@
+namespace etch
+
+const BACKUP_SUFFIX: str = ".etch-backup"
+
+fn read_configuration(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if !std.sys.Fs.exists(path)? { return "" }
+
+    std.sys.Fs.read_text(path)?
+}
+
+fn replace_configuration(path: str, updated: str, is_first_change: bool) needs { std.sys.Fs } fails { std.sys.IoError } {
+    if !std.sys.Fs.exists(path)? {
+        std.sys.Fs.make_dir_all(std.path.parent(path) catch { std.NotFound => "." })?
+    } else if is_first_change {
+        back_up_once(path)?
+    }
+
+    write_configuration(path, updated)?
+}
+
+fn restore_configuration(path: str, updated: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let backup = "$path$BACKUP_SUFFIX"
+    let has_backup = std.sys.Fs.exists(backup)?
+    let original = if has_backup { std.sys.Fs.read_text(backup)? } else { "" }
+
+    // nothing left and nothing to go back to means etch created the file
+    if updated.is_empty() && !(has_backup && original.is_empty()) {
+        std.sys.Fs.remove(path)?
+        return
+    }
+
+    write_configuration(path, updated)?
+    if has_backup && original == updated { std.sys.Fs.remove(backup)? }
+}
+
+fn back_up_once(path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let backup = "$path$BACKUP_SUFFIX"
+    if std.sys.Fs.exists(backup)? { return }
+
+    let _ = std.sys.Fs.copy_file(path, backup)?
+}
+
+// write is atomic and keeps the permissions of the file it replaces
+fn write_configuration(path: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.write(path, std.bytes.of_str(text))?
+}

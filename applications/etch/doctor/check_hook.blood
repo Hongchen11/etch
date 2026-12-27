@@ -1,0 +1,29 @@
+namespace etch
+
+const SELF_TEST_PAYLOAD: str = "{\"session_id\":\"doctor\",\"prompt\":\"self test\"}"
+
+// runs the steps of a hook inside this process, without the cost of starting it
+fn test_one_hook(mut diagnosis: Diagnosis) needs { std.sys.Env, std.sys.Fs } {
+    let base = std.sys.Env.var_non_empty("TMPDIR") ?? "/tmp"
+    let folder = "$base/etch-doctor-${std.perf.now_ns()}"
+
+    try {
+        let started_at = std.perf.now_ns()
+        let event = etch.capture.parse_hook(.ClaudeCode, "UserPromptSubmit", SELF_TEST_PAYLOAD, "doctor", 0)
+        etch.store.append_event(folder, event)?
+        let elapsed_in_microseconds = (std.perf.now_ns() - started_at) / 1000
+
+        diagnosis.lines.push("Self test: a hook took ${render_milliseconds(elapsed_in_microseconds)} ms")
+        std.sys.Fs.remove_tree(folder)?
+    } catch {
+        std.sys.IoError { path, .. } => report_problem(mut diagnosis, "a hook cannot write $path", "check that $base is writable")
+    }
+}
+
+fn render_milliseconds(microseconds: u64) -> str {
+    let hundredths = microseconds / 10
+    let fraction = hundredths % 100
+    let padding = if fraction < 10 { "0" } else { "" }
+
+    "${hundredths / 100}.$padding$fraction"
+}

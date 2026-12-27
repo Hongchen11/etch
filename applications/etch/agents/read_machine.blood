@@ -1,0 +1,11 @@
+namespace etch
+
+fn read_machine(scope: etch.setup.Scope, project: str, configuration: Configuration) -> Machine needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let home = std.sys.Env.var("HOME") ?? ""
+    // empty when unknown, only connecting an agent needs it
+    let binary = find_etch_binary(home)? ?? ""
+    let codex_home = std.sys.Env.var_non_empty("CODEX_HOME")
+    let keeps_database_in_project = configuration.database_source is .ProjectScope
+
+    Machine { home: home, project: project.clone(), search_path: search_path_folders(), codex_home: codex_home, binary: binary, scope: scope, keeps_database_in_project: keeps_database_in_project }
+}
