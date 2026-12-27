@@ -15,12 +15,12 @@ export function ComparisonTable(): ReactNode {
       <div role="region" aria-label="Full comparison" tabIndex={0} className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-[11px] sm:text-xs">
           <thead>
-            <tr className="border-b border-line font-display text-[13px]">
+            <tr className="border-b border-line font-display text-base">
               <th scope="col" className="py-3 pr-2">
                 <span className="sr-only">Metric</span>
               </th>
               {COMPARED_TOOLS.map((tool) => (
-                <th key={tool} scope="col" className="px-1.5 py-3 font-semibold">
+                <th key={tool} scope="col" className="px-1.5 py-3 font-normal">
                   {tool}
                 </th>
               ))}

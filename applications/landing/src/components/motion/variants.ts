@@ -7,11 +7,10 @@ const ENTRANCE_DURATION_IN_SECONDS = 0.6;
 const INSTANT = { duration: 0 };
 
 export const riseVariants: Variants = {
-  hidden: { opacity: 0, y: 12, filter: "blur(4px)", transition: INSTANT },
+  hidden: { opacity: 0, y: 12, transition: INSTANT },
   visible: (delayInSeconds: number = 0) => ({
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
     transition: { duration: ENTRANCE_DURATION_IN_SECONDS, ease: ENTRANCE_EASE, delay: delayInSeconds },
   }),
 };

@@ -7,7 +7,7 @@ import { Section } from "@/components/layout/section";
 import { Entrance } from "@/components/motion/entrance";
 import { TextLink } from "@/components/ui/text-link";
 import { MEASUREMENT, RECALL_METRICS, TOOL_METRICS } from "@/benchmark/summary";
-import { BENCHMARK_LEAD, RECALL_LEAD } from "@/content/benchmark";
+import { BENCHMARK_LEAD, BENCHMARK_LIMITS, RECALL_LEAD } from "@/content/benchmark";
 import { REPOSITORY_URL } from "@/content/site";
 
 export const metadata: Metadata = {
@@ -18,8 +18,8 @@ export const metadata: Metadata = {
 export default function BenchmarkPage(): ReactNode {
   return (
     <main>
-      <Entrance className="space-y-3 px-6 pt-20 pb-16 text-xs leading-relaxed text-ash sm:px-12">
-        <h1 className="font-display text-[32px] font-semibold tracking-tight text-bone">Benchmark</h1>
+      <Entrance className="space-y-3 px-6 pt-20 pb-16 text-xs leading-relaxed text-ash sm:px-16">
+        <h1 className="font-display text-[42px] leading-none text-bone sm:text-[56px]">Benchmark</h1>
         <p>
           {MEASUREMENT.date}, {MEASUREMENT.machine}. {MEASUREMENT.note}
         </p>
@@ -54,6 +54,11 @@ export default function BenchmarkPage(): ReactNode {
             <MetricFigure key={metric.id} metric={metric} isDetailed />
           ))}
         </div>
+        <ul className="mt-12 max-w-xl space-y-2 text-xs leading-relaxed text-ash">
+          {BENCHMARK_LIMITS.map((limit) => (
+            <li key={limit}>{limit}</li>
+          ))}
+        </ul>
       </Section>
     </main>
   );
