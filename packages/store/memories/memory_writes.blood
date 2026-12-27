@@ -20,6 +20,15 @@ pub fn insert_memory(mut database: bsqlite.Database, project: str, draft: etch.m
 }
 
 fn insert_and_replace(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, created_at_in_seconds: i64) -> Option<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    if !insert_new_memory(mut database, project, draft, created_at_in_seconds)? { return .None }
+
+    let id = database.last_insert_rowid()
+    mark_replaced_memories(mut database, project, draft, id)?
+
+    .Some(id)
+}
+
+fn insert_new_memory(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, created_at_in_seconds: i64) -> bool needs { std.sys.Fs } fails { bsqlite.Error } {
     let parameters: Vec<bsqlite.OwnedVal> = [
         bsqlite.OwnedVal.text(project),
         bsqlite.OwnedVal.text(etch.memory.kind_name(draft.kind)),
@@ -30,12 +39,8 @@ fn insert_and_replace(mut database: bsqlite.Database, project: str, draft: etch.
         .Int(created_at_in_seconds),
     ]
     let inserted_rows = database.exec_params("INSERT INTO memories (project, kind, title, body, session_id, agent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (project, title) DO NOTHING", parameters.view_of())?
-    if inserted_rows == 0 { return .None }
 
-    let id = database.last_insert_rowid()
-    mark_replaced_memories(mut database, project, draft, id)?
-
-    .Some(id)
+    inserted_rows > 0
 }
 
 fn mark_replaced_memories(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, new_id: i64) needs { std.sys.Fs } fails { bsqlite.Error } {

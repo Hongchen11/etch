@@ -1,0 +1,43 @@
+namespace etch.import
+
+const OPEN_ATTEMPTS: u64 = 20
+
+const WAIT_BETWEEN_ATTEMPTS_IN_MILLISECONDS: i64 = 100
+
+// read only, so the database of a running tool is never written
+fn open_source(path: str) -> bsqlite.Database needs { std.sys.Clock, std.sys.Fs } fails { ImportError } {
+    let found = try std.sys.Fs.stat(path)
+    if found is .Err(_) { fail ImportError { message: "no file at $path, pass --path" } }
+
+    for attempt in 1..OPEN_ATTEMPTS {
+        match (try begin_snapshot(path)) {
+            .Ok(database) => { return database }
+            .Err(error) => {
+                if !(error is .Busy) { fail unreadable_source(path, error) }
+            }
+        }
+
+        std.sys.Clock.sleep(std.time.millis(WAIT_BETWEEN_ATTEMPTS_IN_MILLISECONDS))
+    }
+
+    match (try begin_snapshot(path)) {
+        .Ok(database) => database
+        .Err(error) => { fail unreadable_source(path, error) }
+    }
+}
+
+fn begin_snapshot(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { bsqlite.Error } {
+    let database = bsqlite.Database.open(path)?
+
+    match (try database.exec("BEGIN")) {
+        .Ok(_) => database
+        .Err(error) => {
+            bsqlite.Database.close(move database)
+            fail error
+        }
+    }
+}
+
+fn unreadable_source(path: str, error: bsqlite.Error) -> ImportError {
+    ImportError { message: "cannot read $path (${error}), close the other tool and retry" }
+}

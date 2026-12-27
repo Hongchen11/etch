@@ -1,0 +1,12 @@
+Package {
+    name: "etch.import"
+    version: "0.0.0"
+    src: "."
+    caps: [.Clock, .Fs, .Stdio]
+    test_caps: [.Env]
+    deps: [
+        Dep { name: "etch.memory", caps: [] }
+        Dep { name: "etch.capture", caps: [] }
+        Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Stdio] }
+    ]
+}

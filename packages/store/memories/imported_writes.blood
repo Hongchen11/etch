@@ -1,0 +1,22 @@
+namespace etch.store
+
+// history is stored as it was, the source already dropped what it replaced
+pub fn insert_imported_memories(path: str, memories: Vec<etch.memory.Memory>) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let database = open_store(path)?
+    let inserted = try insert_history(mut database, memories)
+    bsqlite.Database.close(move database)
+
+    inserted?
+}
+
+fn insert_history(mut database: bsqlite.Database, memories: Vec<etch.memory.Memory>) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    execute(mut database, "BEGIN IMMEDIATE")?
+    let inserted: u64 = 0
+
+    for memory in memories {
+        if insert_new_memory(mut database, memory.project, memory.draft, memory.created_at_in_seconds)? { inserted += 1 }
+    }
+
+    execute(mut database, "COMMIT")?
+    inserted
+}

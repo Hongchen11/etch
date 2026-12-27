@@ -1,0 +1,35 @@
+namespace etch
+
+struct ImportPlan {
+    memories: Vec<etch.memory.Memory>
+    per_project: Map<str, u64>
+    skipped: Map<str, u64>
+    unmatched_projects: Map<str, u64>
+}
+
+fn plan_import(reading: etch.import.SourceReading, requested_folder: str) -> ImportPlan needs { std.sys.Fs } {
+    let plan = ImportPlan { memories: [], per_project: Map.new(), skipped: reading.skipped.clone(), unmatched_projects: Map.new() }
+    let projects: Map<str, str> = Map.new()
+
+    for memory in reading.memories {
+        let folder = etch.import.pick_source_folder(memory, requested_folder)
+        if folder.is_empty() {
+            let name = if memory.project_name.is_empty() { "(unnamed)" } else { memory.project_name.clone() }
+            add_to_tally(mut plan.unmatched_projects, name)
+            continue
+        }
+
+        if !projects.contains(folder) { projects.insert(folder.clone(), resolve_project(folder)) }
+        let project = projects.lookup(folder) ?? folder
+
+        add_to_tally(mut plan.per_project, project)
+        plan.memories.push(etch.memory.store_draft(0, project, memory.draft.clone(), memory.created_at_in_seconds))
+    }
+
+    plan
+}
+
+fn add_to_tally(mut tally: Map<str, u64>, name: str) {
+    let count = tally.lookup(name) ?? 0
+    tally.insert(name.clone(), count + 1)
+}

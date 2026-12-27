@@ -1,0 +1,55 @@
+namespace etch
+
+const IMPORT_USAGE: str = "use: etch import claude-mem|engram [--path file] [--project folder] [--dry-run]"
+
+struct ImportRequest {
+    source: str
+    path: str
+    project_folder: str
+    database_flag: Option<str>
+    is_dry_run: bool
+}
+
+pub fn run_import(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let parsed = try parse_import_request(arguments)
+    let .Ok(request) = parsed else { return report_usage_error(IMPORT_USAGE) }
+
+    import_memories(request) catch {
+        etch.import.ImportError { message } => { return report_failure(message) }
+        ConfigurationError { message } => { return report_failure(message) }
+        error => { return report_failure("cannot write the Etch database (${error}), run the import again") }
+    }
+
+    EXIT_SUCCESS
+}
+
+fn parse_import_request(arguments: Vec<str>) -> ImportRequest needs { std.sys.Env, std.sys.Fs } fails { UsageError } {
+    let options = parse_options(arguments, ["--path", "--project", "--database"], ["--dry-run"])?
+    if options.positionals.len() != 1 { fail UsageError { message: IMPORT_USAGE } }
+
+    let source = options.positionals[0].clone()
+    if source != "claude-mem" && source != "engram" { fail UsageError { message: IMPORT_USAGE } }
+
+    let requested = read_option(options, "--project") ?? ""
+    let project_folder = if requested.is_empty() { "" } else { resolve_project(absolute_path(std.sys.Env.var("PWD") ?? "", requested)) }
+    let path = read_option(options, "--path") ?? default_source_path(source)
+
+    ImportRequest { source: source, path: path, project_folder: project_folder, database_flag: read_option(options, "--database"), is_dry_run: has_flag(options, "--dry-run") }
+}
+
+fn default_source_path(source: str) -> str needs { std.sys.Env } {
+    let home = std.sys.Env.var("HOME") ?? ""
+    let (variable, folder, file) = if source == "claude-mem" { ("CLAUDE_MEM_DATA_DIR", ".claude-mem", "claude-mem.db") } else { ("ENGRAM_DATA_DIR", ".engram", "engram.db") }
+    let chosen = std.sys.Env.var(variable) ?? ""
+    let data_folder = if chosen.is_empty() { "$home/$folder" } else { chosen }
+
+    "$data_folder/$file"
+}
+
+fn import_memories(request: ImportRequest) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { etch.import.ImportError, ConfigurationError, bsqlite.Error } {
+    let reading = if request.source == "claude-mem" { etch.import.read_claude_mem(request.path)? } else { etch.import.read_engram(request.path)? }
+    let plan = plan_import(reading, request.project_folder)
+    let stored = if request.is_dry_run { plan.per_project.clone() } else { store_import(plan.memories, request.database_flag)? }
+
+    print_import_report(request, plan, stored)
+}

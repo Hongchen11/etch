@@ -1,0 +1,46 @@
+namespace etch.import
+
+struct Table {
+    positions: Map<str, u64>
+    rows: bsqlite.RowSet
+}
+
+fn load_table(mut database: bsqlite.Database, name: str, required_columns: Vec<str>, order: str) -> Table needs { std.sys.Fs } fails { ImportError } {
+    let read = try database.query("SELECT * FROM $name $order")
+    let .Ok(rows) = read else { fail unknown_schema("table $name cannot be read") }
+    let positions: Map<str, u64> = Map.new()
+
+    for position in 0..rows.columns.len() {
+        positions.insert(rows.columns[position].name.clone(), position)
+    }
+    for column in required_columns {
+        if !positions.contains(column) { fail unknown_schema("table $name has no column $column") }
+    }
+
+    Table { positions: positions, rows: rows }
+}
+
+fn unknown_schema(detail: str) -> ImportError {
+    ImportError { message: "this database has a schema Etch does not know: $detail" }
+}
+
+fn row_count(table: Table) -> u64 {
+    table.rows.len()
+}
+
+fn cell_text(table: Table, row: u64, column: str) -> str {
+    let .Some(position) = table.positions.lookup(column) else { return "" }
+    let .Some(cell) = table.rows.cell(row, position) else { return "" }
+    let .Text(bytes) = cell else { return "" }
+    let .Ok(text) = try std.text.from_utf8_slice(bytes.view_of()) else { return "" }
+
+    text.clone()
+}
+
+fn cell_integer(table: Table, row: u64, column: str) -> i64 {
+    let .Some(position) = table.positions.lookup(column) else { return 0 }
+    let .Some(cell) = table.rows.cell(row, position) else { return 0 }
+    let .Int(number) = cell else { return 0 }
+
+    number
+}

@@ -1,0 +1,21 @@
+namespace etch.import
+
+// older engram databases have no relations table
+fn load_replaced_ids(mut database: bsqlite.Database) -> Set<str> needs { std.sys.Fs } fails { ImportError } {
+    let replaced: Set<str> = Set.new()
+    let found = try database.query("SELECT name FROM sqlite_master WHERE name = 'memory_relations'")
+    let .Ok(tables) = found else { fail unknown_schema("its tables cannot be listed") }
+    if tables.is_empty() { return replaced }
+
+    let relations = load_table(mut database, "memory_relations", ["target_id", "relation", "judgment_status"], "")?
+    for row in 0..row_count(relations) {
+        if !is_judged_replacement(relations, row) { continue }
+        let _ = replaced.insert(cell_text(relations, row, "target_id"))
+    }
+
+    replaced
+}
+
+fn is_judged_replacement(relations: Table, row: u64) -> bool {
+    cell_text(relations, row, "relation") == "supersedes" && cell_text(relations, row, "judgment_status") == "judged" && cell_text(relations, row, "superseded_at").is_empty()
+}

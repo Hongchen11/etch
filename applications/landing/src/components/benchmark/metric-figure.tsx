@@ -14,7 +14,7 @@ export function MetricFigure(properties: MetricFigureProperties): ReactNode {
   return (
     <Reveal delayInSeconds={properties.delayInSeconds}>
       <figure>
-        <h3 className="mb-4 text-[13px] font-medium">{properties.metric.title}</h3>
+        <h3 className="mb-4 font-display text-xl leading-tight">{properties.metric.title}</h3>
         <BarChart metric={properties.metric} />
         {properties.isDetailed ? (
           <figcaption className="mt-4 text-xs leading-relaxed text-ash">

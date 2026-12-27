@@ -1,0 +1,36 @@
+namespace etch.import
+
+const TITLE_LIMIT_IN_BYTES: u64 = 120
+
+const BODY_LIMIT_IN_BYTES: u64 = 4000
+
+fn clean_title(title: str, fallback: str) -> str {
+    let visible = etch.capture.redact_secrets(title).trim().clone()
+    let chosen = if visible.is_empty() { etch.capture.redact_secrets(fallback).trim().clone() } else { visible }
+
+    cut_text(first_line(chosen), TITLE_LIMIT_IN_BYTES)
+}
+
+fn clean_body(parts: Vec<str>) -> str {
+    let written: Vec<str> = []
+
+    for part in parts {
+        if !part.trim().is_empty() { written.push(part.trim().clone()) }
+    }
+
+    cut_text(etch.capture.redact_secrets(std.text.join(written, "\n")), BODY_LIMIT_IN_BYTES)
+}
+
+fn first_line(text: str) -> str {
+    for line in text.lines() {
+        return line.trim().clone()
+    }
+
+    ""
+}
+
+fn cut_text(text: str, limit_in_bytes: u64) -> str {
+    if text.len() <= limit_in_bytes { return text.clone() }
+
+    text[0..text.floor_char_boundary(limit_in_bytes)].clone()
+}

@@ -15,6 +15,7 @@ pub const USAGE: str = """
       init [--agent name] [--yes]     connect your agents [--project] [--remove]
       doctor                          check that memory is working
       uninstall [--delete-memories]   remove Etch from every agent
+      import claude-mem|engram        bring memories in [--dry-run] [--path file]
       --help, --version
 
     Options: --database <path> picks the database, --project <path> the project.

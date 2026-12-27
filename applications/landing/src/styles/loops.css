@@ -1,0 +1,161 @@
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .drift {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+  }
+
+  [data-playing] .travel {
+    animation: travel 4.2s linear infinite both;
+  }
+
+  [data-playing] .dissolving {
+    animation: dissolving 4.2s linear infinite both;
+  }
+
+  [data-playing] .settle {
+    animation: settle 4.2s ease-in-out infinite;
+  }
+
+  [data-playing] .append {
+    animation: append 5s ease-out infinite both;
+  }
+
+  [data-playing] .forgotten {
+    animation: forgotten 5s ease-in-out infinite both;
+  }
+
+  [data-playing] .recalled {
+    animation: recalled 5s ease-out infinite both;
+  }
+
+  [data-playing] .pulse {
+    animation: pulse-travel 3s ease-in-out infinite both;
+  }
+
+  [data-playing] .cut {
+    animation: cut 3s ease-in-out infinite;
+  }
+
+  [data-playing="false"] * {
+    animation-play-state: paused !important;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(-6%) scale(1.14);
+  }
+  to {
+    transform: translateY(6%) scale(1.14);
+  }
+}
+
+@keyframes travel {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes dissolving {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    transform: translateX(55%);
+    opacity: 0;
+  }
+}
+
+@keyframes settle {
+  0%,
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+  72% {
+    transform: translateX(-4px);
+  }
+}
+
+@keyframes append {
+  0% {
+    opacity: 0.2;
+    transform: translateY(6px);
+  }
+  12%,
+  88% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes forgotten {
+  0%,
+  20% {
+    opacity: 1;
+  }
+  55%,
+  80% {
+    opacity: 0.12;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes recalled {
+  0% {
+    opacity: 0.25;
+    transform: translateY(10px);
+  }
+  20%,
+  88% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes pulse-travel {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--shift), 100%);
+  }
+}
+
+@keyframes cut {
+  50% {
+    opacity: 0.35;
+  }
+}
