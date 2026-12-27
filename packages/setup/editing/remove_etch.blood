@@ -1,0 +1,9 @@
+namespace etch.setup
+
+pub fn remove_etch(agent: etch.memory.Agent, file: ConfigurationFile, current_text: str) -> str fails { Refusal } {
+    match file.format {
+        .Json => remove_from_json(agent, file, current_text)?
+        .Toml => remove_from_codex(current_text)?
+        .OpencodePlugin => remove_plugin(current_text)
+    }
+}

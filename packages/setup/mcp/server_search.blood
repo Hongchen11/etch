@@ -1,0 +1,55 @@
+namespace etch.setup
+
+struct ServerMatch {
+    path: Vec<ItemRef>
+    binary: str
+}
+
+fn find_server(document: JsonDocument, agent: etch.memory.Agent) -> Option<ServerMatch> {
+    if find_server_at(document, agent, servers_path(agent)) is .Some(found) { return .Some(found) }
+    if agent != .Opencode { return .None }
+
+    find_server_at(document, agent, ["mcp"])
+}
+
+fn find_server_at(document: JsonDocument, agent: etch.memory.Agent, keys: Vec<str>) -> Option<ServerMatch> {
+    let path: Vec<ItemRef> = []
+    let node = document.root
+    for depth in 0..keys.len() {
+        let .Some(index) = find_member(document, node, keys[depth]) else { return .None }
+        path.push(ItemRef { node: node, index: index })
+        node = document.nodes[node].elements[index].node
+    }
+
+    let .Some(index) = find_member(document, node, SERVER_NAME) else { return .None }
+    path.push(ItemRef { node: node, index: index })
+    let .Some(binary) = read_server_binary(document, agent, document.nodes[node].elements[index].node) else { return .None }
+
+    .Some(ServerMatch { path: path, binary: binary })
+}
+
+fn read_server_binary(document: JsonDocument, agent: etch.memory.Agent, entry: u64) -> Option<str> {
+    let words = read_server_words(document, agent, entry)
+    if words.len() != 2 || words[1] != "mcp" || !is_etch_binary(words[0]) { return .None }
+
+    .Some(words[0].clone())
+}
+
+fn read_server_words(document: JsonDocument, agent: etch.memory.Agent, entry: u64) -> Vec<str> {
+    let words: Vec<str> = []
+    if agent == .Opencode {
+        if member_node(document, entry, "command") is .Some(command) { push_texts(document, command, mut words) }
+        return words
+    }
+
+    if member_node(document, entry, "command") is .Some(command) { words.push(read_node_text(document, command)) }
+    if member_node(document, entry, "args") is .Some(arguments) { push_texts(document, arguments, mut words) }
+
+    words
+}
+
+fn push_texts(document: JsonDocument, list: u64, mut words: Vec<str>) {
+    for index in 0..document.nodes[list].elements.len() {
+        words.push(read_node_text(document, document.nodes[list].elements[index].node))
+    }
+}

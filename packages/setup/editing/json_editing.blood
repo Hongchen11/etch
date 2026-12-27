@@ -1,0 +1,87 @@
+namespace etch.setup
+
+fn add_to_json(agent: etch.memory.Agent, file: ConfigurationFile, text: str, binary: str) -> str fails { Refusal } {
+    let clean = remove_from_json(agent, file, text)?
+    if clean.is_empty() { return create_json_document(agent, file, binary) }
+
+    let with_hooks = if file.has_hooks { add_hooks(clean, agent, binary)? } else { clean.clone() }
+    if !file.has_mcp { return with_hooks }
+
+    add_server(with_hooks, agent, binary)?
+}
+
+fn create_json_document(agent: etch.memory.Agent, file: ConfigurationFile, binary: str) -> str {
+    let members: Vec<JsonMember> = []
+    if agent == .Cursor && file.has_hooks { members.push(json_member("version", .Number { number: 1 })) }
+    if file.has_hooks { members.push(json_member("hooks", hooks_object(agent, binary))) }
+    if file.has_mcp { members.push(servers_member(agent, binary)) }
+
+    let document = render_content(.Object { members: members }, "", "  ")
+
+    "$document\n"
+}
+
+fn remove_from_json(agent: etch.memory.Agent, file: ConfigurationFile, text: str) -> str fails { Refusal } {
+    if text.is_empty() { return "" }
+
+    let installed = find_installed_binary(agent, file, parse_json_document(text)?)?
+    let .Some(binary) = installed else { return text.clone() }
+    if text == create_json_document(agent, file, binary) { return "" }
+
+    remove_entries(agent, file, text)?
+}
+
+fn find_installed_binary(agent: etch.memory.Agent, file: ConfigurationFile, document: JsonDocument) -> Option<str> fails { Refusal } {
+    if file.has_hooks {
+        let hooks = find_hooks(document, agent)?
+        if hooks.len() > 0 { return .Some(hooks[0].binary.clone()) }
+    }
+    if file.has_mcp && find_server(document, agent) is .Some(found) { return .Some(found.binary.clone()) }
+
+    .None
+}
+
+fn remove_entries(agent: etch.memory.Agent, file: ConfigurationFile, text: str) -> str fails { Refusal } {
+    let updated: str = text.clone()
+    loop {
+        let document = parse_json_document(updated)?
+        if file.has_hooks {
+            let hooks = find_hooks(document, agent)?
+            if hooks.len() > 0 { updated = remove_pruning(document, hooks[0].path); continue() }
+        }
+        if file.has_mcp && find_server(document, agent) is .Some(found) {
+            updated = remove_pruning(document, found.path)
+            continue()
+        }
+        break
+    }
+
+    updated
+}
+
+fn read_json_presence(agent: etch.memory.Agent, file: ConfigurationFile, text: str) -> EtchPresence fails { Refusal } {
+    if text.is_empty() { return EtchPresence { has_hooks: false, has_mcp: false } }
+
+    let document = parse_json_document(text)?
+    let has_hooks = file.has_hooks && covers_every_event(agent, find_hooks(document, agent)?)
+    let has_mcp = file.has_mcp && find_server(document, agent).is_some()
+
+    EtchPresence { has_hooks: has_hooks, has_mcp: has_mcp }
+}
+
+fn covers_every_event(agent: etch.memory.Agent, hooks: Vec<HookMatch>) -> bool {
+    let events = hook_events(agent)
+    for index in 0..events.len() {
+        if !has_event(hooks, events[index].name) { return false }
+    }
+
+    true
+}
+
+fn has_event(hooks: Vec<HookMatch>, name: str) -> bool {
+    for index in 0..hooks.len() {
+        if hooks[index].event == name { return true }
+    }
+
+    false
+}

@@ -1,0 +1,30 @@
+namespace etch.setup
+
+fn add_hooks(text: str, agent: etch.memory.Agent, binary: str) -> str fails { Refusal } {
+    let document = parse_json_document(text)?
+    if find_member(document, document.root, "hooks").is_none() {
+        return insert_member(document, document.root, json_member("hooks", hooks_object(agent, binary)))
+    }
+
+    let events = hook_events(agent)
+    let updated: str = text.clone()
+    for reverse_index in 0..events.len() {
+        updated = add_event_hook(updated, agent, events[events.len() - 1 - reverse_index], binary)?
+    }
+
+    updated
+}
+
+fn add_event_hook(text: str, agent: etch.memory.Agent, event: HookEvent, binary: str) -> str fails { Refusal } {
+    let document = parse_json_document(text)?
+    let .Some(hooks) = member_node(document, document.root, "hooks") else { return text.clone() }
+    if document.nodes[hooks].kind != .Object { fail refusal("\"hooks\" is not an object") }
+
+    let .Some(entries) = member_node(document, hooks, event.name) else {
+        let list: JsonContent = .Array { contents: [hook_entry(agent, event, binary)] }
+        return insert_member(document, hooks, json_member(event.name, list))
+    }
+    if document.nodes[entries].kind != .Array { fail refusal("a hook event is not a list") }
+
+    insert_element(document, entries, hook_entry(agent, event, binary))
+}

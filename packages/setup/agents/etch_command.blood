@@ -1,0 +1,43 @@
+namespace etch.setup
+
+fn hook_command(binary: str, event: str, agent: etch.memory.Agent) -> str {
+    let quoted = quote_binary(binary)
+    let name = etch.memory.agent_name(agent)
+
+    "$quoted hook $event --agent $name"
+}
+
+fn quote_binary(binary: str) -> str {
+    if !binary.contains(" ") { return binary.clone() }
+
+    "\"$binary\""
+}
+
+fn read_hook_binary(command: str, agent: etch.memory.Agent) -> Option<str> {
+    let name = etch.memory.agent_name(agent)
+    let suffix: str = " --agent $name"
+    if !command.ends_with(suffix) { return .None }
+
+    let call = command[0..command.len() - suffix.len()].clone()
+    let parts = call.split(" hook ")
+    if parts.len() != 2 || parts[1].contains(" ") { return .None }
+
+    let binary = unquote_binary(parts[0])
+    if !is_etch_binary(binary) { return .None }
+
+    .Some(binary)
+}
+
+fn unquote_binary(binary: str) -> str {
+    let is_quoted = binary.len() >= 2 && binary.starts_with("\"") && binary.ends_with("\"")
+    if !is_quoted { return binary.clone() }
+
+    binary[1..binary.len() - 1].clone()
+}
+
+fn is_etch_binary(binary: str) -> bool {
+    let segments = binary.replace("\\", "/").split("/")
+    let base_name = segments.get_cloned(segments.len() - 1) ?? ""
+
+    base_name == "etch" || base_name == "etch.exe"
+}

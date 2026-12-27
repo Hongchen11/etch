@@ -1,0 +1,7 @@
+namespace etch.setup
+
+@derive(Copy, Eq)
+pub struct EtchPresence {
+    pub has_hooks: bool
+    pub has_mcp: bool
+}

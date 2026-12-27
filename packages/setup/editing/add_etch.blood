@@ -1,0 +1,11 @@
+namespace etch.setup
+
+pub fn add_etch(agent: etch.memory.Agent, file: ConfigurationFile, current_text: str, etch_command: str) -> str fails { Refusal } {
+    if etch_command.is_empty() { fail refusal("the path of etch is empty") }
+
+    match file.format {
+        .Json => add_to_json(agent, file, current_text, etch_command)?
+        .Toml => add_to_codex(current_text, etch_command)?
+        .OpencodePlugin => add_plugin(current_text, etch_command)?
+    }
+}
