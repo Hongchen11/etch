@@ -1,0 +1,9 @@
+namespace etch
+
+pub const VERSION: str = "0.1.0"
+
+pub fn run_version(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
+    print_line("etch $VERSION")
+
+    EXIT_SUCCESS
+}

@@ -1,0 +1,40 @@
+namespace etch
+
+struct Target {
+    path: str
+    file: etch.setup.ConfigurationFile
+}
+
+fn plan_targets(machine: Machine, agent: etch.memory.Agent) -> Vec<Target> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let targets: Vec<Target> = []
+
+    for file in etch.setup.plan_agent_setup(agent, machine.scope) {
+        let path = choose_path(machine, file)?
+        targets.push(Target { path: follow_link(path)?, file: file.clone() })
+    }
+
+    targets
+}
+
+fn choose_path(machine: Machine, file: etch.setup.ConfigurationFile) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    if file.preferred_path is .Some(preferred) {
+        let preferred_full_path = full_path(machine, preferred)
+        if std.sys.Fs.exists(preferred_full_path)? { return preferred_full_path }
+    }
+
+    full_path(machine, file.path)
+}
+
+fn full_path(machine: Machine, relative: str) -> str {
+    let is_codex_file = machine.scope is .User && relative.starts_with(".codex/")
+    if is_codex_file && machine.codex_home is .Some(folder) { return "$folder${relative[6..relative.len()]}" }
+
+    "${scope_root(machine)}/$relative"
+}
+
+// a dotfile manager links these files, writing to the link itself would replace it
+fn follow_link(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    if !std.sys.Fs.exists(path)? { return path.clone() }
+
+    std.sys.Fs.resolve(path)?
+}

@@ -1,0 +1,66 @@
+namespace etch
+
+fn check_agents(machine: Machine, configuration: Configuration, now_in_seconds: i64, mut diagnosis: Diagnosis) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let activities = etch.store.last_event_time_by_agent(configuration.journal_folder)?
+    let installed = find_installed_agents(machine)?
+    let connected_count: u64 = 0
+
+    for agent in installed {
+        let wiring = inspect_agent(machine, agent)?
+        if wiring.has_entries { connected_count += 1 }
+        describe_agent(agent, wiring, activities, now_in_seconds, mut diagnosis)
+    }
+
+    if installed.is_empty() {
+        diagnosis.lines.push("No coding agent found.")
+    } else if connected_count == 0 {
+        report_problem(mut diagnosis, "no agent is connected", "etch init")
+    }
+}
+
+fn describe_agent(agent: etch.memory.Agent, wiring: AgentWiring, activities: Vec<etch.store.AgentActivity>, now_in_seconds: i64, mut diagnosis: Diagnosis) {
+    let title = agent_title(agent)
+    let command = "etch init --agent ${etch.memory.agent_name(agent)}"
+
+    if !wiring.has_entries && wiring.unreadable.is_empty() {
+        diagnosis.lines.push("$title: not connected (to connect: $command)")
+        return
+    }
+
+    let last_event = describe_last_event(agent, activities, now_in_seconds)
+    diagnosis.lines.push("$title: hooks ${state_word(wiring.has_hooks)}, MCP ${state_word(wiring.has_mcp)}, $last_event")
+    for message in wiring.unreadable {
+        report_problem(mut diagnosis, message, "repair that file, then $command")
+    }
+    if !wiring.unreadable.is_empty() { return }
+
+    if !wiring.has_hooks || !wiring.has_mcp {
+        report_problem(mut diagnosis, "part of the setup is missing", command)
+    } else if wiring.is_outdated {
+        report_problem(mut diagnosis, "it runs another copy of etch", command)
+    }
+}
+
+fn state_word(is_present: bool) -> str {
+    if is_present { return "ok" }
+
+    "missing"
+}
+
+fn describe_last_event(agent: etch.memory.Agent, activities: Vec<etch.store.AgentActivity>, now_in_seconds: i64) -> str {
+    for position in 0..activities.len() {
+        if activities[position].agent != agent { continue }
+
+        return "last event ${describe_age(now_in_seconds - activities[position].last_event_at_in_seconds)}"
+    }
+
+    "no events yet"
+}
+
+fn describe_age(seconds: i64) -> str {
+    if seconds < 60 { return "just now" }
+    if seconds < 3600 { return "${seconds / 60} min ago" }
+    if seconds < 86400 { return "${seconds / 3600} h ago" }
+
+    "${seconds / 86400} days ago"
+}

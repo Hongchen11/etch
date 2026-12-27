@@ -1,0 +1,29 @@
+namespace etch
+
+// a linked worktree and a submodule have a .git file that points at their git folder
+fn main_repository_of(folder: str, marker: str) -> str needs { std.sys.Fs } {
+    let git_folder = read_git_folder(folder, marker)
+    if git_folder.is_empty() { return folder.clone() }
+
+    let shared = read_trimmed("$git_folder/commondir")
+    if shared.is_empty() { return folder.clone() }
+
+    let common = absolute_path(git_folder, shared)
+    if common.ends_with("/.git") { return parent_of(common) }
+
+    common
+}
+
+fn read_git_folder(folder: str, marker: str) -> str needs { std.sys.Fs } {
+    let line = read_trimmed(marker)
+    if !line.starts_with("gitdir:") { return "" }
+
+    absolute_path(folder, line[7..line.len()].trim())
+}
+
+fn read_trimmed(path: str) -> str needs { std.sys.Fs } {
+    let read: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(text) = read else { return "" }
+
+    text.trim().clone()
+}

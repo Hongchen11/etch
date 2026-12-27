@@ -1,0 +1,35 @@
+namespace etch
+
+pub const DEFAULT_CONTEXT_BUDGET_IN_TOKENS: u64 = 500
+
+@derive(Copy, Eq)
+pub enum DatabaseSource {
+    Flag
+    Environment
+    ConfigurationFile
+    ProjectScope
+    Default
+}
+
+pub struct Configuration {
+    pub etch_folder: str
+    pub database_path: str
+    pub database_source: DatabaseSource
+    pub journal_folder: str
+    pub context_budget_in_tokens: u64
+    pub retention_in_days: u64
+}
+
+pub struct ConfigurationError {
+    pub message: str
+}
+
+pub fn database_source_name(source: DatabaseSource) -> str {
+    match source {
+        .Flag => "--database"
+        .Environment => "ETCH_DATABASE"
+        .ConfigurationFile => "~/.etch/config"
+        .ProjectScope => "scope = project"
+        .Default => "default"
+    }
+}

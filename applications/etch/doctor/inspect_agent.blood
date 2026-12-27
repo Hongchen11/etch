@@ -1,0 +1,44 @@
+namespace etch
+
+struct AgentWiring {
+    has_entries: bool
+    has_hooks: bool
+    has_mcp: bool
+    is_outdated: bool
+    unreadable: Vec<str>
+}
+
+fn inspect_agent(machine: Machine, agent: etch.memory.Agent) -> AgentWiring needs { std.sys.Fs } fails { std.sys.IoError } {
+    let wiring = AgentWiring { has_entries: false, has_hooks: false, has_mcp: false, is_outdated: false, unreadable: [] }
+
+    for scope in user_and_project_scopes(machine) {
+        let scoped = machine.clone()
+        scoped.scope = scope
+        for target in plan_targets(scoped, agent)? {
+            inspect_file(scoped, agent, target, mut wiring)
+        }
+    }
+
+    wiring
+}
+
+fn inspect_file(machine: Machine, agent: etch.memory.Agent, target: Target, mut wiring: AgentWiring) needs { std.sys.Fs } {
+    let path = shorten_home(target.path, machine)
+
+    try {
+        let current = read_configuration(target.path)?
+        if current.is_empty() { return }
+
+        let presence = etch.setup.has_etch(agent, target.file, current)?
+        if presence.has_hooks { wiring.has_hooks = true }
+        if presence.has_mcp { wiring.has_mcp = true }
+        if etch.setup.remove_etch(agent, target.file, current)? == current { return }
+
+        wiring.has_entries = true
+        if !current.contains(machine.binary) { wiring.is_outdated = true }
+    } catch {
+        etch.setup.Refusal { reason } => wiring.unreadable.push("$path: $reason")
+        std.sys.IoError { path, .. } => wiring.unreadable.push("cannot use $path")
+        std.Malformed => wiring.unreadable.push("$path is not UTF-8 text")
+    }
+}

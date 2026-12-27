@@ -1,0 +1,15 @@
+namespace etch
+
+test "positionals and named options are separated" {
+    let options = parse_options(["hello", "--limit", "3", "--kind=fix", "--", "--raw"], ["--limit", "--kind"], []) catch { UsageError { .. } => { assert false; return } }
+
+    assert options.positionals == ["hello", "--raw"]
+    assert read_option(options, "--limit") == .Some("3")
+    assert read_option(options, "--kind") == .Some("fix")
+}
+
+test "an option without its value is refused" {
+    let parsed = try parse_options(["--limit"], ["--limit"], [])
+
+    assert parsed.is_err()
+}

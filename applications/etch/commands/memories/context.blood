@@ -1,0 +1,5 @@
+namespace etch
+
+pub fn run_context(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
+    report_failure("this command is not built yet")
+}
