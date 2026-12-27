@@ -1,0 +1,7 @@
+namespace etch
+
+test "usage names every command" {
+    assert USAGE.contains("hook")
+    assert USAGE.contains("search")
+    assert USAGE.contains("mcp")
+}
