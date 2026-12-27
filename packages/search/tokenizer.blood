@@ -28,6 +28,7 @@ fn is_connector(scalar: u32) -> bool {
 fn add_compound(mut terms: Vec<str>, compound: str) {
     let trimmed = trim_connectors(compound)
     if trimmed.is_empty() { return }
+    if is_single_part(trimmed) { return add_term(mut terms, trimmed) }
 
     let parts = split_parts(trimmed)
     if parts.len() > 1 { add_term(mut terms, trimmed) }
@@ -41,11 +42,25 @@ fn add_term(mut terms: Vec<str>, word: str) {
     let lowered = std.text.lower(word)
     if is_stop_word(lowered) { return }
 
-    terms.push(strip_plural(lowered))
+    terms.push(stem_word(lowered))
 }
 
 fn trim_connectors(compound: str) -> str {
     compound.trim_bytes({ byte => byte == '_' || byte == '-' || byte == '.' || byte == '/' })
+}
+
+fn is_single_part(compound: str) -> bool {
+    let follows_lowercase = false
+
+    for scalar in compound.chars() {
+        if is_connector(scalar) { return false }
+
+        let is_uppercase = is_uppercase_scalar(scalar)
+        if follows_lowercase && is_uppercase { return false }
+        follows_lowercase = !is_uppercase
+    }
+
+    true
 }
 
 // parts end at a connector or where camelCase starts a new word
@@ -73,5 +88,7 @@ fn take_part(mut parts: Vec<str>, mut part: str) {
 }
 
 fn is_uppercase_scalar(scalar: u32) -> bool {
+    if scalar < 128 { return scalar >= 'A' && scalar <= 'Z' }
+
     std.text.lower_char(std.text.Char(scalar)) != scalar
 }

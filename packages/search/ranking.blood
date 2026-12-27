@@ -17,9 +17,11 @@ struct Score {
 }
 
 pub fn rank_candidates(query: str, candidates: Vec<Candidate>, limit: u64) -> Vec<i64> {
-    let positions = index_terms(distinct_terms(query))
-    let profiles = profile_candidates(candidates, positions)
-    let corpus = measure_corpus(profiles, positions.len())
+    if candidates.is_empty() { return [] }
+
+    let query_terms = distinct_terms(query)
+    let profiles = profile_candidates(candidates, query_terms)
+    let corpus = measure_corpus(profiles, query_terms.len())
 
     let scores = score_profiles(profiles, corpus)
     scores.sort_by { left, right => compare_scores(left, right) }
@@ -33,21 +35,11 @@ pub fn rank_candidates(query: str, candidates: Vec<Candidate>, limit: u64) -> Ve
     ids
 }
 
-fn index_terms(terms: Vec<str>) -> Map<str, u64> {
-    let positions: Map<str, u64> = Map.new()
-
-    for term in terms {
-        positions.insert(term.clone(), positions.len())
-    }
-
-    positions
-}
-
-fn profile_candidates(candidates: Vec<Candidate>, positions: Map<str, u64>) -> Vec<Profile> {
+fn profile_candidates(candidates: Vec<Candidate>, query_terms: Vec<str>) -> Vec<Profile> {
     let profiles: Vec<Profile> = []
 
     for candidate in candidates {
-        profiles.push(profile_candidate(candidate, positions))
+        profiles.push(profile_candidate(candidate, query_terms))
     }
 
     profiles
@@ -71,7 +63,7 @@ fn measure_rarity(profiles: Vec<Profile>, position: u64) -> f64 {
     let containing: u64 = 0
 
     for profile in profiles {
-        if profile.frequencies[position] > 0 { containing += 1 }
+        if profile.frequencies[position] > 0.0 { containing += 1 }
     }
 
     let missing = profiles.len() - containing
@@ -95,7 +87,7 @@ fn score_terms(profile: Profile, corpus: Corpus) -> f64 {
     let total = 0.0
 
     for position in 0..profile.frequencies.len() {
-        let frequency = profile.frequencies[position].to_f64()
+        let frequency = profile.frequencies[position]
         if frequency > 0.0 { total += corpus.rarities[position] * frequency * (TERM_SATURATION + 1.0) / (frequency + saturation) }
     }
 

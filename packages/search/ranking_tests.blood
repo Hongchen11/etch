@@ -22,6 +22,12 @@ test "a rare term outweighs a common one" {
     assert rank_candidates("cart redis", candidates, 1) == [2]
 }
 
+test "a longer word found by prefix scores below the exact word" {
+    let candidates: Vec<Candidate> = [sample_candidate(1, "notes", "config", 0), sample_candidate(2, "notes", "configuration", 0), sample_candidate(3, "notes", "redis", 0)]
+
+    assert rank_candidates("config", candidates, 3) == [1, 2, 3]
+}
+
 test "a memory used before gets a small boost" {
     let candidates: Vec<Candidate> = [sample_candidate(1, "redis", "removed", 0), sample_candidate(2, "redis", "removed", 3)]
 
