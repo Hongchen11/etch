@@ -26,6 +26,14 @@ A command failed when the hook says so or its output has an error marker. Comman
 
 Every body is redacted before it leaves the parser. `<private>...</private>` blocks are removed, and known key prefixes, long mixed-case random strings and the values of names containing `KEY`, `TOKEN`, `SECRET` or `PASSWORD` become `[redacted]`. Git shas, UUIDs and file paths are kept.
 
+### Distill
+
+`distill_session_events` applies three rules and drops repeated titles.
+
+- **Goal:** one for each final answer, holding the prompts that led to it, the answer and the files changed. Turns with nothing useful are dropped.
+- **Fix:** a command that failed and later passed, when files were edited in between. It holds the command, the error, what the agent said it did and a last line `files: a, b`.
+- **Preference:** a prompt that corrects the agent, in English or Spanish.
+
 ## The shared types
 
 Every package talks in the types of `etch.memory`. An `Event` is one hook call: session, project key, agent, kind, tool name, a short body and the time. A `Draft` is a memory that is not stored yet: kind, title, body, and the session and agent that produced it. A `Memory` is a stored draft with its id, project key, creation time, use count and, when a newer memory replaced it, the `superseded_by` id.

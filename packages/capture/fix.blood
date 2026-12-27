@@ -1,0 +1,67 @@
+namespace etch.capture
+
+const FIX_ANSWER_LIMIT_IN_BYTES: u64 = 2000
+
+fn collect_fixes(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Draft>) {
+    let seen_commands: Vec<str> = []
+
+    for index in 0..events.len() {
+        if events[index].kind != .FailedCommand { continue }
+
+        let command = comparable_command(events[index].body)
+        if seen_commands.contains(command) { continue }
+        let .Some(passed_at) = find_passing_run(events, index + 1, command) else { continue }
+        let files = list_files_changed(events, index, passed_at)
+        if files.is_empty() { continue }
+
+        seen_commands.push(command.clone())
+        add_fix(events, index, passed_at, files, mut drafts)
+    }
+}
+
+fn comparable_command(body: str) -> str {
+    let command = text_before(text_before(body, "\n"), "|")
+
+    text_before(command, "2>&1").trim()
+}
+
+fn text_before(text: str, separator: str) -> str {
+    text.split(separator).get_cloned(0).unwrap_or("")
+}
+
+fn find_passing_run(events: Vec<etch.memory.Event>, start: u64, command: str) -> Option<u64> {
+    for index in start..events.len() {
+        if events[index].kind == .Command && comparable_command(events[index].body) == command { return .Some(index) }
+    }
+
+    .None
+}
+
+fn add_fix(events: Vec<etch.memory.Event>, failed_at: u64, passed_at: u64, files: Vec<str>, mut drafts: Vec<etch.memory.Draft>) {
+    let command = comparable_command(events[failed_at].body)
+    let error = events[failed_at].body.split("\n")
+    let error_line = error.get_cloned(1).unwrap_or("")
+    let subject: str = "$command: ${error_line.trim()}"
+    let answer = find_next_answer(events, passed_at)
+    let body: str = "command: ${events[failed_at].body}\ndone: ${cut_to_bytes(answer, FIX_ANSWER_LIMIT_IN_BYTES)}\n${files_line(files)}"
+
+    push_draft(mut drafts, build_draft(.Fix, summarize_title("fix: ", subject), body, events[failed_at]))
+}
+
+fn list_files_changed(events: Vec<etch.memory.Event>, start: u64, end: u64) -> Vec<str> {
+    let files: Vec<str> = []
+
+    for index in start..end {
+        if events[index].kind == .FileChange { add_unique(mut files, relative_path(events[index])) }
+    }
+
+    files
+}
+
+fn find_next_answer(events: Vec<etch.memory.Event>, start: u64) -> str {
+    for index in start..events.len() {
+        if events[index].kind == .Answer { return events[index].body.clone() }
+    }
+
+    ""
+}
