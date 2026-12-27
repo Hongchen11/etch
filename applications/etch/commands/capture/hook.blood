@@ -1,7 +1,5 @@
 namespace etch
 
-const NANOSECONDS_PER_SECOND: i64 = 1000000000
-
 struct HookRequest {
     event_name: str
     agent: etch.memory.Agent

@@ -7,8 +7,8 @@ struct Workspace {
 
 // every memory command takes --database and --project
 fn open_workspace(options: Options) -> Workspace needs { std.sys.Env, std.sys.Fs } fails { ConfigurationError } {
-    let directory = read_option(options, "--project") ?? current_directory()
-    let project = resolve_project(absolute_path(current_directory(), directory))
+    let directory = read_option(options, "--project") ?? working_directory()
+    let project = resolve_project(absolute_path(working_directory(), directory))
     let configuration = resolve_configuration(read_option(options, "--database"), project)?
 
     Workspace { configuration: configuration, project: project }

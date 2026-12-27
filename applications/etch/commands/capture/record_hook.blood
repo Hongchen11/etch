@@ -19,7 +19,7 @@ fn record_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in
 
 fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs } fails { ConfigurationError, std.sys.IoError, bsqlite.Error } {
     let directory = captured.working_directory.clone()
-    if directory.is_empty() { directory = current_directory() }
+    if directory.is_empty() { directory = working_directory() }
 
     let event = captured.event.clone()
     event.project = resolve_project(directory)

@@ -1,12 +1,5 @@
 namespace etch
 
-pub fn current_directory() -> str needs { std.sys.Env, std.sys.Fs } {
-    let found: Option<str> = try std.sys.Fs.resolve(".")
-    let .Some(directory) = found else { return std.sys.Env.var("PWD") ?? "" }
-
-    directory
-}
-
 // the project of a folder is the main repository that holds it, or the folder itself
 pub fn resolve_project(directory: str) -> str needs { std.sys.Fs } {
     let folder = strip_trailing_slash(directory)
