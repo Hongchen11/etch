@@ -12,6 +12,7 @@ pub const USAGE: str = """
       forget <id>                     delete a memory [--session id]
       vacuum                          shrink the database file
       mcp                             serve the MCP tools over stdio
+      import claude-mem|engram        bring memories in [--dry-run] [--path file]
       --help, --version
 
     Options: --database <path> picks the database, --project <path> the project.

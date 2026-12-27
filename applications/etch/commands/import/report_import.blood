@@ -1,0 +1,58 @@
+namespace etch
+
+const LISTED_PROJECT_LIMIT: u64 = 8
+
+fn print_import_report(request: ImportRequest, plan: ImportPlan, stored_per_project: Map<str, u64>) needs { std.sys.Stdio } {
+    let stored = sum_tally(stored_per_project)
+    let amount = if stored == 1 { "1 memory" } else { "$stored memories" }
+
+    print_line("Source: ${request.path}")
+    if request.is_dry_run {
+        print_line("Would import $amount from ${request.source}. Nothing was written.")
+    } else {
+        print_line("Imported $amount from ${request.source}.")
+    }
+    print_tally(stored_per_project)
+
+    print_skipped(plan, plan.memories.len() - stored)
+}
+
+fn print_skipped(plan: ImportPlan, repeated: u64) needs { std.sys.Stdio } {
+    let reasons = plan.skipped.clone()
+    if repeated > 0 { reasons.insert("already in Etch or same title", repeated) }
+    let unmatched = sum_tally(plan.unmatched_projects)
+    if unmatched > 0 { reasons.insert("no folder known for their project", unmatched) }
+    if reasons.is_empty() { return }
+
+    print_line("Skipped:")
+    print_tally(reasons)
+    if unmatched == 0 { return }
+
+    print_line("Projects without a folder:")
+    print_tally(plan.unmatched_projects)
+    print_line("Run the import again with --project <folder> to bring one of them in.")
+}
+
+fn print_tally(tally: Map<str, u64>) needs { std.sys.Stdio } {
+    let listed: u64 = 0
+
+    for (name, count) in tally.entries() {
+        if listed == LISTED_PROJECT_LIMIT {
+            print_line("  and ${tally.len() - listed} more")
+            return
+        }
+
+        print_line("  $count  $name")
+        listed += 1
+    }
+}
+
+fn sum_tally(tally: Map<str, u64>) -> u64 {
+    let total: u64 = 0
+
+    for (_, count) in tally.entries() {
+        total += count
+    }
+
+    total
+}

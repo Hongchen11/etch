@@ -6,6 +6,7 @@ Package {
     caps: [.Clock, .Env, .Fs, .Stdio]
     deps: [
         Dep { name: "etch.memory", caps: [] }
+        Dep { name: "etch.import", caps: [.Clock, .Fs, .Stdio] }
         Dep { name: "etch.capture", caps: [] }
         Dep { name: "etch.search", caps: [] }
         Dep { name: "etch.mcp", caps: [] }

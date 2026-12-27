@@ -1,0 +1,15 @@
+namespace etch
+
+test "importing the same memories twice does not duplicate them" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-import")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        std.sys.Fs.write("${directory.path()}/engram.db", std.sys.Fs.read("packages/import/tests/fixtures/engram.db")?)?
+        let reading = etch.import.read_engram("${directory.path()}/engram.db") catch { etch.import.ImportError { message } => { assert message == ""; return } }
+        let plan = plan_import(reading, "")
+
+        assert plan.per_project.lookup("/code/shop") == .Some(2)
+        assert etch.store.insert_imported_memories("${directory.path()}/etch.db", plan.memories)? == 2
+        assert etch.store.insert_imported_memories("${directory.path()}/etch.db", plan.memories)? == 0
+    }
+}

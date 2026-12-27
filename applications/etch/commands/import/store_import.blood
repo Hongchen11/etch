@@ -1,0 +1,21 @@
+namespace etch
+
+// one transaction per project, with scope = project each one has its own database
+fn store_import(memories: Vec<etch.memory.Memory>, database_flag: Option<str>) -> Map<str, u64> needs { std.sys.Clock, std.sys.Env, std.sys.Fs } fails { ConfigurationError, bsqlite.Error } {
+    let grouped: Map<str, Vec<etch.memory.Memory>> = Map.new()
+
+    for memory in memories {
+        let group = grouped.remove(memory.project) ?? []
+        group.push(memory.clone())
+        grouped.insert(memory.project.clone(), group)
+    }
+
+    let stored: Map<str, u64> = Map.new()
+    for (project, group) in grouped.entries() {
+        let configuration = resolve_configuration(database_flag, project)?
+        let inserted = etch.store.insert_imported_memories(configuration.database_path, group)?
+        if inserted > 0 { stored.insert(project.clone(), inserted) }
+    }
+
+    stored
+}
