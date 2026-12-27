@@ -8,14 +8,14 @@ const folder = mkdtempSync(join(tmpdir(), "etch-opencode-"));
 const log = join(folder, "calls.log");
 const fakeBinary = join(folder, "etch");
 
-writeFileSync(fakeBinary, `#!/bin/sh\nprintf '%s ' "$@" >> '${log}'\ncat >> '${log}'\necho >> '${log}'\n`);
+writeFileSync(fakeBinary, `#!/bin/sh\nprintf '%s ' "$@" >> '${log}'\ncat >> '${log}'\necho >> '${log}'\necho 'Etch memory of this project:'\n`);
 chmodSync(fakeBinary, 0o755);
 
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 async function loadPlugin(events: unknown[]) {
-  const hooks: Record<string, (event: unknown) => void> = {};
-  const hook = async (name: string, callback: (event: unknown) => void) => {
+  const hooks: Record<string, (event: unknown) => unknown> = {};
+  const hook = async (name: string, callback: (event: unknown) => unknown) => {
     hooks[name] = callback;
   };
   let release = () => {};
@@ -58,6 +58,17 @@ test("forwards a turn to etch hook in order", async () => {
   expect(calls.map((call) => call.split(" ")[1])).toEqual(["session.created", "prompt", "execute.after", "session.execution.succeeded"]);
   expect(calls[1]).toContain('--agent opencode {"session_id":"ses_1","cwd":"/code/shop","prompt":"Add a cart"}');
   expect(calls[3]).toContain('"last_assistant_message":"Done."');
+});
+
+test("adds the session index to the system prompt", async () => {
+  process.env.ETCH_BINARY = fakeBinary;
+  const { hooks } = await loadPlugin([]);
+  const system: unknown[] = [];
+
+  hooks["prompt"]({ sessionID: "ses_3", prompt: { text: "Hi" } });
+  await hooks["context"]({ sessionID: "ses_3", system });
+
+  expect(system).toEqual([{ type: "text", text: "Etch memory of this project:" }]);
 });
 
 test("stays silent when etch is missing", async () => {
