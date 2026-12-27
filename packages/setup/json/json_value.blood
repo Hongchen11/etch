@@ -1,0 +1,60 @@
+namespace etch.setup
+
+enum JsonContent {
+    Text { text: str }
+    Number { number: u64 }
+    Object { members: Vec<JsonMember> }
+    Array { contents: Vec<JsonContent> }
+}
+
+struct JsonMember {
+    key: str
+    content: JsonContent
+}
+
+fn json_text(text: str) -> JsonContent {
+    .Text { text: text.clone() }
+}
+
+fn json_member(key: str, move content: JsonContent) -> JsonMember {
+    JsonMember { key: key.clone(), content: content }
+}
+
+fn render_member(member: JsonMember, indent: str, unit: str) -> str {
+    let key = std.json.encode(member.key.clone())
+    let content = render_content(member.content, indent, unit)
+
+    "$key: $content"
+}
+
+fn render_content(content: JsonContent, indent: str, unit: str) -> str {
+    match content {
+        .Text { text } => std.json.encode(text.clone())
+        .Number { number } => "$number"
+        .Object { members } => render_object(members, indent, unit)
+        .Array { contents } => render_array(contents, indent, unit)
+    }
+}
+
+fn render_object(members: Vec<JsonMember>, indent: str, unit: str) -> str {
+    let inner: str = "$indent$unit"
+    let lines: Vec<str> = []
+    for index in 0..members.len() { lines.push(render_member(members[index], inner, unit)) }
+
+    wrap_lines("{", lines, "}", indent, inner)
+}
+
+fn render_array(contents: Vec<JsonContent>, indent: str, unit: str) -> str {
+    let inner: str = "$indent$unit"
+    let lines: Vec<str> = []
+    for index in 0..contents.len() { lines.push(render_content(contents[index], inner, unit)) }
+
+    wrap_lines("[", lines, "]", indent, inner)
+}
+
+fn wrap_lines(opening: str, lines: Vec<str>, closing: str, indent: str, inner: str) -> str {
+    let separator: str = ",\n$inner"
+    let body = std.text.join(lines, separator)
+
+    "$opening\n$inner$body\n$indent$closing"
+}
