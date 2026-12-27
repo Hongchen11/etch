@@ -1,0 +1,29 @@
+namespace etch
+
+enum Outcome {
+    Changed
+    Unchanged
+    Refused { reason: str, manual_text: str }
+    Unreadable { reason: str }
+}
+
+struct FileReport {
+    path: str
+    outcome: Outcome
+}
+
+fn has_change(reports: Vec<FileReport>) -> bool {
+    for index in 0..reports.len() {
+        if reports[index].outcome is .Changed { return true }
+    }
+
+    false
+}
+
+fn has_problem(reports: Vec<FileReport>) -> bool {
+    for index in 0..reports.len() {
+        if reports[index].outcome is .Refused { .. } || reports[index].outcome is .Unreadable { .. } { return true }
+    }
+
+    false
+}

@@ -1,0 +1,132 @@
+namespace etch
+
+test "init connects the five agents, keeps other hooks and changes nothing twice" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-init")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        put_other_tools(home)?
+        let machine = fixture_machine(home)
+        let lines: Vec<str> = []
+
+        assert connect_agents(machine, supported_agents(), mut lines)? == 0
+        let first = snapshot_files(home)?
+        let again: Vec<str> = []
+        assert connect_agents(machine, supported_agents(), mut again)? == 0
+
+        assert snapshot_files(home)? == first
+        assert std.text.join(again, "\n").contains("Claude Code: no changes")
+        assert std.sys.Fs.read_text("$home/.claude/settings.json")?.contains("notify-send done")
+        assert std.sys.Fs.read_text("$home/.claude/settings.json")?.contains("$TEST_BINARY hook Stop --agent claude-code")
+        assert std.sys.Fs.read_text("$home/.claude.json")?.contains("files-mcp")
+        assert std.sys.Fs.read_text("$home/.claude/settings.json.etch-backup")? == OTHER_TOOL_HOOKS
+    }
+}
+
+test "uninstall after init leaves every file as it was and missing files missing" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-uninstall")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        put_other_tools(home)?
+        put_file("$home/.cursor/hooks.json", "")?
+        let original = snapshot_files(home)?
+        let machine = fixture_machine(home)
+        let lines: Vec<str> = []
+
+        assert connect_agents(machine, supported_agents(), mut lines)? == 0
+        assert remove_from_every_agent(machine, mut lines)? == 0
+
+        assert snapshot_files(home)? == original
+    }
+}
+
+test "a file the setup package refuses is left alone and explained" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-refused")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        put_file("$home/.claude/settings.json", "{ not json")?
+        let lines: Vec<str> = []
+
+        assert connect_agents(fixture_machine(home), [.ClaudeCode], mut lines)? == 1
+
+        assert std.sys.Fs.read_text("$home/.claude/settings.json")? == "{ not json"
+        assert !std.sys.Fs.exists("$home/.claude/settings.json.etch-backup")?
+        let report = std.text.join(lines, "\n")
+        assert report.contains("left ~/.claude/settings.json as it was")
+        assert report.contains("add this to it by hand")
+    }
+}
+
+test "a linked configuration file stays a link and keeps its permissions" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-link")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        put_file("$home/dotfiles/gemini.json", "{}\n")?
+        std.sys.Fs.make_dir_all("$home/.gemini")?
+        std.sys.Fs.symlink("$home/dotfiles/gemini.json", "$home/.gemini/settings.json")?
+        let mode = std.sys.Fs.stat("$home/dotfiles/gemini.json")?.mode
+        let lines: Vec<str> = []
+
+        assert connect_agents(fixture_machine(home), [.Gemini], mut lines)? == 0
+
+        assert std.sys.Fs.stat("$home/.gemini/settings.json")?.kind is .Symlink
+        assert std.sys.Fs.read_text("$home/dotfiles/gemini.json")?.contains("AfterTool")
+        assert std.sys.Fs.stat("$home/dotfiles/gemini.json")?.mode == mode
+    }
+}
+
+test "the project scope writes in the project and ignores the database folder" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-project")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        let machine = fixture_machine("$home/user")
+        machine.project = "$home/repository"
+        machine.scope = .Project
+        machine.keeps_database_in_project = true
+        put_file("$home/repository/.gitignore", "build")?
+        let lines: Vec<str> = []
+
+        assert connect_agents(machine, [.ClaudeCode], mut lines)? == 0
+
+        assert std.sys.Fs.exists("$home/repository/.mcp.json")?
+        assert !std.sys.Fs.exists("$home/user")?
+        assert std.sys.Fs.read_text("$home/repository/.gitignore")? == "build\n.etch/\n"
+    }
+}
+
+test "an empty answer chooses every agent and an unknown word chooses nothing" {
+    let found: Vec<etch.memory.Agent> = [.ClaudeCode, .Codex]
+
+    assert parse_selection("\n", found) == .Some([.ClaudeCode, .Codex])
+    assert parse_selection("2, claude-code\n", found) == .Some([.Codex, .ClaudeCode])
+    assert parse_selection("n", found) == .Some([])
+    assert parse_selection("3", found) == .None
+}
+
+test "init refuses an agent it does not know" {
+    let parsed = try parse_init_options(["--agent", "vim"])
+
+    assert parsed.is_err()
+}
+
+test "uninstall after the program moved leaves no backup of etch entries" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-moved")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        std.sys.Fs.make_dir_all("$home/.codex")?
+        let machine = fixture_machine(home)
+        let lines: Vec<str> = []
+        assert connect_agents(machine, [.Codex], mut lines)? == 0
+        machine.binary = "/usr/local/bin/etch"
+
+        assert connect_agents(machine, [.Codex], mut lines)? == 0
+        assert remove_from_every_agent(machine, mut lines)? == 0
+
+        assert snapshot_files(home)?.is_empty()
+    }
+}

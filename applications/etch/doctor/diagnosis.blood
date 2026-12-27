@@ -1,0 +1,12 @@
+namespace etch
+
+struct Diagnosis {
+    lines: Vec<str>
+    is_broken: bool
+}
+
+fn report_problem(mut diagnosis: Diagnosis, problem: str, fix: str) {
+    diagnosis.lines.push("  problem: $problem")
+    diagnosis.lines.push("  fix: $fix")
+    diagnosis.is_broken = true
+}

@@ -1,0 +1,60 @@
+namespace etch
+
+@derive(Copy)
+struct UninstallOptions {
+    deletes_memories: bool
+    asks_nothing: bool
+}
+
+pub fn run_uninstall(arguments: Vec<str>) -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let parsed = parse_options(arguments, ["--database"], ["--delete-memories", "--yes"]) catch { UsageError { message } => return report_usage_error(message) }
+    if !parsed.positionals.is_empty() { return report_usage_error("uninstall takes no arguments") }
+
+    let options = UninstallOptions { deletes_memories: has_flag(parsed, "--delete-memories"), asks_nothing: has_flag(parsed, "--yes") }
+    let project = resolve_project(working_directory())
+
+    try {
+        let configuration = resolve_configuration(read_option(parsed, "--database"), project)?
+        let machine = read_machine(.User, project, configuration)?
+
+        uninstall(machine, configuration, options)?
+    } catch {
+        ConfigurationError { message } => report_failure(message)
+        std.sys.IoError { path, .. } => report_failure("cannot use $path")
+    }
+}
+
+fn uninstall(machine: Machine, configuration: Configuration, options: UninstallOptions) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let lines: Vec<str> = []
+    let status = remove_from_every_agent(machine, mut lines)?
+    print_line(std.text.join(lines, "\n"))
+
+    let database = shorten_home(configuration.database_path, machine)
+    if options.deletes_memories || (!options.asks_nothing && confirms_deletion(database)) {
+        delete_stored_memories(configuration)?
+        print_line("Deleted your memories.")
+    } else {
+        print_line("Kept your memories in $database")
+    }
+    print_line("To delete the program: rm ${program_path(machine)}")
+
+    status
+}
+
+fn program_path(machine: Machine) -> str {
+    if machine.binary.is_empty() { return "~/.etch/bin/etch" }
+
+    shorten_home(machine.binary, machine)
+}
+
+fn confirms_deletion(database: str) -> bool needs { std.sys.Stdio } {
+    if !std.sys.Stdio.is_tty(0) { return false }
+    print_text("Delete your memories in $database too? [y/N] ")
+
+    let answer = read_answer() catch {
+        SetupStop { .. } => return false
+        std.sys.IoError => return false
+    }
+
+    answer.trim() == "y" || answer.trim() == "yes"
+}

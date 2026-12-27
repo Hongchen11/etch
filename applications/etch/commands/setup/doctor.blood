@@ -1,0 +1,24 @@
+namespace etch
+
+const NANOSECONDS_PER_SECOND: i64 = 1000000000
+
+pub fn run_doctor(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let parsed = parse_options(arguments, ["--database"], []) catch { UsageError { message } => return report_usage_error(message) }
+    if !parsed.positionals.is_empty() { return report_usage_error("doctor takes no arguments") }
+    let project = resolve_project(working_directory())
+
+    try {
+        let configuration = resolve_configuration(read_option(parsed, "--database"), project)?
+        let machine = read_machine(.User, project, configuration)?
+        let now_in_seconds = std.sys.Clock.wall().ns / NANOSECONDS_PER_SECOND
+        let diagnosis = examine(machine, configuration, now_in_seconds)?
+
+        print_line(std.text.join(diagnosis.lines, "\n"))
+        if diagnosis.is_broken { return EXIT_FAILURE }
+
+        EXIT_SUCCESS
+    } catch {
+        ConfigurationError { message } => report_failure(message)
+        std.sys.IoError { path, .. } => report_failure("cannot use $path")
+    }
+}
