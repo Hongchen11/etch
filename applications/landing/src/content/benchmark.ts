@@ -13,3 +13,8 @@ export const CAPTURE_ROW = {
 } as const;
 
 export const RECALL_LEAD = `${DATASET.sessions} synthetic sessions, ${DATASET.events} hook events, ${DATASET.questions} questions. End to end recall of claude-mem and engram was not measured.`;
+
+export const BENCHMARK_LIMITS = [
+  `The measured prototype did not update old memories: on ${DATASET.changedDecisionQuestions} questions about a changed decision it also returned the old answer.`,
+  `The recall test is small: ${DATASET.sessions} made up sessions and ${DATASET.questions} questions. Expect lower numbers on a real project.`,
+];

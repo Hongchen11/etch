@@ -3,7 +3,9 @@ import { readBarText } from "@/benchmark/summary";
 export const HOW_TITLE = "How it works";
 
 export const HOW_STEPS = [
-  { title: "Listen", body: "Every prompt, tool call and session end lands in one SQLite file." },
-  { title: "Forget", body: "Plain rules keep goals, fixes and corrections. No model is called." },
-  { title: "Recall", body: `The next session starts with them. Search costs ${readBarText("toolTokens", "Etch")} tokens of tools.` },
+  { id: "listen", title: "Listen", body: "Events are appended to a small journal, one per session." },
+  { id: "forget", title: "Forget", body: "Rules keep goals, fixes and preferences. SQLite holds only those." },
+  { id: "recall", title: "Recall", body: `The next session starts with them. The tools cost ${readBarText("toolTokens", "Etch")} tokens.` },
 ] as const;
+
+export type HowStepId = (typeof HOW_STEPS)[number]["id"];

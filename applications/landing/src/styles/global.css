@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./loops.css";
 
 @theme {
   --color-night: #0b0809;
@@ -9,7 +10,8 @@
   --color-ash: #a69c98;
   --color-line: rgb(243 238 233 / 0.1);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-gabarito), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fell), ui-serif, Georgia, serif;
+  --font-wordmark: var(--font-gabarito), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-azeret), ui-monospace, monospace;
 }
 
@@ -29,6 +31,17 @@ h3 {
   text-wrap: balance;
 }
 
+.font-display {
+  font-synthesis: none;
+}
+
+.dissolve {
+  mask-image:
+    linear-gradient(to right, transparent, rgb(0 0 0 / 0.3) 7%, rgb(0 0 0 / 0.75) 14%, black 24%, black 76%, rgb(0 0 0 / 0.75) 86%, rgb(0 0 0 / 0.3) 93%, transparent),
+    linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.35) 12%, rgb(0 0 0 / 0.8) 24%, black 36%, black 64%, rgb(0 0 0 / 0.8) 76%, rgb(0 0 0 / 0.35) 88%, transparent);
+  mask-composite: intersect;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .entrance {
     animation: rise 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
@@ -37,8 +50,7 @@ h3 {
 
 @keyframes rise {
   from {
-    opacity: 0;
+    opacity: 0.01;
     transform: translateY(12px);
-    filter: blur(4px);
   }
 }

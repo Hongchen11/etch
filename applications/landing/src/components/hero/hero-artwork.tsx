@@ -2,20 +2,21 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import islandOfTheDead from "@/assets/artwork/island-of-the-dead.jpg";
+import { HERO_ARTWORK_ALT } from "@/content/hero";
 
 export function HeroArtwork(): ReactNode {
   return (
-    <div className="relative h-60 sm:h-96">
+    <div className="dissolve relative h-60 overflow-clip sm:h-96 lg:h-[28rem]">
       <Image
         src={islandOfTheDead}
-        alt="Arnold Böcklin's Island of the Dead: a boat carries a white figure across black water toward an island of cypresses."
-        priority
-        quality={75}
+        alt={HERO_ARTWORK_ALT}
+        preload
+        fetchPriority="high"
+        quality={88}
         fill
-        sizes="(max-width: 768px) 100vw, 766px"
-        className="object-cover object-[45%_70%] brightness-110"
+        sizes="(max-width: 1000px) 100vw, 1000px"
+        className="drift object-cover object-[50%_70%]"
       />
-      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,var(--color-night),transparent_30%,transparent_80%,var(--color-night))]" />
     </div>
   );
 }

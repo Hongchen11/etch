@@ -11,12 +11,12 @@ type SectionProperties = {
 
 export function Section(properties: SectionProperties): ReactNode {
   return (
-    <section aria-labelledby={`${properties.id}-title`} className="border-t border-line px-6 py-20 sm:px-12 sm:py-28">
+    <section aria-labelledby={`${properties.id}-title`} className="px-6 py-20 sm:px-16 sm:py-28">
       <Reveal>
-        <h2 id={`${properties.id}-title`} className="font-display text-[22px] font-semibold tracking-tight">
+        <h2 id={`${properties.id}-title`} className="font-display text-[32px] leading-tight sm:text-[38px]">
           {properties.title}
         </h2>
-        {properties.lead ? <p className="mt-2 max-w-md text-sm leading-relaxed text-ash">{properties.lead}</p> : null}
+        {properties.lead ? <p className="mt-3 max-w-md text-sm leading-relaxed text-ash">{properties.lead}</p> : null}
       </Reveal>
       <div className="mt-10">{properties.children}</div>
     </section>

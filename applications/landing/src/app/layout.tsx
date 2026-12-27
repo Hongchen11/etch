@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { readBarText } from "@/benchmark/summary";
 import { BRAND_COLORS } from "@/styles/colors";
-import { DISPLAY_FONT, MONO_FONT, SANS_FONT } from "@/styles/fonts";
+import { DISPLAY_FONT, MONO_FONT, SANS_FONT, WORDMARK_FONT } from "@/styles/fonts";
 
 type RootLayoutProperties = {
   children: ReactNode;
@@ -32,10 +32,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout(properties: RootLayoutProperties): ReactNode {
   return (
-    <html lang="en" className={`${DISPLAY_FONT.variable} ${SANS_FONT.variable} ${MONO_FONT.variable}`}>
+    <html lang="en" className={[DISPLAY_FONT, WORDMARK_FONT, SANS_FONT, MONO_FONT].map((font) => font.variable).join(" ")}>
       <body className="font-sans text-sm antialiased">
         <MotionProvider>
-          <div className="mx-auto min-h-dvh max-w-3xl border-line sm:border-x">
+          <div className="mx-auto min-h-dvh max-w-[1000px]">
             <SiteHeader />
             {properties.children}
             <SiteFooter />
