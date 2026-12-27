@@ -26,7 +26,10 @@ struct ToolOutcome {
 }
 
 pub fn read_working_directory(payload: str) -> str {
-    let parsed = read_hook_payload(payload)
+    pick_working_directory(read_hook_payload(payload))
+}
+
+fn pick_working_directory(parsed: HookPayload) -> str {
     if parsed.working_directory.is_empty() { return parsed.workspace_root.clone() }
 
     parsed.working_directory.clone()
