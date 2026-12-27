@@ -1,0 +1,34 @@
+namespace etch.capture
+
+fn collect_preferences(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Draft>) {
+    for event in events {
+        if event.kind != .Prompt || !is_correction(event.body) { continue }
+
+        push_draft(mut drafts, build_draft(.Preference, summarize_title("preference: ", event.body), event.body, event))
+    }
+}
+
+fn is_correction(prompt: str) -> bool {
+    let words = normalize_words(prompt)
+    if words.starts_with(" no ") || words.starts_with(" no, ") || words.starts_with(" stop ") { return true }
+
+    let markers: Vec<str> = [" always ", " never ", " from now on ", " instead of ", " i prefer ", " stop using ", " stop doing ", " do not ", " siempre ", " nunca ", " no uses ", " no usar ", " nada de ", " de ahora en ", " en vez de ", " en lugar de ", " prefiero ", " dejá de ", " deja de "]
+    for marker in markers {
+        if words.contains(marker) { return true }
+    }
+
+    forbids_something(words)
+}
+
+fn forbids_something(words: str) -> bool {
+    if words.contains(" don't know ") || words.contains(" don't understand ") || words.contains(" don't see ") { return false }
+
+    words.contains(" don't ")
+}
+
+fn normalize_words(prompt: str) -> str {
+    let spaced = std.text.lower(prompt).replace("\n", " ").replace(".", " ").replace("!", " ").replace("?", " ")
+    let words: str = " $spaced "
+
+    words
+}

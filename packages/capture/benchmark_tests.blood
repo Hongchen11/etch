@@ -1,0 +1,114 @@
+namespace etch.capture
+
+const DATASET: str = "benchmark/dataset"
+
+struct Question {
+    id: str
+    keywords: Vec<str>
+}
+
+fn replay_session(path: str) -> Vec<etch.memory.Event> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let events: Vec<etch.memory.Event> = []
+
+    for line in std.sys.Fs.read_text(path)?.split("\n") {
+        if line.is_empty() { continue }
+
+        let record = std.json.Cursor.new(std.bytes.of_str(line))
+        let event_name = record.field("event")?.as_str()?
+        let payload = std.text.from_utf8_slice(record.field("payload")?.raw()?)?
+        events.push(parse_hook(.ClaudeCode, event_name, payload, "/home/dev/code/shoplane", 1))
+    }
+
+    events
+}
+
+fn distill_session(number: u64) -> Vec<etch.memory.Draft> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let padding: str = if number < 10 { "0" } else { "" }
+
+    distill_session_events(replay_session("$DATASET/sessions/s$padding$number.jsonl")?)
+}
+
+fn distill_dataset() -> Vec<etch.memory.Draft> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let drafts: Vec<etch.memory.Draft> = []
+
+    for number in 1..=12 {
+        for draft in distill_session(number)? {
+            drafts.push(draft.clone())
+        }
+    }
+
+    drafts
+}
+
+fn read_questions() -> Vec<Question> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let questions: Vec<Question> = []
+    let records = std.json.Cursor.new(std.bytes.of_str(std.sys.Fs.read_text("$DATASET/questions.json")?))
+
+    while records.next_elem()? is .Some(record) {
+        let keywords: Vec<str> = []
+        let words = record.field("keywords")?
+        while words.next_elem()? is .Some(word) {
+            keywords.push(word.as_str()?)
+        }
+        questions.push(Question { id: record.field("id")?.as_str()?, keywords: keywords })
+    }
+
+    questions
+}
+
+fn contains_every_keyword(draft: etch.memory.Draft, keywords: Vec<str>) -> bool {
+    let text = std.text.lower("${draft.title}\n${draft.body}")
+
+    for keyword in keywords {
+        if !text.contains(keyword) { return false }
+    }
+
+    true
+}
+
+fn is_answerable(drafts: Vec<etch.memory.Draft>, keywords: Vec<str>) -> bool {
+    for draft in drafts {
+        if contains_every_keyword(draft, keywords) { return true }
+    }
+
+    false
+}
+
+fn count_of_each_kind(drafts: Vec<etch.memory.Draft>) -> str {
+    let goals: u64 = 0
+    let fixes: u64 = 0
+    let preferences: u64 = 0
+
+    for draft in drafts {
+        if draft.kind == .Goal { goals += 1 }
+        if draft.kind == .Fix { fixes += 1 }
+        if draft.kind == .Preference { preferences += 1 }
+    }
+
+    "$goals/$fixes/$preferences"
+}
+
+test "each benchmark session yields its goals, fixes and preferences" {
+    provide { std.sys.Host } {
+        let expected: Vec<str> = ["1/1/2", "1/1/1", "1/0/0", "1/1/1", "1/0/1", "1/1/1", "1/1/1", "1/0/0", "1/2/1", "1/0/0", "1/0/1", "1/1/1"]
+
+        for index in 0..expected.len() {
+            assert count_of_each_kind(distill_session(index + 1)?) == expected[index]
+        }
+    }
+}
+
+test "every benchmark question is answerable by one distilled memory" {
+    provide { std.sys.Host } {
+        let drafts = distill_dataset()?
+        let questions = read_questions()?
+        let missing: Vec<str> = []
+
+        for question in questions {
+            if !is_answerable(drafts, question.keywords) { missing.push(question.id.clone()) }
+        }
+
+        assert questions.len() == 36
+        assert missing.is_empty()
+    }
+}

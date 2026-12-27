@@ -1,0 +1,65 @@
+namespace etch.capture
+
+const SHORTEST_REAL_PROMPT_IN_BYTES: u64 = 12
+const SHORTEST_USEFUL_TURN_IN_BYTES: u64 = 80
+
+struct Turn {
+    prompts: Vec<str>
+    changed_files: Vec<str>
+    answer: str
+}
+
+fn empty_turn() -> Turn {
+    Turn { prompts: [], changed_files: [], answer: "" }
+}
+
+fn collect_goals(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Draft>) {
+    let turn = empty_turn()
+
+    for event in events {
+        if event.kind == .Prompt { add_unique(mut turn.prompts, event.body) }
+        if event.kind == .FileChange { add_unique(mut turn.changed_files, relative_path(event)) }
+        if event.kind == .Answer {
+            turn.answer = event.body.clone()
+            add_goal(turn, event, mut drafts)
+            turn = empty_turn()
+        }
+    }
+
+    if events.len() > 0 { add_goal(turn, events[events.len() - 1], mut drafts) }
+}
+
+fn add_goal(turn: Turn, source: etch.memory.Event, mut drafts: Vec<etch.memory.Draft>) {
+    if !is_useful_turn(turn) { return }
+
+    let title = summarize_title("", pick_goal_subject(turn))
+    push_draft(mut drafts, build_draft(.Goal, title, describe_turn(turn), source))
+}
+
+fn is_useful_turn(turn: Turn) -> bool {
+    if !turn.changed_files.is_empty() { return true }
+    if turn.answer.is_empty() { return false }
+
+    describe_turn(turn).len() >= SHORTEST_USEFUL_TURN_IN_BYTES
+}
+
+fn pick_goal_subject(turn: Turn) -> str {
+    for prompt in turn.prompts {
+        if is_real_prompt(prompt) { return prompt.clone() }
+    }
+    if !turn.answer.is_empty() { return turn.answer.clone() }
+
+    files_line(turn.changed_files)
+}
+
+fn is_real_prompt(prompt: str) -> bool {
+    prompt.len() >= SHORTEST_REAL_PROMPT_IN_BYTES && !prompt.starts_with("/") && !prompt.starts_with("<")
+}
+
+fn describe_turn(turn: Turn) -> str {
+    let parts = turn.prompts.clone()
+    if !turn.answer.is_empty() { parts.push(turn.answer.clone()) }
+    if !turn.changed_files.is_empty() { parts.push(files_line(turn.changed_files)) }
+
+    std.text.join(parts, "\n")
+}
