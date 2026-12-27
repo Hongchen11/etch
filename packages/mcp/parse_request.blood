@@ -1,0 +1,61 @@
+namespace etch.mcp
+
+pub fn parse_request(line: str) -> Request {
+    try {
+        read_message(line)?
+    } catch {
+        std.json.Bad { .. } => refuse("null", PARSE_ERROR, "parse error")
+    }
+}
+
+fn read_message(line: str) -> Request fails { std.json.Bad } {
+    let bytes = std.bytes.of_str(line)
+    let message = std.json.Cursor.new(bytes)
+    if message.raw()?.len() != line.trim().len() { return refuse("null", PARSE_ERROR, "parse error") }
+    if !(message.kind()? is .Object) { return refuse("null", INVALID_REQUEST, "invalid request") }
+
+    let .Some(id_cursor) = message.get_field("id")? else { return .Notification }
+    let id_kind = id_cursor.kind()?
+    if !(id_kind is .Str | .Number | .Null) { return refuse("null", INVALID_REQUEST, "invalid request") }
+
+    let id = std.text.from_utf8_slice(id_cursor.raw()?) ?? "null"
+    read_method(message, id)?
+}
+
+fn read_method(message: std.json.Cursor, id: str) -> Request fails { std.json.Bad } {
+    let .Some(method_cursor) = message.get_field("method")? else { return read_client_reply(message, id)? }
+    if !(method_cursor.kind()? is .Str) { return refuse(id, INVALID_REQUEST, "invalid request") }
+
+    let method = method_cursor.as_str()?
+    let params = message.get_field("params")?
+
+    try {
+        read_call(id, method, params)?
+    } catch {
+        std.json.Bad { .. } => refuse(id, INVALID_PARAMS, "invalid params")
+    }
+}
+
+// a reply to a request of ours needs no answer
+fn read_client_reply(message: std.json.Cursor, id: str) -> Request fails { std.json.Bad } {
+    if message.get_field("result")?.is_some() || message.get_field("error")?.is_some() { return .Notification }
+
+    refuse(id, INVALID_REQUEST, "invalid request")
+}
+
+fn read_call(id: str, method: str, params: Option<std.json.Cursor>) -> Request fails { std.json.Bad } {
+    match method {
+        "initialize" => read_initialize(id, params)?
+        "ping" => .Ping { id: id.clone() }
+        "tools/list" => .ListTools { id: id.clone() }
+        "tools/call" => read_tool_call(id, params)?
+        _ => refuse(id, METHOD_NOT_FOUND, "method not found")
+    }
+}
+
+fn read_initialize(id: str, params: Option<std.json.Cursor>) -> Request fails { std.json.Bad } {
+    let protocol_version = ""
+    if params is .Some(fields) { protocol_version = fields.opt_str("protocolVersion")? ?? "" }
+
+    .Initialize { id: id.clone(), protocol_version: protocol_version }
+}
