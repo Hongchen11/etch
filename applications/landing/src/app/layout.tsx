@@ -3,8 +3,9 @@ import "@/styles/global.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
+import { MotionProvider } from "@/components/motion/motion-provider";
 import { readBarText } from "@/benchmark/summary";
 import { BRAND_COLORS } from "@/styles/colors";
 import { DISPLAY_FONT, MONO_FONT, SANS_FONT } from "@/styles/fonts";
@@ -15,7 +16,7 @@ type RootLayoutProperties = {
 
 const TITLE = "Etch, the fastest memory for coding agents";
 
-const DESCRIPTION = `A hook captures every session in ${readBarText("promptHook", "Etch")}, rules keep only what matters and three MCP tools search it. One binary, no daemon, no network.`;
+const DESCRIPTION = `A hook captures every session in ${readBarText("promptHook", "Etch")}, rules keep only what matters and three MCP tools search it. One binary, no daemon, no network access.`;
 
 export const metadata: Metadata = {
   title: { default: TITLE, template: "%s | Etch" },
@@ -32,10 +33,14 @@ export const viewport: Viewport = {
 export default function RootLayout(properties: RootLayoutProperties): ReactNode {
   return (
     <html lang="en" className={`${DISPLAY_FONT.variable} ${SANS_FONT.variable} ${MONO_FONT.variable}`}>
-      <body className="min-h-dvh font-sans antialiased">
-        <SiteHeader />
-        {properties.children}
-        <SiteFooter />
+      <body className="font-sans text-sm antialiased">
+        <MotionProvider>
+          <div className="mx-auto min-h-dvh max-w-3xl border-line sm:border-x">
+            <SiteHeader />
+            {properties.children}
+            <SiteFooter />
+          </div>
+        </MotionProvider>
       </body>
     </html>
   );

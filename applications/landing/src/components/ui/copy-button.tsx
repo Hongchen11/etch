@@ -21,7 +21,11 @@ export function CopyButton(properties: CopyButtonProperties): ReactNode {
   }
 
   return (
-    <button type="button" onClick={copyText} className="shrink-0 cursor-pointer rounded-md bg-bone px-4 py-2 text-sm font-medium text-night hover:bg-ash">
+    <button
+      type="button"
+      onClick={copyText}
+      className="shrink-0 cursor-pointer self-end rounded-md border border-line px-3 py-1.5 text-xs text-bone transition-colors hover:border-bone/40"
+    >
       <span aria-live="polite">{status}</span>
     </button>
   );
