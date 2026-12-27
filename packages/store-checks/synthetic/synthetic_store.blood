@@ -2,8 +2,6 @@ namespace etch.store_checks.synthetic
 
 const PROJECT_COUNT: u64 = 50
 
-const EVENT_COUNT: u64 = 100000
-
 const MEMORY_COUNT: u64 = 10000
 
 const SAMPLE_COUNT: u64 = 200
@@ -20,43 +18,15 @@ pub fn main() needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys
     let directory: str = std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?.trim().clone()
     let path = "$directory/etch.db"
 
-    fill_events(path)?
     fill_memories(path)?
-    report("database bytes with every event", std.sys.Fs.stat(path)?.len)?
-    report("hook open, insert and close, p50 us", measure_hook(path)?)?
+    report("database bytes with every memory", std.sys.Fs.stat(path)?.len)?
+    report("session end open and insert 5 memories, p50 us", measure_session_end(path)?)?
     report("search open and candidates, p50 us", measure_search(path)?)?
     report("session start open and list, p50 us", measure_session_start(path)?)?
-
-    report("events deleted by the 7 day retention", apply_retention(path)?)?
-    report("database bytes after retention and vacuum", std.sys.Fs.stat(path)?.len)?
 }
 
 fn report(label: str, amount: u64) needs { std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Stdio.write_out("$label: $amount\n")?
-}
-
-fn fill_events(path: str) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    let database = etch.store.open_store(path)?
-    let filled: Option<()> = try insert_events(mut database)
-    bsqlite.Database.close(move database)
-
-    if filled.is_none() { fail bsqlite.Error.Io }
-}
-
-fn insert_events(mut database: bsqlite.Database) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    let _ = database.exec("BEGIN IMMEDIATE")?
-
-    for number in 0..EVENT_COUNT {
-        etch.store.insert_event(mut database, synthetic_event(number))?
-    }
-
-    let _ = database.exec("COMMIT")?
-}
-
-fn synthetic_event(number: u64) -> etch.memory.Event {
-    let age_in_days = (number % 365).to_i64()
-
-    etch.memory.Event { session_id: "session-${number / 500}", project: project_path(number), agent: .ClaudeCode, kind: .Command, tool_name: "Bash", body: "pnpm --filter @shop/api test -- cart.service --reporter verbose --config vitest.integration.config.ts run $number\nFAIL src/services/cart.service.test.ts expected 2 cart lines to equal 1, exit code 1", created_at_in_seconds: NOW_IN_SECONDS - age_in_days * 86400 }
 }
 
 fn project_path(number: u64) -> str {
@@ -65,13 +35,13 @@ fn project_path(number: u64) -> str {
 
 fn fill_memories(path: str) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
     let database = etch.store.open_store(path)?
-    let filled: Option<()> = try insert_memories(mut database)
+    let filled: Option<()> = try insert_every_memory(mut database)
     bsqlite.Database.close(move database)
 
     if filled.is_none() { fail bsqlite.Error.Io }
 }
 
-fn insert_memories(mut database: bsqlite.Database) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+fn insert_every_memory(mut database: bsqlite.Database) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
     for number in 0..MEMORY_COUNT {
         let _ = etch.store.insert_memory(mut database, project_path(number), synthetic_draft(number), NOW_IN_SECONDS - (MEMORY_COUNT - number).to_i64())?
     }
@@ -86,26 +56,18 @@ fn synthetic_draft(number: u64) -> etch.memory.Draft {
     etch.memory.Draft { kind: .Decision, title: "$first handling in the $second service, note $number", body: body, session_id: "session-${number / 20}", agent: .ClaudeCode }
 }
 
-fn apply_retention(path: str) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    let database = etch.store.open_store(path)?
-    let deleted: Option<u64> = try etch.store.delete_expired_events(mut database, NOW_IN_SECONDS, etch.store.DEFAULT_RETENTION_IN_DAYS)
-    let compacted: Option<()> = try etch.store.compact_store(mut database)
-    bsqlite.Database.close(move database)
-
-    if compacted.is_none() { fail bsqlite.Error.Io }
-    deleted ?? 0
-}
-
-fn measure_hook(path: str) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+fn measure_session_end(path: str) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
     let durations: Vec<u64> = []
 
     for number in 0..SAMPLE_COUNT {
+        let drafts: Vec<etch.memory.Draft> = []
+        for position in 0..5u64 {
+            drafts.push(synthetic_draft(MEMORY_COUNT + number * 5 + position))
+        }
+
         let started_at = std.perf.now_ns()
-        let database = etch.store.open_store(path)?
-        let inserted: Option<()> = try etch.store.insert_event(mut database, synthetic_event(number))
-        bsqlite.Database.close(move database)
+        let _ = etch.store.insert_memories(path, project_path(number), drafts, NOW_IN_SECONDS)?
         durations.push((std.perf.now_ns() - started_at) / 1000)
-        if inserted.is_none() { fail bsqlite.Error.Io }
     }
 
     median(move durations)

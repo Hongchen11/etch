@@ -1,34 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-writers=8
-events_per_writer=200
-wait_limit_in_microseconds=5000000
-agents=(claude-code codex cursor gemini opencode claude-code codex cursor)
+writers=24
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+touch "$work/failures"
 
-blood build etch.store_checks.concurrency.main -o "$work/write" >/dev/null
+blood build etch.store_checks.concurrency.main -o "$work/check" >/dev/null
 
-write_events() {
-  for _ in $(seq "$events_per_writer"); do
-    echo "$work/etch.db session-$1 ${agents[$1]}" | "$work/write" >>"$work/latency-$1" || echo lost >>"$work/failures"
+run_writers() {
+  for writer in $(seq 0 $((writers - 1))); do
+    { echo "$1 $2 $writer" | "$work/check" || echo "$1 $writer" >>"$work/failures"; } &
   done
+  wait
 }
 
-for writer in $(seq 0 $((writers - 1))); do
-  write_events "$writer" &
-done
-wait
+run_writers append-many "$work/journal"
+run_writers store-drafts "$work/etch.db"
 
-expected=$((writers * events_per_writer))
-stored="$(echo "$work/etch.db" | "$work/write")"
-slowest="$(cat "$work"/latency-* | sort -n | tail -1)"
-median="$(cat "$work"/latency-* | sort -n | awk '{ all[NR] = $1 } END { print all[int(NR / 2)] }')"
-touch "$work/failures"
-failures="$(wc -l <"$work/failures")"
+read -r intact lines expected_events <<<"$(echo "verify-journals $work/journal" | "$work/check")"
+read -r memories expected_memories <<<"$(echo "count-memories $work/etch.db" | "$work/check")"
+failed="$(wc -l <"$work/failures")"
 
-echo "stored $stored of $expected events, $failures failed writes, median ${median} us, slowest ${slowest} us"
+echo "journal: $intact intact events in $lines lines of $expected_events, store: $memories memories of $expected_memories, $failed failed writers"
 
-[ "$stored" -eq "$expected" ] && [ "$failures" -eq 0 ] && [ "$slowest" -lt "$wait_limit_in_microseconds" ]
+[ "$intact" -eq "$expected_events" ] && [ "$lines" -eq "$expected_events" ] && [ "$memories" -eq "$expected_memories" ] && [ "$failed" -eq 0 ]

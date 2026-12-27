@@ -1,37 +1,99 @@
 namespace etch.store_checks.concurrency
 
-pub fn main() needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, bsqlite.Error } {
+const SESSION_COUNT: u64 = 8
+
+const WRITER_COUNT: u64 = 24
+
+const EVENTS_PER_WRITER: u64 = 200
+
+const DRAFTS_PER_WRITER: u64 = 5
+
+pub fn main() needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.Overflow, bsqlite.Error } {
     let input: str = std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?.trim().clone()
     let arguments = input.split(" ")
-    let started_at = std.perf.now_ns()
 
-    if arguments.len() == 3 {
-        write_event(arguments[0], arguments[1], arguments[2])?
-        std.sys.Stdio.write_out("${(std.perf.now_ns() - started_at) / 1000}\n")?
-        return
+    match (arguments[0]) {
+        "append-one" => append_numbered(arguments[1], 0, 0)?
+        "append-many" => append_all(arguments[1], std.num.parse_u64(arguments[2])?)?
+        "verify-journals" => std.sys.Stdio.write_out(verify_journals(arguments[1])?)?
+        "store-drafts" => store_drafts(arguments[1], std.num.parse_u64(arguments[2])?)?
+        "count-memories" => std.sys.Stdio.write_out(count_stored(arguments[1])?)?
+        _ => {}
+    }
+}
+
+fn append_all(folder: str, writer: u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for number in 0..EVENTS_PER_WRITER {
+        append_numbered(folder, writer, number)?
+    }
+}
+
+fn append_numbered(folder: str, writer: u64, number: u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let event = etch.memory.Event { session_id: session_of(writer, number), project: "/code/concurrency", agent: .Codex, kind: .Command, tool_name: "Bash", body: event_body(writer, number), created_at_in_seconds: 1800000000 }
+
+    etch.store.append_event(folder, event)?
+}
+
+fn session_of(writer: u64, number: u64) -> str {
+    "session-${(writer + number) % SESSION_COUNT}"
+}
+
+// sizes vary from 100 bytes to 16 KB so that an interleaved write would show
+fn event_body(writer: u64, number: u64) -> str {
+    let padding = "abcdefghij".repeat(10 + number % 8 * 230)
+
+    "$writer $number $padding"
+}
+
+fn verify_journals(folder: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let stored: u64 = 0
+    let line_count: u64 = 0
+
+    for session in 0..SESSION_COUNT {
+        let session_id = "session-$session"
+        stored += count_intact(etch.store.read_session_events(folder, session_id)?)
+        line_count += count_lines("$folder/$session_id.jsonl")?
     }
 
-    std.sys.Stdio.write_out("${count_events(input)?}\n")?
+    "$stored $line_count ${WRITER_COUNT * EVENTS_PER_WRITER}\n"
 }
 
-fn write_event(path: str, session_id: str, agent_label: str) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    etch.store.record_event(path, concurrency_event(session_id, agent_label))?
+fn count_intact(events: Vec<etch.memory.Event>) -> u64 {
+    let seen: Set<str> = Set.new()
+
+    for event in events {
+        let words = event.body.split(" ")
+        let writer: Option<u64> = try std.num.parse_u64(words[0])
+        let number: Option<u64> = try std.num.parse_u64(words[1])
+        if writer is .Some(by) && number is .Some(at) && event.body == event_body(by, at) { let _ = seen.insert("$by $at") }
+    }
+
+    seen.len()
 }
 
-fn count_events(path: str) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+fn count_lines(path: str) -> u64 needs { std.sys.Fs } fails { std.sys.IoError } {
+    let line_count: u64 = 0
+
+    for byte in std.sys.Fs.read(path)? {
+        if byte == '\n' { line_count += 1 }
+    }
+
+    line_count
+}
+
+fn store_drafts(path: str, writer: u64) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let drafts: Vec<etch.memory.Draft> = []
+    for number in 0..DRAFTS_PER_WRITER {
+        drafts.push(etch.memory.Draft { kind: .Decision, title: "writer $writer draft $number", body: "the handler stays small and is covered by integration tests", session_id: "session-$writer", agent: .Codex })
+    }
+
+    let _ = etch.store.insert_memories(path, "/code/concurrency", drafts, 1800000000)?
+}
+
+fn count_stored(path: str) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
     let database = etch.store.open_store(path)?
-    let rows: Option<bsqlite.RowSet> = try database.query("SELECT count(*) FROM events")
+    let count = try etch.store.count_memories(mut database)
     bsqlite.Database.close(move database)
 
-    let .Some(found) = rows else { fail bsqlite.Error.Busy }
-    let .Some(cell) = found.cell(0, 0) else { fail bsqlite.Error.NotFound }
-    let .Int(count) = cell else { fail bsqlite.Error.Mismatch }
-
-    "$count"
-}
-
-fn concurrency_event(session_id: str, agent_label: str) -> etch.memory.Event {
-    let agent = etch.memory.parse_agent(agent_label) ?? .ClaudeCode
-
-    etch.memory.Event { session_id: session_id.clone(), project: "/code/concurrency", agent: agent, kind: .Command, tool_name: "Bash", body: "pnpm --filter @shop/api test", created_at_in_seconds: 1700000000 }
+    "${count?} ${WRITER_COUNT * DRAFTS_PER_WRITER}\n"
 }
