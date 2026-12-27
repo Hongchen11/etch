@@ -1,8 +1,8 @@
 namespace etch
 
-pub fn current_directory() -> str needs { std.sys.Env, std.sys.Fs, std.sys.FsSys } {
-    let found = try std.sys.cwd()
-    let .Ok(directory) = found else { return std.sys.Env.var("PWD") ?? "" }
+pub fn current_directory() -> str needs { std.sys.Env, std.sys.Fs } {
+    let found: Option<str> = try std.sys.Fs.resolve(".")
+    let .Some(directory) = found else { return std.sys.Env.var("PWD") ?? "" }
 
     directory
 }

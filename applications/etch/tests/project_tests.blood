@@ -1,0 +1,18 @@
+namespace etch
+
+test "a nested folder, a worktree and a submodule resolve to their repository" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-project")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let root = directory.path().clone()
+        make_folders(["$root/shop/.git/worktrees/fix", "$root/shop/apps/web", "$root/fix/src", "$root/plain/deep", "$root/shop/vendor/lib", "$root/shop/.git/modules/lib"])?
+        std.sys.write_text("$root/fix/.git", "gitdir: $root/shop/.git/worktrees/fix\n")?
+        std.sys.write_text("$root/shop/.git/worktrees/fix/commondir", "../..\n")?
+        std.sys.write_text("$root/shop/vendor/lib/.git", "gitdir: ../../.git/modules/lib\n")?
+
+        assert resolve_project("$root/shop/apps/web/") == "$root/shop"
+        assert resolve_project("$root/fix/src") == "$root/shop"
+        assert resolve_project("$root/shop/vendor/lib") == "$root/shop/vendor/lib"
+        assert resolve_project("$root/plain/deep") == "$root/plain/deep"
+    }
+}

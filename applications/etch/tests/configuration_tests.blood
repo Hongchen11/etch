@@ -1,0 +1,38 @@
+namespace etch
+
+fn database_of(variables: std.sys.EnvMap, flag: Option<str>, project: str) -> (str, DatabaseSource) needs { std.sys.Fs } fails { ConfigurationError } {
+    provide { std.sys.Env.Fixed(variables.clone()) } {
+        let configuration = resolve_configuration(flag, project)?
+
+        (configuration.database_path.clone(), configuration.database_source)
+    }
+}
+
+test "the flag wins over the variable, the variable over the file, and the default is last" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-config")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        make_folders(["$home/.etch"])?
+        let plain = environment_with_home(home)?
+
+        assert database_of(plain, .None, "/code/shop")? == ("$home/.etch/etch.db", .Default)
+
+        std.sys.write_text("$home/.etch/config", "# mine\nscope = project\n")?
+        assert database_of(plain, .None, "/code/shop")? == ("/code/shop/.etch/etch.db", .ProjectScope)
+
+        std.sys.write_text("$home/.etch/config", "database = ~/memory.db\nscope = project\n")?
+        assert database_of(plain, .None, "/code/shop")? == ("$home/memory.db", .ConfigurationFile)
+
+        let exported = plain.clone().set("ETCH_DATABASE", "/data/env.db")?
+        assert database_of(exported, .None, "/code/shop")? == ("/data/env.db", .Environment)
+        assert database_of(exported, .Some("/data/flag.db"), "/code/shop")? == ("/data/flag.db", .Flag)
+    }
+}
+
+test "settings read the budget and the retention, and ignore nonsense" {
+    let settings = parse_settings("context_budget = 120\nretention_days=3\ncontext_budget = many\nunknown\n")
+
+    assert settings.context_budget_in_tokens == 120
+    assert settings.retention_in_days == 3
+}

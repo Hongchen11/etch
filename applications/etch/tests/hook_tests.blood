@@ -1,0 +1,68 @@
+namespace etch
+
+fn run_hook_with(event_name: str, payload: str, database: str) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs } {
+    provide { std.sys.Stdio.Capture } {
+        std.sys.Stdio.Capture.feed_text(payload)
+        run_hook([event_name.clone(), "--database", database.clone()])
+    }
+}
+
+test "a session is journaled, distilled when it stops and forgotten as one" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-hook")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let fixture = fixture_in(directory.path())
+        provide { std.sys.Env.Fixed(environment_with_home(directory.path())?) } {
+            let session = "\"session_id\":\"s1\",\"cwd\":\"${fixture.project}\""
+
+            assert run_hook_with("UserPromptSubmit", "{$session,\"prompt\":\"never use npm here, always pnpm\"}", fixture.database) == EXIT_SUCCESS
+            assert !std.sys.Fs.exists(fixture.database)?
+            assert run_hook_with("Stop", "{$session,\"last_assistant_message\":\"Understood, pnpm it is for everything.\"}", fixture.database) == EXIT_SUCCESS
+            assert !stored_memories(fixture)?.is_empty()
+
+            assert run_forget(memory_arguments(fixture, ["--session", "s1"])) == EXIT_SUCCESS
+            assert stored_memories(fixture)?.is_empty()
+        }
+    }
+}
+
+test "a broken database or payload still exits 0 and logs no payload text" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-hook")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        std.sys.write_text("$home/broken.db", "this is not a database, it is a long enough line of plain text")?
+        provide { std.sys.Env.Fixed(environment_with_home(home)?) } {
+            let payload = "{\"session_id\":\"s1\",\"cwd\":\"$home\",\"last_assistant_message\":\"the launch code is swordfish and the answer is long\",\"prompt\":\"x\"}"
+
+            assert run_hook_with("Stop", "{\"session_id\":\"s1\",\"cwd\":\"$home\",\"prompt\":\"never say swordfish again\"}", "$home/broken.db") == EXIT_SUCCESS
+            assert run_hook_with("Stop", payload, "$home/broken.db") == EXIT_SUCCESS
+            assert run_hook_with("SessionStart", "not json", "$home/broken.db") == EXIT_SUCCESS
+            assert run_hook([]) == EXIT_SUCCESS
+
+            let log = std.sys.Fs.read_text("$home/.etch/errors.log")?
+            assert log.contains("database error")
+            assert !log.contains("swordfish")
+        }
+    }
+}
+
+test "a session start prints the index of what the project knows" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-hook")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let fixture = fixture_in(directory.path())
+        provide { std.sys.Env.Fixed(environment_with_home(directory.path())?) } {
+            assert run_save(memory_arguments(fixture, ["queue is pg-boss", "we dropped redis"])) == EXIT_SUCCESS
+
+            provide { std.sys.Stdio.Capture } {
+                std.sys.Stdio.Capture.feed_text("{\"session_id\":\"s2\",\"cwd\":\"${fixture.project}\"}")
+                assert run_hook(["SessionStart", "--database", fixture.database]) == EXIT_SUCCESS
+
+                let printed = std.sys.Stdio.Capture.stdout_text()?
+                assert printed.contains("#1 decision: queue is pg-boss")
+                assert printed.contains("etch_search")
+            }
+        }
+    }
+}
