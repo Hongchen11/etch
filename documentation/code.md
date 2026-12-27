@@ -39,4 +39,5 @@ pub fn keep(mut db: bsqlite.Database, project: str, draft: etch.memory.Draft) ne
 - One function does one thing. Aim for under 20 lines of body, never over 40. Early returns over nesting, two levels at most.
 - One concept per file. Files under 300 lines, aim for under 150. Split into a folder before a file grows past that.
 - No `util`, `common`, `helpers` or `misc` folders.
-- Blood tests sit next to the file as `name_tests.blood`, one fact per `assert`, titles written as sentences.
+- A package keeps only `package.blood` and its core types at the root. Everything else goes in a folder per concern (`redaction/`, `distill/`), with the same namespace as the package. No folder holds more than about ten files.
+- Blood tests live in the `tests/` folder of their package as `name_tests.blood`, one fact per `assert`, titles written as sentences.

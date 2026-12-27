@@ -15,3 +15,7 @@ Shared memory for every agent working on this repository. Read it at the start o
 - 2026-12-27: Blood 0.0.23 cannot keep `str` views in a `const` table. Use a function that returns a `Vec<str>`.
 - 2026-12-27: CI needs `blood pkg fetch` before `blood check` on a fresh machine.
 - 2026-12-27: Skills were installed with `npx skills add <source> -s <skill> -a codex --copy`. The files were read before committing.
+- 2026-12-27: `str` slices need `.clone()` to be returned, a literal `$` is written `$$`, `Vec` has no `.iter()`, and `dbg` is stripped in `--release`.
+- 2026-12-27: `blood test` runs from the workspace root, so fixtures are read with paths from there. A pure package reads them with `test_caps: [.Fs]`.
+- 2026-12-27: `build_match_expression` emits quoted prefix terms, so the FTS5 table must keep the default `unicode61` tokenizer.
+- 2026-12-27: The npm name `etch` is taken, so the package is `etch-memory`.
