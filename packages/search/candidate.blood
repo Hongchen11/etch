@@ -1,0 +1,33 @@
+namespace etch.search
+
+const TITLE_WEIGHT: u64 = 2
+
+@derive(Eq)
+pub struct Candidate {
+    pub id: i64
+    pub title: str
+    pub body: str
+    pub use_count: u64
+}
+
+struct Profile {
+    id: i64
+    use_count: u64
+    term_count: u64
+    frequencies: Vec<u64>
+}
+
+fn profile_candidate(candidate: Candidate, positions: Map<str, u64>) -> Profile {
+    let profile = Profile { id: candidate.id, use_count: candidate.use_count, term_count: 0, frequencies: Vec.filled(positions.len(), 0) }
+
+    count_terms(mut profile, candidate.title, positions, TITLE_WEIGHT)
+    count_terms(mut profile, candidate.body, positions, 1)
+    profile
+}
+
+fn count_terms(mut profile: Profile, text: str, positions: Map<str, u64>, weight: u64) {
+    for term in split_terms(text) {
+        profile.term_count += weight
+        if positions.lookup(term) is .Some(position) { profile.frequencies[position] += weight }
+    }
+}
