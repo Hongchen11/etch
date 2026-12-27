@@ -9,7 +9,9 @@ fn parse_claude_code_hook(agent: etch.memory.Agent, event_name: str, payload: st
     let parsed = read_hook_payload(payload)
     let (kind, body) = describe_hook(event_name, parsed)
 
-    etch.memory.Event { session_id: parsed.session_id.clone(), project: project.clone(), agent: agent, kind: kind, tool_name: parsed.tool_name.clone(), body: body, created_at_in_seconds: created_at_in_seconds }
+    let tool_name = redact_and_cut(parsed.tool_name, COMMAND_LIMIT_IN_BYTES)
+
+    etch.memory.Event { session_id: parsed.session_id.clone(), project: project.clone(), agent: agent, kind: kind, tool_name: tool_name, body: body, created_at_in_seconds: created_at_in_seconds }
 }
 
 fn describe_hook(event_name: str, parsed: HookPayload) -> (etch.memory.EventKind, str) {
@@ -27,11 +29,11 @@ fn describe_tool_use(parsed: HookPayload) -> (etch.memory.EventKind, str) {
     if parsed.tool_name == "Bash" { return describe_command(parsed.input.command, parsed.outcome) }
     if is_file_change_tool(parsed.tool_name) { return (.FileChange, redact_and_cut(parsed.input.file_path, COMMAND_LIMIT_IN_BYTES)) }
 
-    (.Tool, parsed.tool_name.clone())
+    (.Tool, redact_and_cut(parsed.tool_name, COMMAND_LIMIT_IN_BYTES))
 }
 
 fn describe_tool_failure(parsed: HookPayload) -> (etch.memory.EventKind, str) {
-    if parsed.tool_name != "Bash" { return (.Tool, parsed.tool_name.clone()) }
+    if parsed.tool_name != "Bash" { return (.Tool, redact_and_cut(parsed.tool_name, COMMAND_LIMIT_IN_BYTES)) }
 
     (.FailedCommand, join_failed_command(parsed.input.command, parsed.error))
 }
@@ -43,7 +45,7 @@ fn describe_command(command: str, outcome: ToolOutcome) -> (etch.memory.EventKin
 }
 
 fn summarize_command(command: str) -> str {
-    redact_and_cut(command.replace("\n", " "), COMMAND_LIMIT_IN_BYTES)
+    redact_and_cut(command, COMMAND_LIMIT_IN_BYTES).replace("\n", " ")
 }
 
 fn join_failed_command(command: str, output: str) -> str {

@@ -14,7 +14,7 @@ test "long random strings are redacted" {
 test "secret assignments lose their value" {
     assert redact_secrets("DB_PASSWORD=correct horse\nPORT=5433") == "DB_PASSWORD=[redacted]\nPORT=5433"
     assert redact_secrets("run API_TOKEN=abc123 pnpm dev") == "run API_TOKEN=[redacted] pnpm dev"
-    assert redact_secrets("client_secret=\"abc\"") == "client_secret=[redacted]"
+    assert redact_secrets("client_secret=\"abc\"") == "client_secret=\"[redacted]\""
 }
 
 test "private blocks disappear" {

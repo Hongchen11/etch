@@ -24,7 +24,15 @@ Etch gives coding agents a memory that survives between sessions. It is one Bloo
 
 A command failed when the hook says so or its output has an error marker. Commands that only print files or history, such as `tail` or `git log`, are trusted to the hook alone, because the errors they show are not their own.
 
-Every body is redacted before it leaves the parser. `<private>...</private>` blocks are removed, and known key prefixes, long mixed-case random strings and the values of names containing `KEY`, `TOKEN`, `SECRET` or `PASSWORD` become `[redacted]`. Git shas, UUIDs and file paths are kept.
+Every body, the tool name and an unknown event name are redacted before they leave the parser, and always before they are cut, so a cut cannot separate a secret from what marks it. Redaction removes `<private>...</private>` and PEM private key blocks, then scans at most 16 KB of whole lines for:
+
+- known key prefixes, JWTs and long mixed-case random strings;
+- values of names containing `KEY`, `TOKEN`, `SECRET` or `PASSWORD` in `NAME=value`;
+- `name: value` fields (JSON and YAML) and `--name value` flags whose name ends in `password`, `passwd`, `secret`, `token`, `apikey`, `accesskey` or `privatekey`;
+- `Authorization` credentials and long `Bearer` tokens;
+- passwords inside URLs.
+
+Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not covered: fields named only `key` or `auth`, unquoted values with spaces after a colon, short flags such as `-u user:pass` or `-p`, cookies, URL passwords with a raw `/`, lowercase-hex secrets with no name or prefix, and values starting with `$`, `<`, `{` or `[`, which read as placeholders.
 
 ### Distill
 

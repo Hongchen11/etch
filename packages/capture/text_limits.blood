@@ -1,20 +1,56 @@
 namespace etch.capture
 
+const SCAN_LIMIT_IN_BYTES: u64 = 16384
+
 fn cut_to_bytes(text: str, limit_in_bytes: u64) -> str {
     if text.len() <= limit_in_bytes { return text.clone() }
 
     text[0..text.floor_char_boundary(limit_in_bytes)].clone()
 }
 
-fn take_tail(text: str, limit_in_bytes: u64) -> str {
-    if text.len() <= limit_in_bytes { return text.clone() }
+fn redact_and_cut(text: str, limit_in_bytes: u64) -> str {
+    let visible = remove_hidden_blocks(text)
 
-    let start = text.floor_char_boundary(text.len() - limit_in_bytes)
-    text[start..text.len()].clone()
+    cut_to_bytes(redact_visible_text(take_whole_head(visible)), limit_in_bytes)
 }
 
-fn redact_and_cut(text: str, limit_in_bytes: u64) -> str {
-    let window = cut_to_bytes(text, limit_in_bytes * 2)
+fn redact_tail(text: str, limit_in_bytes: u64) -> str {
+    let visible = remove_hidden_blocks(text)
+    let redacted = redact_visible_text(take_whole_tail(visible))
+    if redacted.len() <= limit_in_bytes { return redacted }
 
-    cut_to_bytes(redact_secrets(window), limit_in_bytes)
+    let start = redacted.floor_char_boundary(redacted.len() - limit_in_bytes)
+    redacted[start..redacted.len()].clone()
+}
+
+fn take_whole_head(text: str) -> str {
+    if text.len() <= SCAN_LIMIT_IN_BYTES { return text.clone() }
+
+    let bytes = std.bytes.of_str(text)
+    let line_end = find_last_byte(bytes[0..SCAN_LIMIT_IN_BYTES], '\n')
+    let end = line_end ?? find_last_byte(bytes[0..SCAN_LIMIT_IN_BYTES], ' ') ?? 0
+
+    text[0..end].clone()
+}
+
+fn take_whole_tail(text: str) -> str {
+    if text.len() <= SCAN_LIMIT_IN_BYTES { return text.clone() }
+
+    let bytes = std.bytes.of_str(text)
+    let window_start = text.len() - SCAN_LIMIT_IN_BYTES
+    for at in window_start..bytes.len() {
+        if bytes[at] == '\n' { return text[at + 1..text.len()].clone() }
+    }
+
+    ""
+}
+
+fn find_last_byte(bytes: [u8], wanted: u8) -> Option<u64> {
+    let found: Option<u64> = .None
+
+    for at in 0..bytes.len() {
+        if bytes[at] == wanted { found = .Some(at) }
+    }
+
+    found
 }
