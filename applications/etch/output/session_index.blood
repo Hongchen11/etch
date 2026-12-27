@@ -35,7 +35,9 @@ fn add_index_line(entries: Vec<etch.store.IndexEntry>, position: u64, budget_in_
 
 fn format_index_line(entry: etch.store.IndexEntry) -> str {
     let kind = etch.memory.kind_name(entry.kind)
-    let title = shorten_text(plain_title(entry.title, kind), LONGEST_INDEX_TITLE_IN_BYTES)
+    let title = plain_title(entry.title, kind).replace("\n", " ")
+    // a shortened preference can lose the rule itself
+    if entry.kind != .Preference { title = shorten_text(title, LONGEST_INDEX_TITLE_IN_BYTES) }
 
     "#${entry.id} $kind: $title\n"
 }
