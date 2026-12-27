@@ -1,0 +1,23 @@
+namespace etch
+
+test "the server answers initialize, list and call over stdio" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-mcp")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let fixture = fixture_in(directory.path())
+        provide { std.sys.Env.Fixed(environment_with_home(directory.path())?), std.sys.Stdio.Capture } {
+            std.sys.Stdio.Capture.feed_text("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\"}}\n")
+            std.sys.Stdio.Capture.feed_text("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}\n")
+            std.sys.Stdio.Capture.feed_text("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_save\",\"arguments\":{\"title\":\"queue is pg-boss\",\"body\":\"no redis\"}}}\n")
+            std.sys.Stdio.Capture.feed_text("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_search\",\"arguments\":{\"query\":\"queue\"}}}\n")
+
+            assert run_mcp(memory_arguments(fixture, [])) == EXIT_SUCCESS
+
+            let replies = std.sys.Stdio.Capture.stdout_text()?.trim().split("\n")
+            assert replies.len() == 4
+            assert replies[1].contains("etch_context")
+            assert replies[2].contains("saved #1")
+            assert replies[3].contains("queue is pg-boss")
+        }
+    }
+}

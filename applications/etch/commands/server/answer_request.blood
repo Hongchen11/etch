@@ -1,0 +1,48 @@
+namespace etch
+
+const CONTEXT_MEMORY_LIMIT: u64 = 10
+
+fn answer_request(workspace: Workspace, request: etch.mcp.Request) -> str needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } {
+    match request {
+        .Initialize { id, protocol_version } => etch.mcp.render_initialized(id, protocol_version, VERSION)
+        .ListTools { id } => etch.mcp.render_tool_list(id)
+        .Search { id, query, limit } => answer_tool(id, try run_search_tool(workspace, query, limit))
+        .Save { id, title, body, kind, replaces } => answer_tool(id, try run_save_tool(workspace, title, body, kind, replaces))
+        .Context { id } => answer_tool(id, try run_context_tool(workspace))
+        .Ping { id } => etch.mcp.render_pong(id)
+        .Notification => ""
+        .Invalid { id, code, message } => etch.mcp.render_error(id, code, message)
+    }
+}
+
+fn answer_tool(id: str, outcome: Result<str, bsqlite.Error>) -> str {
+    match outcome {
+        .Ok(text) => etch.mcp.render_tool_text(id, text)
+        .Err(error) => etch.mcp.render_tool_failure(id, "etch could not use its database: ${error}")
+    }
+}
+
+fn run_search_tool(workspace: Workspace, query: str, limit: u64) -> str needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+    let database = open_database(workspace)?
+    defer bsqlite.Database.close(move database)
+    let memories = search_memories(mut database, workspace.project, query, limit)?
+    note_used_memories(workspace.configuration.journal_folder, memories)
+
+    etch.mcp.describe_memories(memories, current_time_in_seconds())
+}
+
+fn run_save_tool(workspace: Workspace, title: str, body: str, kind: etch.memory.Kind, replaces: Option<i64>) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let database = open_database(workspace)?
+    defer bsqlite.Database.close(move database)
+    let outcome = save_memory(mut database, workspace.project, written_draft(title, body, kind), replaces, current_time_in_seconds())?
+
+    describe_save(outcome)
+}
+
+fn run_context_tool(workspace: Workspace) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let database = open_database(workspace)?
+    defer bsqlite.Database.close(move database)
+    let memories = etch.store.list_memories(mut database, .Some(workspace.project.clone()), .None, CONTEXT_MEMORY_LIMIT)?
+
+    etch.mcp.describe_memories(memories, current_time_in_seconds())
+}
