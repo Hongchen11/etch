@@ -1,0 +1,63 @@
+namespace etch
+
+fn diagnose(home: str) -> Diagnosis needs { std.sys.Clock, std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    examine(fixture_machine(home), fixture_configuration(home), 1000)?
+}
+
+test "doctor is content with a connected agent" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-doctor-ok")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        put_other_tools(home)?
+        let lines: Vec<str> = []
+        assert connect_agents(fixture_machine(home), [.ClaudeCode], mut lines)? == 0
+
+        let diagnosis = diagnose(home)?
+
+        assert !diagnosis.is_broken
+        let report = std.text.join(diagnosis.lines, "\n")
+        assert report.contains("Claude Code: hooks ok, MCP ok, no events yet")
+        assert report.contains("Codex: not connected")
+        assert report.contains("Self test: a hook took")
+    }
+}
+
+test "doctor finds a missing hook and says how to fix it" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-doctor-missing")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        put_other_tools(home)?
+        let lines: Vec<str> = []
+        assert connect_agents(fixture_machine(home), [.ClaudeCode], mut lines)? == 0
+        put_file("$home/.claude/settings.json", OTHER_TOOL_HOOKS)?
+
+        let diagnosis = diagnose(home)?
+
+        assert diagnosis.is_broken
+        let report = std.text.join(diagnosis.lines, "\n")
+        assert report.contains("Claude Code: hooks missing, MCP ok")
+        assert report.contains("fix: etch init --agent claude-code")
+    }
+}
+
+test "doctor sees an agent connected in the project only" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-doctor-project")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        put_file("$home/.claude/history", "")?
+        let machine = fixture_machine(home)
+        machine.project = "$home/repository"
+        let scoped = machine.clone()
+        scoped.scope = .Project
+        let lines: Vec<str> = []
+        assert connect_agents(scoped, [.ClaudeCode], mut lines)? == 0
+
+        let diagnosis = examine(machine, fixture_configuration(home), 1000)?
+
+        assert !diagnosis.is_broken
+        assert std.text.join(diagnosis.lines, "\n").contains("Claude Code: hooks ok, MCP ok")
+    }
+}
