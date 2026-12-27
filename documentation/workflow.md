@@ -40,3 +40,4 @@ Restore the locked skills with `npx skills install`. The `blood` skill is copied
 - The workflow builds `etch-linux-x86_64`, `etch-linux-arm64` and `etch-macos-arm64`, runs the tests and a smoke run, then publishes the tarballs and `SHA256SUMS.txt` as one GitHub release.
 - Linux x86_64 is built with `BLOOD_CPU=generic` so it runs on older CPUs. Other targets use Blood's default CPU.
 - `install.sh` downloads the latest release (or `ETCH_VERSION`), checks the SHA-256 and installs to `~/.etch/bin/etch`. `ETCH_DOWNLOAD_URL` replaces the release base URL for local tests.
+- `applications/npm` publishes `etch-memory` to npm. Its launcher downloads the same release binary on first run and reuses `~/.etch/bin/etch` when it exists. The package version must match the release tag.
