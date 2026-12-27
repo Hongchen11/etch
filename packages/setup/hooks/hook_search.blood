@@ -1,0 +1,73 @@
+namespace etch.setup
+
+struct HookMatch {
+    path: Vec<ItemRef>
+    event: str
+    binary: str
+}
+
+fn find_hooks(document: JsonDocument, agent: etch.memory.Agent) -> Vec<HookMatch> fails { Refusal } {
+    let found: Vec<HookMatch> = []
+    let .Some(hooks_index) = find_member(document, document.root, "hooks") else { return found }
+    let hooks = document.nodes[document.root].elements[hooks_index].node
+    if document.nodes[hooks].kind != .Object { fail refusal("\"hooks\" is not an object") }
+
+    for event_index in 0..document.nodes[hooks].elements.len() {
+        let event = document.nodes[hooks].elements[event_index].key.clone()
+        let entries = document.nodes[hooks].elements[event_index].node
+        if document.nodes[entries].kind != .Array { fail refusal("a hook event is not a list") }
+
+        let path: Vec<ItemRef> = [ItemRef { node: document.root, index: hooks_index }, ItemRef { node: hooks, index: event_index }]
+        for entry_index in 0..document.nodes[entries].elements.len() {
+            let entry = ItemRef { node: entries, index: entry_index }
+            find_in_entry(document, agent, event, path, entry, mut found)
+        }
+    }
+
+    found
+}
+
+fn find_in_entry(document: JsonDocument, agent: etch.memory.Agent, event: str, path: Vec<ItemRef>, entry: ItemRef, mut found: Vec<HookMatch>) {
+    let content = document.nodes[entry.node].elements[entry.index].node
+    if read_command_binary(document, agent, content) is .Some(binary) {
+        found.push(HookMatch { path: extend_path(path, entry), event: event.clone(), binary: binary })
+        return
+    }
+
+    find_in_group(document, agent, event, extend_path(path, entry), content, mut found)
+}
+
+fn find_in_group(document: JsonDocument, agent: etch.memory.Agent, event: str, group_path: Vec<ItemRef>, group: u64, mut found: Vec<HookMatch>) {
+    let .Some(list_index) = find_member(document, group, "hooks") else { return }
+    let list = document.nodes[group].elements[list_index].node
+    if document.nodes[list].kind != .Array { return }
+
+    for index in 0..document.nodes[list].elements.len() {
+        let handler = document.nodes[list].elements[index].node
+        let .Some(binary) = read_command_binary(document, agent, handler) else { continue }
+        let target = handler_target(document, group_path, ItemRef { node: group, index: list_index }, ItemRef { node: list, index: index })
+
+        found.push(HookMatch { path: target, event: event.clone(), binary: binary })
+    }
+}
+
+// a group left without handlers is removed whole
+fn handler_target(document: JsonDocument, group_path: Vec<ItemRef>, list: ItemRef, handler: ItemRef) -> Vec<ItemRef> {
+    if document.nodes[handler.node].elements.len() == 1 { return group_path.clone() }
+
+    extend_path(extend_path(group_path, list), handler)
+}
+
+fn read_command_binary(document: JsonDocument, agent: etch.memory.Agent, node: u64) -> Option<str> {
+    let .Some(command) = member_node(document, node, "command") else { return .None }
+
+    read_hook_binary(read_node_text(document, command), agent)
+}
+
+fn extend_path(path: Vec<ItemRef>, step: ItemRef) -> Vec<ItemRef> {
+    let extended: Vec<ItemRef> = []
+    for index in 0..path.len() { extended.push(path[index]) }
+    extended.push(step)
+
+    extended
+}

@@ -1,0 +1,39 @@
+namespace etch.setup
+
+const MAXIMUM_JSON_DEPTH: u64 = 128
+
+fn parse_json_document(text: str) -> JsonDocument fails { Refusal } {
+    let bytes = std.bytes.of_str(text)
+    let nodes: Vec<JsonNode> = []
+    let start = skip_trivia(bytes, byte_order_mark_length(bytes))?
+    let root = parse_node(bytes, start, 0, mut nodes)?
+    let end = skip_trivia(bytes, nodes[root].end)?
+
+    if end != bytes.len() { fail refusal("there is text after the document") }
+    if nodes[root].kind != .Object { fail refusal("the document is not an object") }
+
+    JsonDocument { text: text.clone(), nodes: nodes, root: root }
+}
+
+fn byte_order_mark_length(bytes: [u8]) -> u64 {
+    if bytes.len() >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF { return 3 }
+
+    0
+}
+
+fn parse_node(bytes: [u8], at: u64, depth: u64, mut nodes: Vec<JsonNode>) -> u64 fails { Refusal } {
+    if at >= bytes.len() { fail refusal("the document ends early") }
+    if depth > MAXIMUM_JSON_DEPTH { fail refusal("the document is nested too deeply") }
+
+    if bytes[at] == '{' { return parse_container(bytes, at, depth, .Object, mut nodes)? }
+    if bytes[at] == '[' { return parse_container(bytes, at, depth, .Array, mut nodes)? }
+    if bytes[at] == '"' { return push_leaf(mut nodes, .Text, at, find_string_end(bytes, at)?) }
+
+    push_leaf(mut nodes, .Scalar, at, find_scalar_end(bytes, at)?)
+}
+
+fn push_leaf(mut nodes: Vec<JsonNode>, kind: JsonKind, start: u64, end: u64) -> u64 {
+    nodes.push(JsonNode { kind: kind, start: start, end: end, elements: [] })
+
+    nodes.len() - 1
+}

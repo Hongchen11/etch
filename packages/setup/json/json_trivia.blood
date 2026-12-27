@@ -1,0 +1,45 @@
+namespace etch.setup
+
+fn skip_trivia(bytes: [u8], start: u64) -> u64 fails { Refusal } {
+    let at: u64 = start
+    while at < bytes.len() {
+        let next = skip_one_trivia(bytes, at)?
+        if next == at { break }
+        at = next
+    }
+
+    at
+}
+
+fn skip_one_trivia(bytes: [u8], at: u64) -> u64 fails { Refusal } {
+    if is_blank(bytes[at]) { return at + 1 }
+    if byte_is(bytes, at, '/') && byte_is(bytes, at + 1, '/') { return find_line_break(bytes, at) }
+    if byte_is(bytes, at, '/') && byte_is(bytes, at + 1, '*') { return find_comment_end(bytes, at + 2)? }
+
+    at
+}
+
+fn is_blank(byte: u8) -> bool {
+    byte == ' ' || byte == '\t' || byte == '\n' || byte == '\r'
+}
+
+fn byte_is(bytes: [u8], at: u64, expected: u8) -> bool {
+    at < bytes.len() && bytes[at] == expected
+}
+
+fn find_line_break(bytes: [u8], start: u64) -> u64 {
+    let at: u64 = start
+    while at < bytes.len() && bytes[at] != '\n' { at += 1 }
+
+    at
+}
+
+fn find_comment_end(bytes: [u8], start: u64) -> u64 fails { Refusal } {
+    let at: u64 = start
+    while at + 1 < bytes.len() {
+        if bytes[at] == '*' && bytes[at + 1] == '/' { return at + 2 }
+        at += 1
+    }
+
+    fail refusal("a comment is not closed")
+}

@@ -1,0 +1,23 @@
+namespace etch.setup
+
+@derive(Copy, Eq)
+pub enum Scope {
+    User
+    Project
+}
+
+@derive(Copy, Eq)
+pub enum FileFormat {
+    Json
+    Toml
+    OpencodePlugin
+}
+
+@derive(Eq)
+pub struct ConfigurationFile {
+    pub path: str
+    pub preferred_path: Option<str>
+    pub format: FileFormat
+    pub has_hooks: bool
+    pub has_mcp: bool
+}

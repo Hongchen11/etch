@@ -1,0 +1,44 @@
+namespace etch.setup
+
+fn claude_settings_fixture() -> str {
+    r#"{
+  "model": "opus",
+  "permissions": {
+    "allow": ["Bash(git status:*)"],
+    "deny": []
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun \"$HOME/.claude/plugins/claude-mem/scripts/save-hook.js\"",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "Stop": []
+  },
+  "env": {}
+}
+"#
+}
+
+fn claude_user_configuration_fixture() -> str {
+    r#"{
+  "numStartups": 42,
+  "mcpServers": {
+    "claude-mem": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "claude-mem"]
+    }
+  },
+  "projects": {
+    "/home/someone/app": { "allowedTools": [], "mcpServers": {} }
+  }
+}"#
+}

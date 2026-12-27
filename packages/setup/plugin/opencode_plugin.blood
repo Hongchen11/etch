@@ -1,0 +1,25 @@
+namespace etch.setup
+
+const COMMAND_PREFIX: str = "  const installed = "
+
+fn plugin_source(binary: str) -> str {
+    let command = std.json.encode(binary.clone())
+
+    "$PLUGIN_BEFORE_COMMAND$COMMAND_PREFIX$command;\n$PLUGIN_AFTER_COMMAND"
+}
+
+fn is_etch_plugin(text: str) -> bool {
+    text.contains("id: \"etch\"") && text.contains("\"--agent\", \"opencode\"")
+}
+
+fn add_plugin(text: str, binary: str) -> str fails { Refusal } {
+    if !text.is_empty() && !is_etch_plugin(text) { fail refusal("there is already another opencode plugin named etch.ts") }
+
+    plugin_source(binary)
+}
+
+fn remove_plugin(text: str) -> str {
+    if is_etch_plugin(text) { return "" }
+
+    text.clone()
+}

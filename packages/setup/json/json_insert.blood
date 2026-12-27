@@ -1,0 +1,45 @@
+namespace etch.setup
+
+struct InsertionPoint {
+    offset: u64
+    indent: str
+    is_multiline: bool
+    is_empty: bool
+}
+
+fn find_insertion_point(document: JsonDocument, node: u64) -> InsertionPoint {
+    let open_end = document.nodes[node].start + 1
+    let container_indent = line_indent(document.text, document.nodes[node].start)
+    if document.nodes[node].elements.len() == 0 {
+        return InsertionPoint { offset: open_end, indent: container_indent, is_multiline: false, is_empty: true }
+    }
+
+    let first_start = document.nodes[node].elements[0].start
+    let is_multiline = is_on_new_line(document.text, open_end, first_start)
+    let indent = if is_multiline { line_indent(document.text, first_start) } else { container_indent }
+
+    InsertionPoint { offset: open_end, indent: indent, is_multiline: is_multiline, is_empty: false }
+}
+
+fn insert_first(text: str, point: InsertionPoint, element: str) -> str {
+    let newline = line_break(text)
+    let element_lines = element.replace("\n", newline)
+    let indent = point.indent.clone()
+
+    let addition: str = if point.is_empty {
+        element_lines.clone()
+    } else if point.is_multiline {
+        "$newline$indent$element_lines,"
+    } else {
+        "$element_lines, "
+    }
+
+    splice(text, point.offset, point.offset, addition)
+}
+
+fn splice(text: str, start: u64, end: u64, replacement: str) -> str {
+    let head = text[0..start]
+    let tail = text[end..text.len()]
+
+    "$head$replacement$tail"
+}

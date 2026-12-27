@@ -1,0 +1,40 @@
+namespace etch.setup
+
+pub fn plan_agent_setup(agent: etch.memory.Agent, scope: Scope) -> Vec<ConfigurationFile> {
+    match agent {
+        .ClaudeCode => plan_claude_code(scope)
+        .Codex => plan_hooks_and_server(".codex/hooks.json", ".codex/config.toml", .Toml)
+        .Cursor => plan_hooks_and_server(".cursor/hooks.json", ".cursor/mcp.json", .Json)
+        .Gemini => [json_file(".gemini/settings.json", true, true)]
+        .Opencode => plan_opencode(scope)
+    }
+}
+
+fn plan_claude_code(scope: Scope) -> Vec<ConfigurationFile> {
+    let server_path = if scope is .User { ".claude.json" } else { ".mcp.json" }
+
+    plan_hooks_and_server(".claude/settings.json", server_path, .Json)
+}
+
+fn plan_hooks_and_server(hooks_path: str, server_path: str, server_format: FileFormat) -> Vec<ConfigurationFile> {
+    let server = ConfigurationFile { path: server_path.clone(), preferred_path: .None, format: server_format, has_hooks: false, has_mcp: true }
+
+    [json_file(hooks_path, true, false), server]
+}
+
+fn plan_opencode(scope: Scope) -> Vec<ConfigurationFile> {
+    let directory = if scope is .User { ".config/opencode/" } else { "" }
+    let plugins = if scope is .User { ".config/opencode/plugins/etch.ts" } else { ".opencode/plugins/etch.ts" }
+
+    let server = json_file("${directory}opencode.json", false, true)
+    let preferred: str = "${directory}opencode.jsonc"
+    server.preferred_path = .Some(preferred)
+
+    let plugin = ConfigurationFile { path: plugins.clone(), preferred_path: .None, format: .OpencodePlugin, has_hooks: true, has_mcp: false }
+
+    [server, plugin]
+}
+
+priv fn json_file(path: str, has_hooks: bool, has_mcp: bool) -> ConfigurationFile {
+    ConfigurationFile { path: path.clone(), preferred_path: .None, format: .Json, has_hooks: has_hooks, has_mcp: has_mcp }
+}

@@ -1,0 +1,35 @@
+namespace etch.setup
+
+const SERVER_HEADER: str = "[mcp_servers.etch]"
+
+struct CodexServer {
+    is_defined: bool
+    binary: Option<str>
+}
+
+fn read_codex_server(text: str) -> CodexServer fails { Refusal } {
+    let document = parse_toml_document(text)?
+    let .Some(servers) = document.get_table("mcp_servers") else { return CodexServer { is_defined: false, binary: .None } }
+    let .Some(server) = servers.get_table("etch") else { return CodexServer { is_defined: false, binary: .None } }
+
+    CodexServer { is_defined: true, binary: read_codex_binary(server) }
+}
+
+fn parse_toml_document(text: str) -> toml.Value fails { Refusal } {
+    try {
+        toml.parse(text)?
+    } catch {
+        toml.Error { .. } => { fail refusal("the TOML file is not valid") }
+    }
+}
+
+fn read_codex_binary(server: toml.Value) -> Option<str> {
+    let binary = server.get_str("command") ?? ""
+    if !is_etch_binary(binary) { return .None }
+
+    let .Some(arguments) = server.get_array("args") else { return .None }
+    if arguments.len() != 1 { return .None }
+    if !(arguments[0] is .Str(word) && word == "mcp") { return .None }
+
+    .Some(binary)
+}

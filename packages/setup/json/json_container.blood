@@ -1,0 +1,49 @@
+namespace etch.setup
+
+fn parse_container(bytes: [u8], start: u64, depth: u64, kind: JsonKind, mut nodes: Vec<JsonNode>) -> u64 fails { Refusal } {
+    let closing: u8 = if kind == .Object { '}' } else { ']' }
+    let elements: Vec<JsonElement> = []
+    let at = skip_trivia(bytes, start + 1)?
+
+    while !byte_is(bytes, at, closing) {
+        let element = parse_element(bytes, at, depth, kind, mut nodes)?
+        at = skip_trivia(bytes, element.end)?
+
+        if byte_is(bytes, at, ',') {
+            element.comma_end = .Some(at + 1)
+            at = skip_trivia(bytes, at + 1)?
+        } else if !byte_is(bytes, at, closing) {
+            fail refusal("a comma or a closing bracket is missing")
+        }
+        elements.push(element)
+    }
+    nodes.push(JsonNode { kind: kind, start: start, end: at + 1, elements: elements })
+
+    nodes.len() - 1
+}
+
+fn parse_element(bytes: [u8], start: u64, depth: u64, kind: JsonKind, mut nodes: Vec<JsonNode>) -> JsonElement fails { Refusal } {
+    let key: str = ""
+    let content_start: u64 = start
+
+    if kind == .Object {
+        if !byte_is(bytes, start, '"') { fail refusal("a member name is missing") }
+        let key_end = find_string_end(bytes, start)?
+        key = decode_json_slice(bytes, start, key_end)?
+
+        let colon_at = skip_trivia(bytes, key_end)?
+        if !byte_is(bytes, colon_at, ':') { fail refusal("a colon is missing") }
+        content_start = skip_trivia(bytes, colon_at + 1)?
+    }
+    let node = parse_node(bytes, content_start, depth + 1, mut nodes)?
+
+    JsonElement { key: key, start: start, node: node, end: nodes[node].end, comma_end: .None }
+}
+
+fn decode_json_slice(bytes: [u8], start: u64, end: u64) -> str fails { Refusal } {
+    try {
+        std.json.Cursor.new(bytes[start..end]).as_str()?
+    } catch {
+        std.json.Bad { .. } => { fail refusal("a text is not valid") }
+    }
+}

@@ -1,0 +1,44 @@
+namespace etch.setup
+
+const BINARY: str = "/home/someone/.etch/bin/etch"
+
+fn file_of(agent: etch.memory.Agent, scope: Scope, index: u64) -> ConfigurationFile {
+    let files = plan_agent_setup(agent, scope)
+
+    files.get_cloned(index) ?? ConfigurationFile { path: "missing", preferred_path: .None, format: .Json, has_hooks: false, has_mcp: false }
+}
+
+fn added(agent: etch.memory.Agent, file: ConfigurationFile, text: str) -> str {
+    add_etch(agent, file, text, BINARY) catch { Refusal { reason } => { return reason.clone() } }
+}
+
+fn removed(agent: etch.memory.Agent, file: ConfigurationFile, text: str) -> str {
+    remove_etch(agent, file, text) catch { Refusal { reason } => { return reason.clone() } }
+}
+
+fn presence(agent: etch.memory.Agent, file: ConfigurationFile, text: str) -> EtchPresence {
+    has_etch(agent, file, text) catch { Refusal { .. } => { return EtchPresence { has_hooks: false, has_mcp: false } } }
+}
+
+fn is_refused(agent: etch.memory.Agent, file: ConfigurationFile, text: str) -> bool {
+    add_etch(agent, file, text, BINARY) catch { Refusal { .. } => { return true } }
+
+    false
+}
+
+fn round_trips(agent: etch.memory.Agent, file: ConfigurationFile, original: str) -> bool {
+    let once = added(agent, file, original)
+    let twice = added(agent, file, once)
+    let is_installed = presence(agent, file, once) == EtchPresence { has_hooks: file.has_hooks, has_mcp: file.has_mcp }
+
+    is_installed && twice == once && removed(agent, file, once) == original
+}
+
+fn round_trips_every_file(agent: etch.memory.Agent, scope: Scope) -> bool {
+    let files = plan_agent_setup(agent, scope)
+    for index in 0..files.len() {
+        if !round_trips(agent, file_of(agent, scope, index), "") { return false }
+    }
+
+    true
+}
