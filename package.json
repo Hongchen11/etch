@@ -2,7 +2,7 @@
   "name": "etch",
   "private": true,
   "type": "module",
-  "workspaces": ["applications/landing"],
+  "workspaces": ["applications/landing", "applications/npm"],
   "scripts": {
     "prepare": "lefthook install",
     "dev": "bun run --cwd applications/landing dev",
