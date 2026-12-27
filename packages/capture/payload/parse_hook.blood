@@ -16,6 +16,6 @@ fn classify_hook(agent: etch.memory.Agent, event_name: str, tool_name: str) -> (
         .Codex => (classify_codex_step(event_name), classify_codex_tool(tool_name))
         .Cursor => (classify_cursor_step(event_name), classify_cursor_tool(tool_name))
         .Gemini => (classify_gemini_step(event_name), classify_gemini_tool(tool_name))
-        .Opencode => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
+        .Opencode => (classify_opencode_step(event_name), classify_opencode_tool(tool_name))
     }
 }
