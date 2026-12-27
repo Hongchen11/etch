@@ -1,0 +1,62 @@
+namespace etch.mcp
+
+fn call_line(name: str, arguments: str) -> str {
+    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$name\",\"arguments\":$arguments}}"
+}
+
+fn error_code(line: str) -> i64 {
+    if parse_request(line) is .Invalid { code, .. } { return code }
+
+    0
+}
+
+test "string and number ids are kept exactly as sent" {
+    assert parse_request("{\"id\":\"a\\u0031\",\"method\":\"ping\"}") == .Ping { id: "\"a\\u0031\"" }
+    assert parse_request("{\"id\":9007199254740993,\"method\":\"tools/list\"}\r") == .ListTools { id: "9007199254740993" }
+}
+
+test "a search takes a query and clamps its limit" {
+    assert parse_request(call_line("etch_search", "{\"query\":\"port\"}")) == .Search { id: "1", query: "port", limit: 5 }
+    assert parse_request(call_line("etch_search", "{\"query\":\"port\",\"limit\":500}")) == .Search { id: "1", query: "port", limit: 20 }
+}
+
+test "a save defaults to a decision and may replace a memory" {
+    let saved = parse_request(call_line("etch_save", "{\"title\":\"use bun\",\"body\":\"npm was slow\"}"))
+    let replaced = parse_request(call_line("etch_save", "{\"title\":\"a\",\"body\":\"b\",\"kind\":\"fix\",\"replaces\":4}"))
+
+    assert saved == .Save { id: "1", title: "use bun", body: "npm was slow", kind: .Decision, replaces: .None }
+    assert replaced == .Save { id: "1", title: "a", body: "b", kind: .Fix, replaces: .Some(4) }
+}
+
+test "context needs no arguments" {
+    assert parse_request("{\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_context\"}}") == .Context { id: "2" }
+}
+
+test "messages without an id and client replies get no answer" {
+    assert parse_request("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}") == .Notification
+    assert parse_request("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}") == .Notification
+}
+
+test "broken lines are parse errors" {
+    assert error_code("") == PARSE_ERROR
+    assert error_code("not json") == PARSE_ERROR
+    assert error_code("{\"id\":1,\"method\":\"ping\"") == PARSE_ERROR
+    assert error_code("{\"id\":1,\"method\":\"ping\"} extra") == PARSE_ERROR
+}
+
+test "messages that are not requests are refused" {
+    assert error_code("[]") == INVALID_REQUEST
+    assert error_code("{\"id\":{},\"method\":\"ping\"}") == INVALID_REQUEST
+    assert error_code("{\"id\":1}") == INVALID_REQUEST
+    assert error_code("{\"id\":1,\"method\":\"resources/list\"}") == METHOD_NOT_FOUND
+}
+
+test "wrong tools and arguments are invalid params" {
+    assert error_code(call_line("etch_delete", "{}")) == INVALID_PARAMS
+    assert error_code(call_line("etch_search", "{}")) == INVALID_PARAMS
+    assert error_code(call_line("etch_search", "{\"query\":5}")) == INVALID_PARAMS
+    assert error_code(call_line("etch_search", "{\"query\":\"a\",\"limit\":-1}")) == INVALID_PARAMS
+    assert error_code(call_line("etch_save", "{\"title\":\" \",\"body\":\"b\"}")) == INVALID_PARAMS
+    assert error_code(call_line("etch_save", "{\"title\":\"a\",\"body\":\"b\",\"kind\":\"rumor\"}")) == INVALID_PARAMS
+    assert error_code("{\"id\":1,\"method\":\"tools/call\"}") == INVALID_PARAMS
+}

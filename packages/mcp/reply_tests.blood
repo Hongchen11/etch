@@ -1,0 +1,64 @@
+namespace etch.mcp
+
+fn sample_memory() -> etch.memory.Memory {
+    let draft = etch.memory.Draft { kind: .Fix, title: "cart \"dupes\"", body: "added a unique index 🚀", session_id: "s1", agent: .ClaudeCode }
+
+    etch.memory.store_draft(12, "/code/shop", draft, 1_000)
+}
+
+fn is_json_line(reply: str) -> bool {
+    let bytes = std.bytes.of_str(reply)
+    let document = std.json.Cursor.new(bytes)
+
+    !reply.contains("\n") && (document.raw() ?? []).len() == reply.len()
+}
+
+test "the handshake initializes, lists the tools and calls one" {
+    let hello = "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\"}}"
+    assert parse_request(hello) == .Initialize { id: "0", protocol_version: "2025-06-18" }
+
+    let initialized = render_initialized("0", "2025-06-18", "0.1.0")
+    let listed = render_tool_list("1")
+    let called = render_tool_text("\"two\"", describe_memories([sample_memory()], 1_000))
+
+    assert is_json_line(initialized) && initialized.contains("\"protocolVersion\":\"2025-06-18\"")
+    assert is_json_line(listed) && listed.contains("etch_search") && listed.contains("etch_save") && listed.contains("etch_context")
+    assert is_json_line(called) && called.contains("\"id\":\"two\"")
+}
+
+test "an unsupported protocol version gets the latest one" {
+    assert negotiate_protocol_version("2024-11-05") == "2024-11-05"
+    assert negotiate_protocol_version("1999-01-01") == "2025-11-25"
+    assert negotiate_protocol_version("") == "2025-11-25"
+}
+
+test "errors, pongs and tool failures are one line of JSON" {
+    assert render_error("null", PARSE_ERROR, "parse error") == "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"parse error\"}}"
+    assert render_pong("3") == "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{}}"
+    assert is_json_line(render_tool_failure("4", "line one\nline two"))
+}
+
+test "the tool definitions stay under 200 tokens" {
+    assert tool_definitions().len() / 4 < 200
+    assert is_json_line(tool_definitions())
+}
+
+test "a memory renders as id, kind, title, age and body" {
+    let two_days_later = 1_000 + 2 * 86_400
+
+    assert describe_memories([sample_memory()], two_days_later) == "#12 fix cart \"dupes\" (2d ago)\nadded a unique index 🚀"
+    assert describe_memories([], 0) == "no memories found"
+}
+
+test "a memory age uses its largest whole unit" {
+    let memory = sample_memory()
+
+    assert describe_memories([sample_memory()], 1_030).contains("(now)")
+    assert describe_memories([sample_memory()], 1_000 + 120).contains("(2m ago)")
+    assert describe_memories([memory], 1_000 + 7_200).contains("(2h ago)")
+}
+
+test "saving reports the new id or the duplicate" {
+    assert describe_saved_memory(.Some(5)) == "saved #5"
+    assert describe_saved_memory(.None).contains("already exists")
+}

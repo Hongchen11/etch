@@ -1,0 +1,39 @@
+namespace etch.mcp
+
+const SECONDS_PER_MINUTE: i64 = 60
+const SECONDS_PER_HOUR: i64 = 3_600
+const SECONDS_PER_DAY: i64 = 86_400
+
+pub fn describe_memories(memories: Vec<etch.memory.Memory>, now_in_seconds: i64) -> str {
+    if memories.is_empty() { return "no memories found" }
+
+    let text = ""
+    for memory in memories {
+        if !text.is_empty() { text.push("\n\n") }
+        text.push(describe_memory(memory, now_in_seconds))
+    }
+
+    text
+}
+
+pub fn describe_saved_memory(saved_id: Option<i64>) -> str {
+    match saved_id {
+        .Some(id) => "saved #$id"
+        .None => "not saved: a memory with this title already exists"
+    }
+}
+
+fn describe_memory(memory: etch.memory.Memory, now_in_seconds: i64) -> str {
+    let kind = etch.memory.kind_name(memory.draft.kind)
+    let age = describe_age(now_in_seconds - memory.created_at_in_seconds)
+
+    "#${memory.id} $kind ${memory.draft.title} ($age)\n${memory.draft.body}"
+}
+
+fn describe_age(age_in_seconds: i64) -> str {
+    if age_in_seconds < SECONDS_PER_MINUTE { return "now" }
+    if age_in_seconds < SECONDS_PER_HOUR { return "${age_in_seconds / SECONDS_PER_MINUTE}m ago" }
+    if age_in_seconds < SECONDS_PER_DAY { return "${age_in_seconds / SECONDS_PER_HOUR}h ago" }
+
+    "${age_in_seconds / SECONDS_PER_DAY}d ago"
+}

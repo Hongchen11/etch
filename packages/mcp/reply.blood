@@ -1,0 +1,39 @@
+namespace etch.mcp
+
+pub fn render_initialized(id: str, requested_version: str, server_version: str) -> str {
+    let version = negotiate_protocol_version(requested_version)
+    let server = "{\"name\":\"etch\",\"version\":${quote_json(server_version)}}"
+
+    render_result(id, "{\"protocolVersion\":\"$version\",\"capabilities\":{\"tools\":{}},\"serverInfo\":$server}")
+}
+
+pub fn render_tool_list(id: str) -> str {
+    render_result(id, "{\"tools\":${tool_definitions()}}")
+}
+
+pub fn render_pong(id: str) -> str {
+    render_result(id, "{}")
+}
+
+pub fn render_tool_text(id: str, text: str) -> str {
+    render_result(id, "{\"content\":[{\"type\":\"text\",\"text\":${quote_json(text)}}]}")
+}
+
+pub fn render_tool_failure(id: str, message: str) -> str {
+    render_result(id, "{\"content\":[{\"type\":\"text\",\"text\":${quote_json(message)}}],\"isError\":true}")
+}
+
+pub fn render_error(id: str, code: i64, message: str) -> str {
+    "{\"jsonrpc\":\"2.0\",\"id\":$id,\"error\":{\"code\":$code,\"message\":${quote_json(message)}}}"
+}
+
+fn render_result(id: str, result_json: str) -> str {
+    "{\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":$result_json}"
+}
+
+fn quote_json(text: str) -> str {
+    let quoted = std.bytes.Bytes.new()
+    std.json.push_str(mut quoted, text)
+
+    std.text.from_utf8_lossy(quoted.view_of())
+}
