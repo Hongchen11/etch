@@ -1,0 +1,39 @@
+namespace etch
+
+pub struct Settings {
+    pub database_path: str
+    pub is_project_scoped: bool
+    pub context_budget_in_tokens: u64
+    pub retention_in_days: u64
+}
+
+pub fn parse_settings(text: str) -> Settings {
+    let settings = Settings { database_path: "", is_project_scoped: false, context_budget_in_tokens: DEFAULT_CONTEXT_BUDGET_IN_TOKENS, retention_in_days: etch.store.DEFAULT_RETENTION_IN_DAYS }
+
+    for line in text.lines() {
+        apply_setting(line.trim(), mut settings)
+    }
+
+    settings
+}
+
+fn apply_setting(line: str, mut settings: Settings) {
+    if line.starts_with("#") { return }
+
+    let found: Result<u64, std.NotFound> = try line.find("=")
+    let .Ok(position) = found else { return }
+    let name = line[0..position].trim()
+    let value = line[position + 1..line.len()].trim()
+
+    if name == "database" { settings.database_path = value.clone() }
+    if name == "scope" { settings.is_project_scoped = value == "project" }
+    if name == "context_budget" { settings.context_budget_in_tokens = parse_count(value, settings.context_budget_in_tokens) }
+    if name == "retention_days" { settings.retention_in_days = parse_count(value, settings.retention_in_days) }
+}
+
+fn parse_count(text: str, fallback: u64) -> u64 {
+    let parsed: Option<u64> = try std.num.parse_u64(text)
+    let .Some(count) = parsed else { return fallback }
+
+    count
+}

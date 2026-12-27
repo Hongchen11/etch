@@ -1,0 +1,48 @@
+namespace etch
+
+pub fn parse_options(arguments: Vec<str>, value_names: Vec<str>, flag_names: Vec<str>) -> Options fails { UsageError } {
+    let options = Options { positionals: [], values: Map.new(), flags: Set.new() }
+    let position: u64 = 0
+    let is_past_options = false
+
+    while position < arguments.len() {
+        let argument = arguments[position].clone()
+        position += 1
+
+        if is_past_options || !argument.starts_with("--") {
+            options.positionals.push(argument)
+        } else if argument == "--" {
+            is_past_options = true
+        } else {
+            position += read_named_option(argument, arguments, position, value_names, flag_names, mut options)?
+        }
+    }
+
+    options
+}
+
+fn read_named_option(argument: str, arguments: Vec<str>, next: u64, value_names: Vec<str>, flag_names: Vec<str>, mut options: Options) -> u64 fails { UsageError } {
+    let (name, attached) = split_assignment(argument)
+
+    if flag_names.contains(name.clone()) && attached.is_none() {
+        let _ = options.flags.insert(name)
+        return 0
+    }
+    if !value_names.contains(name.clone()) { fail UsageError { message: "unknown option $name" } }
+
+    if attached is .Some(value) {
+        options.values.insert(name, value.clone())
+        return 0
+    }
+    if next >= arguments.len() { fail UsageError { message: "$name needs a value" } }
+
+    options.values.insert(name, arguments[next].clone())
+    1
+}
+
+fn split_assignment(argument: str) -> (str, Option<str>) {
+    let found: Result<u64, std.NotFound> = try argument.find("=")
+    let .Ok(position) = found else { return (argument.clone(), .None) }
+
+    (argument[0..position].clone(), .Some(argument[position + 1..argument.len()].clone()))
+}

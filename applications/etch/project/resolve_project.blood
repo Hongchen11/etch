@@ -1,0 +1,29 @@
+namespace etch
+
+pub fn current_directory() -> str needs { std.sys.Env, std.sys.Fs, std.sys.FsSys } {
+    let found = try std.sys.cwd()
+    let .Ok(directory) = found else { return std.sys.Env.var("PWD") ?? "" }
+
+    directory
+}
+
+// the project of a folder is the main repository that holds it, or the folder itself
+pub fn resolve_project(directory: str) -> str needs { std.sys.Fs } {
+    let folder = strip_trailing_slash(directory)
+
+    while !folder.is_empty() {
+        if repository_root(folder) is .Some(root) { return root.clone() }
+        folder = parent_of(folder)
+    }
+
+    strip_trailing_slash(directory)
+}
+
+fn repository_root(folder: str) -> Option<str> needs { std.sys.Fs } {
+    let marker = "$folder/.git"
+    let found = try std.sys.Fs.stat(marker)
+    let .Ok(details) = found else { return .None }
+    if details.kind is .Dir { return .Some(folder.clone()) }
+
+    .Some(main_repository_of(folder, marker))
+}

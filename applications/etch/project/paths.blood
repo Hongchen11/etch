@@ -1,0 +1,24 @@
+namespace etch
+
+fn absolute_path(base: str, path: str) -> str {
+    if path.starts_with("/") { return std.path.normalize(path) }
+
+    std.path.normalize("$base/$path")
+}
+
+fn parent_of(folder: str) -> str {
+    let parent: Result<str, std.NotFound> = try std.path.parent(folder)
+    let .Ok(above) = parent else { return "" }
+    if above == folder { return "" }
+
+    above.clone()
+}
+
+fn strip_trailing_slash(directory: str) -> str {
+    let length = directory.len()
+    while length > 1 && directory.byte(length - 1) == '/' {
+        length -= 1
+    }
+
+    directory[0..length].clone()
+}

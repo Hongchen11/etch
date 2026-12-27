@@ -1,0 +1,24 @@
+namespace etch
+
+pub const USAGE: str = """
+    Usage: etch <command> [options]
+
+      hook <event> [--agent name]     record one agent event (run by hooks)
+      search <query> [--limit n]      find memories of this project
+      save <title> <body>             store a memory [--kind k] [--replaces id]
+      context                         print what a new session is told
+      list [--kind k]                 list memories of this project
+      show <id>                       print one memory
+      forget <id>                     delete a memory [--session id]
+      vacuum                          shrink the database file
+      mcp                             serve the MCP tools over stdio
+      --help, --version
+
+    Options: --database <path> picks the database, --project <path> the project.
+    """
+
+pub fn run_help(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
+    print_line(USAGE.trim())
+
+    EXIT_SUCCESS
+}

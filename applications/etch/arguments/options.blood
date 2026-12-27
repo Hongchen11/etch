@@ -1,0 +1,19 @@
+namespace etch
+
+pub struct Options {
+    pub positionals: Vec<str>
+    pub values: Map<str, str>
+    pub flags: Set<str>
+}
+
+pub struct UsageError {
+    pub message: str
+}
+
+pub fn read_option(options: Options, name: str) -> Option<str> {
+    options.values.lookup(name)
+}
+
+pub fn has_flag(options: Options, name: str) -> bool {
+    options.flags.contains(name.clone())
+}

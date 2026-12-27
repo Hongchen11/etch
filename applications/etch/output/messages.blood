@@ -1,0 +1,23 @@
+namespace etch
+
+pub fn print_text(text: str) needs { std.sys.Stdio } {
+    // a closed pipe is not worth failing a command over
+    let _ = try std.sys.Stdio.write_out(std.bytes.of_str(text).view_of())
+}
+
+pub fn print_line(text: str) needs { std.sys.Stdio } {
+    print_text("$text\n")
+}
+
+pub fn report_failure(message: str) -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("etch: $message")
+
+    EXIT_FAILURE
+}
+
+pub fn report_usage_error(message: str) -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("etch: $message")
+    std.sys.Stdio.eprintln("Run etch --help to see the commands.")
+
+    EXIT_USAGE
+}
