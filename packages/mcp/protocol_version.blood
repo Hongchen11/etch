@@ -1,0 +1,10 @@
+namespace etch.mcp
+
+const LATEST_PROTOCOL_VERSION: str = "2025-11-25"
+
+pub fn negotiate_protocol_version(requested: str) -> str {
+    match requested {
+        "2024-11-05" | "2025-03-26" | "2025-06-18" => requested.clone()
+        _ => LATEST_PROTOCOL_VERSION.clone()
+    }
+}

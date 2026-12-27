@@ -1,0 +1,23 @@
+{
+  "name": "etch-memory",
+  "version": "0.1.0",
+  "description": "Etch, the fastest memory for coding agents. Downloads its release binary on first run.",
+  "license": "MIT",
+  "bin": {
+    "etch": "bin/etch.js"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/francogalfre/etch.git",
+    "directory": "applications/npm"
+  }
+}

@@ -1,0 +1,11 @@
+namespace etch.capture
+
+pub fn parse_hook(agent: etch.memory.Agent, event_name: str, payload: str, project: str, created_at_in_seconds: i64) -> etch.memory.Event {
+    match agent {
+        .ClaudeCode => parse_claude_code_hook(agent, event_name, payload, project, created_at_in_seconds)
+        .Codex => parse_claude_code_hook(agent, event_name, payload, project, created_at_in_seconds)
+        .Cursor => parse_claude_code_hook(agent, event_name, payload, project, created_at_in_seconds)
+        .Gemini => parse_claude_code_hook(agent, event_name, payload, project, created_at_in_seconds)
+        .Opencode => parse_claude_code_hook(agent, event_name, payload, project, created_at_in_seconds)
+    }
+}

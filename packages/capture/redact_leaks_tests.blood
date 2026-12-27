@@ -1,0 +1,93 @@
+namespace etch.capture
+
+fn assert_hidden(text: str, secret: str) {
+    let redacted = redact_secrets(text)
+
+    assert redacted != text
+    assert !redacted.contains(secret)
+}
+
+test "json and yaml fields named after a secret lose their value" {
+    assert_hidden("{\"password\": \"hunter2\", \"user\": \"ana\"}", "hunter2")
+    assert_hidden("{\"client_secret\":\"abc def\"}", "abc def")
+    assert_hidden("{\\\"password\\\": \\\"hunter2\\\"}", "hunter2")
+    assert_hidden("api_key: hunter2\nport: 80", "hunter2")
+    assert_hidden("X-Api-Key: hunter2", "hunter2")
+    assert_hidden("password = \"hunter2\"", "hunter2")
+}
+
+test "authorization headers lose their credential" {
+    assert_hidden("curl -H 'Authorization: Bearer hunter2' localhost", "hunter2")
+    assert_hidden("Authorization: Basic aHVudGVyMg==", "aHVudGVyMg")
+    assert_hidden("{\"authorization\": \"Bearer hunter2\"}", "hunter2")
+    assert_hidden("sent bearer abc123def456ghi789", "abc123def456ghi789")
+}
+
+test "secret command line flags lose their value" {
+    assert_hidden("login --password hunter2 --user ana", "hunter2")
+    assert_hidden("deploy --token 'two words'", "two words")
+}
+
+test "url credentials keep the user and host" {
+    assert redact_secrets("postgres://ana:hunter2@db.local:5432/shop") == "postgres://ana:[redacted]@db.local:5432/shop"
+    assert redact_secrets("redis://:p@ss@localhost") == "redis://:[redacted]@localhost"
+}
+
+test "quoted values with spaces are redacted whole" {
+    assert redact_secrets("export DB_PASSWORD=\"two words\"") == "export DB_PASSWORD=\"[redacted]\""
+    assert redact_secrets("run API_TOKEN='two words' now") == "run API_TOKEN='[redacted]' now"
+    assert_hidden("SECRET=\"unclosed words", "words")
+}
+
+test "private key blocks disappear" {
+    assert redact_secrets("a\n-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----\nb") == "a\n[redacted]\nb"
+    assert redact_secrets("-----BEGIN PRIVATE KEY-----\nMIIEow") == "[redacted]"
+}
+
+test "tokens with dots and newer prefixes are redacted" {
+    assert redact_secrets("jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.dozjgNryP4J3jVmNHl0w5N end") == "jwt [redacted] end"
+
+    let tokens: Vec<str> = ["glpat-abcdefghij1234567890", "npm_abcdefghij1234567890", "xapp-1-A111-222-abcdef", "ASIAIOSFODNN7EXAMPLE", "hf_abcdefghijklmnop1234", "ghu_abcdefghij1234567890", "ghr_abcdefghij1234567890", "sk_live_abcdefghij123456", "pk_live_abcdefghij123456", "+ghp_abcdefghij1234567890"]
+    for token in tokens {
+        assert_hidden("use $token now", token)
+    }
+}
+
+test "a cut never separates a secret from what marks it" {
+    let filler: str = ""
+    while filler.len() < 9000 {
+        filler.push("word ")
+    }
+
+    assert !redact_and_cut("<private>$filler hunter2</private>", 400).contains("hunter2")
+    assert !redact_tail("<private>\nhunter2\n$filler\n</private>", 400).contains("hunter2")
+    assert !redact_tail("DB_PASSWORD=hunter2$filler", 400).contains("word")
+    assert !redact_and_cut("$filler ghp_abcdefghij1234567890", 9010).contains("ghp_")
+}
+
+test "private blocks and prefixes survive no cut in command output" {
+    let filler: str = ""
+    while filler.len() < 500 {
+        filler.push("x ")
+    }
+    let payload: str = "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"make\"},\"tool_response\":{\"stderr\":\"<private>\\nError: hunter2\\n</private>$filler\",\"is_error\":true}}"
+
+    assert !parse_hook(.ClaudeCode, "PostToolUse", payload, "/p", 1).body.contains("hunter2")
+}
+
+test "tool and event names are redacted" {
+    let event = parse_hook(.ClaudeCode, "PostToolUse", "{\"tool_name\":\"ghp_abcdefghij1234567890\"}", "/p", 1)
+    let unknown = parse_hook(.ClaudeCode, "ghp_abcdefghij1234567890", "{}", "/p", 1)
+
+    assert event.tool_name == "[redacted]"
+    assert event.body == "[redacted]"
+    assert unknown.body == "[redacted]"
+}
+
+test "code, prose and public urls survive" {
+    let harmless: Vec<str> = ["primaryKey: true", "token count: 5", "key: value", "max_tokens: 4096", "password: string", "the secret: never commit the env file", "docker login --password-stdin registry.local", "http://localhost:3000/@vite/client", "https://unpkg.com/@scope/pkg", "git@github.com:francogalfre/etch.git", "Basic usage of the authorization: handled by middleware", "npm_config_registry_url_default", "hf_hub_download_with_resume", "if token == expected {", "PWD: /home/dev", "-----BEGIN CERTIFICATE-----", "Authorization: Bearer $$TOKEN", "tokenizer: cl100k"]
+
+    for text in harmless {
+        assert redact_secrets(text) == text
+    }
+}

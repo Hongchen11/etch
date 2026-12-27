@@ -1,0 +1,38 @@
+namespace etch.mcp
+
+const DEFAULT_SEARCH_LIMIT: u64 = 5
+const LARGEST_SEARCH_LIMIT: u64 = 20
+
+fn read_tool_call(id: str, params: Option<std.json.Cursor>) -> Request fails { std.json.Bad } {
+    let .Some(fields) = params else { return refuse(id, INVALID_PARAMS, "missing params") }
+    let .Some(name) = fields.opt_str("name")? else { return refuse(id, INVALID_PARAMS, "missing tool name") }
+
+    let no_arguments = std.bytes.of_str("{}")
+    let arguments = fields.get_field("arguments")? ?? std.json.Cursor.new(no_arguments)
+
+    match name {
+        "etch_search" => read_search(id, arguments)?
+        "etch_save" => read_save(id, arguments)?
+        "etch_context" => .Context { id: id.clone() }
+        _ => refuse(id, INVALID_PARAMS, "unknown tool")
+    }
+}
+
+fn read_search(id: str, arguments: std.json.Cursor) -> Request fails { std.json.Bad } {
+    let .Some(query) = arguments.opt_str("query")? else { return refuse(id, INVALID_PARAMS, "query is required") }
+    let limit = arguments.opt_u64("limit")? ?? DEFAULT_SEARCH_LIMIT
+
+    .Search { id: id.clone(), query: query, limit: std.num.clamp(limit, 1, LARGEST_SEARCH_LIMIT) }
+}
+
+fn read_save(id: str, arguments: std.json.Cursor) -> Request fails { std.json.Bad } {
+    let title = arguments.opt_str("title")? ?? ""
+    let body = arguments.opt_str("body")? ?? ""
+    if title.trim().is_empty() || body.trim().is_empty() { return refuse(id, INVALID_PARAMS, "title and body are required") }
+
+    let kind_text = arguments.opt_str("kind")? ?? "decision"
+    let .Some(kind) = etch.memory.parse_kind(kind_text) else { return refuse(id, INVALID_PARAMS, "unknown kind") }
+    let replaces = arguments.opt_i64("replaces")?
+
+    .Save { id: id.clone(), title: title, body: body, kind: kind, replaces: replaces }
+}

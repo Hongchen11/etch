@@ -1,0 +1,6 @@
+namespace etch.mcp
+
+// the agent pays for this text in every session, a test keeps it under 200 tokens
+pub fn tool_definitions() -> str {
+    r#"[{"name":"etch_search","description":"Search past memories before debugging or deciding.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}},{"name":"etch_save","description":"Save a settled decision, preference or fix. replaces: id it outdates.","inputSchema":{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string"},"kind":{"enum":["goal","fix","preference","decision"]},"replaces":{"type":"integer"}},"required":["title","body"]}},{"name":"etch_context","description":"List newest memories to catch up.","inputSchema":{"type":"object"}}]"#
+}

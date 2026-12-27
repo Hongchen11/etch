@@ -9,9 +9,44 @@
   --color-ash: #a69c98;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-gabarito), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-azeret), ui-monospace, monospace;
 }
 
 html {
   background-color: var(--color-night);
   color: var(--color-bone);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-bone);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .terminal {
+      view-timeline-name: --terminal;
+    }
+
+    .terminal-line {
+      animation: type-line linear both;
+      animation-timeline: --terminal;
+      animation-range: entry calc(var(--line) * 11%) entry calc(var(--line) * 11% + 24%);
+    }
+  }
+}
+
+@keyframes type-line {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }
