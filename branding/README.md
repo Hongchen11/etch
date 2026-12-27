@@ -31,3 +31,7 @@ Blood red is never used for small text: on night it only passes contrast at larg
 - **Azeret Mono** for code and numbers.
 
 All three are on Google Fonts.
+
+## Banner
+
+`banner/banner.svg` opens the README: the mark and the wordmark on Night, with a blood red light rising from the bottom edge. The text is drawn as paths, so it looks the same on GitHub without the fonts installed.
