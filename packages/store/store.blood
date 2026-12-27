@@ -1,2 +1,0 @@
-// local SQLite storage for events and memories
-namespace etch.store

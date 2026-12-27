@@ -1,0 +1,31 @@
+namespace etch.store
+
+@derive(Copy, Eq)
+pub struct AgentActivity {
+    pub agent: etch.memory.Agent
+    pub last_event_at_in_seconds: i64
+}
+
+pub fn last_event_time_by_agent(folder: str) -> Vec<AgentActivity> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let activities: Vec<AgentActivity> = []
+
+    for path in list_journals(folder)? {
+        let events = read_journal(path)?
+        if events.is_empty() { continue }
+        let last = events.len() - 1
+        record_activity(mut activities, events[last].agent, events[last].created_at_in_seconds)
+    }
+
+    activities
+}
+
+fn record_activity(mut activities: Vec<AgentActivity>, agent: etch.memory.Agent, seen_at_in_seconds: i64) {
+    for position in 0..activities.len() {
+        if activities[position].agent != agent { continue }
+        let latest = std.num.max(activities[position].last_event_at_in_seconds, seen_at_in_seconds)
+        activities[position] = AgentActivity { agent: agent, last_event_at_in_seconds: latest }
+        return
+    }
+
+    activities.push(AgentActivity { agent: agent, last_event_at_in_seconds: seen_at_in_seconds })
+}

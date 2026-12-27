@@ -1,0 +1,125 @@
+namespace etch.store
+
+fn journal_event(session_id: str, body: str) -> etch.memory.Event {
+    etch.memory.Event { session_id: session_id.clone(), project: PROJECT.clone(), agent: .Codex, kind: .Prompt, tool_name: "", body: body.clone(), created_at_in_seconds: 10 }
+}
+
+fn append_raw(path: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    write_to_end(path, text)?
+}
+
+test "events of a session come back in order and whole" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-journal")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let folder = "${directory.path()}/etch/journal"
+
+        append_event(folder, journal_event("s1", "add a cart"))?
+        append_event(folder, journal_event("s2", "other session"))?
+        append_event(folder, journal_event("s1", "two\nlines \"quoted\" \0 {\"session_id\":"))?
+
+        let events = read_session_events(folder, "s1")?
+        assert events.len() == 2
+        assert events[0] == journal_event("s1", "add a cart")
+        assert events[1].body == "two\nlines \"quoted\" \0 {\"session_id\":"
+    }
+}
+
+test "a half written or malformed line is skipped and the next record survives" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-journal")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let folder = directory.path().clone()
+
+        append_event(folder, journal_event("s1", "first"))?
+        append_raw("$folder/s1.jsonl", "not json\n{\"session_id\":\"s1\",\"proj")?
+        append_event(folder, journal_event("s1", "after the crash"))?
+        append_raw("$folder/s1.jsonl", "{\"session_id\":\"s1\",\"project\"")?
+
+        let events = read_session_events(folder, "s1")?
+        assert events.len() == 2
+        assert events[1].body == "after the crash"
+    }
+}
+
+test "no session id can name a file outside the folder" {
+    let hostile: Vec<str> = ["../../x", "", "a/b", "..", "/etc/passwd"]
+    for session_id in hostile {
+        let path = journal_path("/journal", session_id)
+        assert path.starts_with("/journal/h.")
+        assert !path[9..path.len()].contains("/")
+    }
+
+    assert journal_path("/journal", "3f2a-9c_1") == "/journal/3f2a-9c_1.jsonl"
+}
+
+test "very long and hostile session ids still round trip" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-journal")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let folder = "${directory.path()}/journal"
+        let long_id = "x".repeat(5000)
+
+        append_event(folder, journal_event("../../x", "escape"))?
+        append_event(folder, journal_event(long_id, "long"))?
+
+        assert read_session_events(folder, "../../x")?.len() == 1
+        assert read_session_events(folder, long_id)?.len() == 1
+        assert std.sys.Fs.list(folder)?.len() == 2
+        assert !std.sys.Fs.exists("${directory.path()}/x.jsonl")?
+    }
+}
+
+test "the journal folder and its files are private" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-journal")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let folder = "${directory.path()}/etch/journal"
+
+        append_event(folder, journal_event("s1", "secret"))?
+
+        assert std.sys.Fs.stat("${directory.path()}/etch")?.mode & 0o777 == 0o700
+        assert std.sys.Fs.stat(folder)?.mode & 0o777 == 0o700
+        assert std.sys.Fs.stat("$folder/s1.jsonl")?.mode & 0o777 == 0o600
+    }
+}
+
+test "a session journal is deleted and a missing one is not an error" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-journal")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let folder = directory.path().clone()
+
+        append_event(folder, journal_event("s1", "add a cart"))?
+        delete_session_journal(folder, "s1")?
+        delete_session_journal(folder, "s1")?
+
+        assert read_session_events(folder, "s1")?.is_empty()
+    }
+}
+
+test "journals not written since the limit are deleted" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-journal")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let folder = directory.path().clone()
+        append_event(folder, journal_event("s1", "add a cart"))?
+
+        assert delete_journals_before(folder, 1000)? == 0
+        assert delete_journals_before(folder, 9000000000)? == 1
+        assert delete_journals_before("$folder/missing", 9000000000)? == 0
+    }
+}
+
+test "the last event of each agent is reported" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-journal")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let folder = directory.path().clone()
+
+        append_event(folder, journal_event("s1", "add a cart"))?
+        append_event(folder, journal_event("s2", "ship it"))?
+
+        assert last_event_time_by_agent(folder)? == [AgentActivity { agent: .Codex, last_event_at_in_seconds: 10 }]
+    }
+}

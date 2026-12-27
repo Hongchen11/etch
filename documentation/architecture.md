@@ -1,12 +1,12 @@
 # Architecture
 
-Etch gives coding agents a memory that survives between sessions. It is one Blood workspace: the `etch` binary in `applications/etch`, six libraries in `packages/`, and a Next.js landing page in `applications/landing`.
+Etch gives coding agents a memory that survives between sessions. It is one Blood workspace: the `etch` binary in `applications/etch`, six libraries and a package of store checks in `packages/`, and a Next.js landing page in `applications/landing`.
 
 ## How a session becomes memory
 
 1. **Capture.** Claude Code, Codex and other agents run a command on every hook. Etch registers `etch hook <event>` for `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop`. Each call reads the hook JSON from stdin, keeps a compact event (the prompt, the command and whether it failed, the file that changed) and exits. There is no background process.
 2. **Distill.** When the session stops, rules turn its events into memories without calling a model: the goal and the agent's final answer, a fix (a command that failed and later passed, with the files edited in between), and a preference (a correction the user typed, like "no, never round before tax").
-3. **Store.** Events and memories go into one SQLite file, `~/.etch/etch.db`, through Blood's own SQLite engine.
+3. **Store.** Events are appended to one journal file per session in `~/.etch/journal`. Memories go into one SQLite file, `~/.etch/etch.db`, through Blood's own SQLite engine.
 4. **Recall.** On the next session start, Etch prints the newest memories of the project. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25, `etch_save` stores a decision, `etch_context` lists the newest ones.
 
 ### Capture
@@ -73,14 +73,63 @@ Blood checks at compile time which host services each package may use. Etch uses
 | `packages/search` | `etch.search` | none | Tokens and BM25 |
 | `packages/mcp` | `etch.mcp` | none | JSON-RPC protocol and tool definitions |
 | `packages/setup` | `etch.setup` | none | The edits `etch init` and `etch uninstall` make to agent configuration text |
-| `packages/store` | `etch.store` | Clock, Fs, Stdio | SQLite schema and queries |
+| `packages/store` | `etch.store` | Clock, Fs, Stdio | Event journal, SQLite schema and queries, in one folder per concern with tests in `tests/` |
+| `packages/store-checks` | `etch.store_checks` | Clock, Fs, Stdio | Programs that stress and measure the store |
 | `applications/etch` | `etch` | Clock, Env, Fs, Stdio | Commands that wire everything together |
 
 No package has `.Net`, so no code in Etch can open a connection.
 
+## The store
+
+Events are raw and short lived, memories are kept. They are stored apart.
+
+### The journal
+
+The hook calls `append_event`, which opens `<folder>/<session>.jsonl` with `O_APPEND`, writes one JSON line in one write call and closes. There is no lock, no read and no fsync, so parallel hooks cannot block or lose each other's events. A crash of the machine can lose the last events, never the memories.
+
+Events used to go through SQLite. One open, insert and close cost 5.3 to 5.8 ms at p50 and 7 to 12 ms at p95, mostly the checkpoint on close, and with 24 writers some writes still failed after 5 seconds. Both are over what a hook may cost.
+
+The session id comes from an untrusted payload. An id of at most 100 bytes of `A-Z a-z 0-9 - _` names its file as is, any other id is hashed into a name with a dot, so it cannot leave the folder. `read_session_events` skips malformed and half written lines, and recovers the record that follows a half written one on the same line.
+
+`delete_session_journal` removes one session. `delete_journals_before` removes journals not written since a time, `DEFAULT_RETENTION_IN_DAYS` (7) being the default age.
+
+### The database
+
+`open_store` creates the folder and the file, opens it in WAL mode with `synchronous=NORMAL` and applies the numbered migrations recorded in `schema_version`. An up to date database costs one read of that table. A memory title is unique per project. `memories_search` is an FTS5 index over titles and bodies, kept in step by triggers. It uses the plain `unicode61` tokenizer: with `porter`, the quoted prefix terms of `etch.search` stopped matching stored words.
+
+The end of a session calls `insert_memories`, which stores every draft in one transaction. When the database is busy it reopens and tries again for up to a minute.
+
+### Private files
+
+The journal folder and the folder of the database are `0700`, journals and the database `0600`. bsqlite creates the `-wal` and `-shm` files with the default mode, so the folder is what keeps them private. A folder that another user owns, such as `/tmp`, is left as it is.
+
+### Limits of bsqlite 0.0.23
+
+- `MATCH` has no `OR`, `NOT`, `NEAR` or `bm25`. `find_candidates` takes the `"a" OR "b"` expression from `etch.search`, searches each term on its own and orders by how many terms matched. BM25 ranking happens in `etch.search`.
+- There is no `PRAGMA optimize` and no `ANALYZE`.
+- A connection that gets `Busy` can stay busy until it is reopened. `open_store` and `insert_memories` reopen with a short backoff. Other writes retry on the same connection.
+- Closing the last connection always checkpoints the log, which costs an fsync.
+- `open_rw_trusted` is used because the default open walks every page of the file.
+
+### Replaced memories
+
+`insert_memory` and `insert_memories` compare a new draft with the current memories of the same project and kind, using `etch.memory.is_replaced_by`. It is conservative. Goals are never replaced. A preference or decision is replaced when the titles differ only in numbers, or when they share at least two key terms covering half of the old title and the new text announces a change ("replaces", "moved to", "(was", "ya no"). A fix is replaced by a later fix of the same files with a similar title. A change that says none of this stays next to the old memory.
+
+### Measurements
+
+Ryzen 5 5600X, ext4, release build.
+
+| What | p50 | p95 |
+|---|---|---|
+| Process that appends one event, start to exit | 0.74 ms | 0.85 ms |
+| Empty process, start to exit | 0.71 ms | 0.82 ms |
+
+`packages/store-checks/scripts/measure_synthetic_store.sh` builds 10,000 memories in 50 projects, a file of 8 MB. p50 of 200 runs inside the process: open and insert 5 memories 6.4 ms, open and find candidates for three terms 4.6 ms, open and list 20 memories of a project 1.7 ms.
+
+`packages/store-checks/scripts/concurrent_writes.sh` runs in CI. 24 processes append 200 events each across 8 sessions, then 24 processes call `insert_memories` at once. Three runs in a row kept 4800 of 4800 events, one intact line each, and 120 of 120 memories.
+
 ## Planned
 
-- Mark a memory as replaced when a newer one contradicts it.
 - Meaning search with static model2vec embeddings next to BM25.
 - `etch init` that wires hooks and MCP for Claude Code, Codex, opencode, Cursor and Gemini CLI.
 - Importers for claude-mem and engram.

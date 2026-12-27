@@ -1,0 +1,6 @@
+Package {
+    name: "etch.store_checks"
+    src: "."
+    caps: [.Clock, .Fs, .Stdio]
+    deps: [Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Stdio] }]
+}

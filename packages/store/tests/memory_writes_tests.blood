@@ -1,0 +1,70 @@
+namespace etch.store
+
+test "a title is stored once per project" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        assert insert_memory(mut store.database, PROJECT, goal("add a cart", "s1"), 10)?.is_some()
+        assert insert_memory(mut store.database, PROJECT, goal("add a cart", "s2"), 20)?.is_none()
+        assert insert_memory(mut store.database, "/code/other", goal("add a cart", "s2"), 30)?.is_some()
+        assert count_memories(mut store.database)? == 2
+    }
+}
+
+test "a newer decision marks the one it replaces" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let .Some(old) = insert_memory(mut store.database, PROJECT, decision("background job queue runs on bullmq with redis", "queue emails"), 10)? else { fail bsqlite.Error.NotFound }
+        let .Some(new) = insert_memory(mut store.database, PROJECT, decision("job queue moved to pg-boss, redis and bullmq removed", "cheaper"), 20)? else { fail bsqlite.Error.NotFound }
+
+        let .Some(replaced) = read_memory(mut store.database, old)? else { fail bsqlite.Error.NotFound }
+
+        assert replaced.superseded_by == .Some(new)
+        assert titles(list_memories(mut store.database, .Some(PROJECT), .None, 10)?) == ["job queue moved to pg-boss, redis and bullmq removed"]
+    }
+}
+
+test "another project never replaces a memory" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let _ = insert_memory(mut store.database, PROJECT, decision("background job queue runs on bullmq with redis", "queue emails"), 10)?
+        let _ = insert_memory(mut store.database, "/code/other", decision("job queue moved to pg-boss, redis and bullmq removed", "cheaper"), 20)?
+
+        assert list_memories(mut store.database, .Some(PROJECT), .None, 10)?.len() == 1
+    }
+}
+
+test "a memory can be superseded by hand" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let .Some(old) = insert_memory(mut store.database, PROJECT, goal("add a cart", "s1"), 10)? else { fail bsqlite.Error.NotFound }
+        let .Some(new) = insert_memory(mut store.database, PROJECT, goal("add a checkout", "s1"), 20)? else { fail bsqlite.Error.NotFound }
+
+        supersede_memory(mut store.database, old, new)?
+
+        assert titles(list_memories(mut store.database, .None, .None, 10)?) == ["add a checkout"]
+    }
+}
+
+test "using memories raises their use count" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let .Some(id) = insert_memory(mut store.database, PROJECT, goal("add a cart", "s1"), 10)? else { fail bsqlite.Error.NotFound }
+
+        mark_memories_used(mut store.database, [id])?
+        mark_memories_used(mut store.database, [id])?
+        mark_memories_used(mut store.database, [])?
+
+        let .Some(memory) = read_memory(mut store.database, id)? else { fail bsqlite.Error.NotFound }
+        assert memory.use_count == 2
+    }
+}

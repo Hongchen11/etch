@@ -1,0 +1,15 @@
+namespace etch.store
+
+pub fn delete_memory(mut database: bsqlite.Database, id: i64) -> bool needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [.Int(id)]
+    let _ = execute_waiting_for_lock(mut database, "UPDATE memories SET superseded_by = NULL WHERE superseded_by = ?", parameters.view_of())?
+
+    execute_waiting_for_lock(mut database, "DELETE FROM memories WHERE id = ?", parameters.view_of())? > 0
+}
+
+pub fn delete_session(mut database: bsqlite.Database, session_id: str) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(session_id)]
+    let _ = execute_waiting_for_lock(mut database, "UPDATE memories SET superseded_by = NULL WHERE superseded_by IN (SELECT id FROM memories WHERE session_id = ?)", parameters.view_of())?
+
+    execute_waiting_for_lock(mut database, "DELETE FROM memories WHERE session_id = ?", parameters.view_of())?.to_u64()
+}

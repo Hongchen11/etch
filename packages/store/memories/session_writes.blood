@@ -1,0 +1,43 @@
+namespace etch.store
+
+const SESSION_WRITE_LIMIT_IN_MILLISECONDS: u64 = 60000
+
+pub fn insert_memories(path: str, project: str, drafts: Vec<etch.memory.Draft>, created_at_in_seconds: i64) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    // a finished session is written once, so it waits far longer than a hook would
+    let deadline = std.perf.now_ns() + SESSION_WRITE_LIMIT_IN_MILLISECONDS * 1000000
+    let attempt: i64 = 1
+
+    while std.perf.now_ns() < deadline {
+        match (try insert_once(path, project, drafts, created_at_in_seconds)) {
+            .Ok(inserted) => { return inserted }
+            .Err(error) => {
+                if !(error is .Busy) { fail error }
+            }
+        }
+
+        wait_before_retry(attempt)
+        attempt += 1
+    }
+
+    insert_once(path, project, drafts, created_at_in_seconds)?
+}
+
+fn insert_once(path: str, project: str, drafts: Vec<etch.memory.Draft>, created_at_in_seconds: i64) -> u64 needs { std.sys.Fs } fails { bsqlite.Error } {
+    let database = open_once(path)?
+    let inserted = try insert_in_transaction(mut database, project, drafts, created_at_in_seconds)
+    bsqlite.Database.close(move database)
+
+    inserted?
+}
+
+fn insert_in_transaction(mut database: bsqlite.Database, project: str, drafts: Vec<etch.memory.Draft>, created_at_in_seconds: i64) -> u64 needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = database.exec("BEGIN IMMEDIATE")?
+    let inserted: u64 = 0
+
+    for draft in drafts {
+        if insert_and_replace(mut database, project, draft, created_at_in_seconds)?.is_some() { inserted += 1 }
+    }
+
+    let _ = database.exec("COMMIT")?
+    inserted
+}

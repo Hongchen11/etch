@@ -1,0 +1,42 @@
+namespace etch.store
+
+pub const DEFAULT_RETENTION_IN_DAYS: u64 = 7
+
+const NANOSECONDS_PER_SECOND: i64 = 1000000000
+
+pub fn delete_session_journal(folder: str, session_id: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    remove_if_present(journal_path(folder, session_id))?
+}
+
+pub fn delete_journals_before(folder: str, seconds: i64) -> u64 needs { std.sys.Fs } fails { std.sys.IoError } {
+    let deleted: u64 = 0
+
+    for path in list_journals(folder)? {
+        let modified_at_in_seconds = std.sys.Fs.stat(path)?.modified.ns / NANOSECONDS_PER_SECOND
+        if modified_at_in_seconds >= seconds { continue }
+        remove_if_present(path)?
+        deleted += 1
+    }
+
+    deleted
+}
+
+fn list_journals(folder: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    if !std.sys.Fs.exists(folder)? { return [] }
+
+    let paths: Vec<str> = []
+    for entry in std.sys.Fs.list(folder)? {
+        if entry.name.ends_with(JOURNAL_EXTENSION) { paths.push("$folder/${entry.name}") }
+    }
+
+    paths
+}
+
+fn remove_if_present(path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    match (try std.sys.Fs.remove(path)) {
+        .Ok(_) => {}
+        .Err(error) => {
+            if !(error.kind is .NotFound) { fail error }
+        }
+    }
+}

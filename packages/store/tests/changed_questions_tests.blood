@@ -1,0 +1,32 @@
+namespace etch.store
+
+fn save_all(mut database: bsqlite.Database, drafts: Vec<etch.memory.Draft>, first_time: i64) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let created_at = first_time
+
+    for draft in drafts {
+        let _ = insert_memory(mut database, PROJECT, draft, created_at)?
+        created_at += 1
+    }
+}
+
+test "the three changed benchmark questions find only the new value" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        save_all(mut store.database, [
+            decision("Background job queue runs on BullMQ with Redis", "queue emails"),
+            decision("Checkout initially used Stripe hosted Checkout page", "checkout.sessions.create"),
+            decision("Guest cart cookie sl_cart expires after 7 days", "Max-Age 604800"),
+        ], 10)?
+        save_all(mut store.database, [
+            decision("Job queue moved to pg-boss on Postgres; Redis/BullMQ removed", "cheaper on Railway"),
+            decision("Checkout embeds Stripe Payment Element; replaces hosted redirect", "PaymentIntent"),
+            decision("sl_cart cookie lasts 30 days (was 7 days)", "carts disappeared"),
+        ], 20)?
+
+        assert titles(find_candidates(mut store.database, PROJECT, "\"job\" OR \"queue\"", 10)?) == ["Job queue moved to pg-boss on Postgres; Redis/BullMQ removed"]
+        assert titles(find_candidates(mut store.database, PROJECT, "\"checkout\"", 10)?) == ["Checkout embeds Stripe Payment Element; replaces hosted redirect"]
+        assert titles(find_candidates(mut store.database, PROJECT, "\"cookie\"", 10)?) == ["sl_cart cookie lasts 30 days (was 7 days)"]
+    }
+}

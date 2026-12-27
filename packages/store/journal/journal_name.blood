@@ -1,0 +1,45 @@
+namespace etch.store
+
+const JOURNAL_EXTENSION: str = ".jsonl"
+
+const LONGEST_PLAIN_NAME_IN_BYTES: u64 = 100
+
+const FNV_OFFSET: u64 = 14695981039346656037
+
+const FNV_PRIME: u64 = 1099511628211
+
+fn journal_path(folder: str, session_id: str) -> str {
+    "$folder/${journal_name(session_id)}$JOURNAL_EXTENSION"
+}
+
+fn journal_name(session_id: str) -> str {
+    if is_plain_name(session_id) { return session_id.clone() }
+
+    // a dot never appears in a plain name, so a hashed name cannot collide with one
+    "h.${hash_text(session_id)}"
+}
+
+fn is_plain_name(name: str) -> bool {
+    if name.is_empty() || name.len() > LONGEST_PLAIN_NAME_IN_BYTES { return false }
+
+    for position in 0..name.len() {
+        if !is_plain_byte(name.byte(position)) { return false }
+    }
+
+    true
+}
+
+fn is_plain_byte(byte: u8) -> bool {
+    (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || (byte >= '0' && byte <= '9') || byte == '-' || byte == '_'
+}
+
+@overflow(wrap)
+fn hash_text(text: str) -> u64 {
+    let hash = FNV_OFFSET
+
+    for position in 0..text.len() {
+        hash = (hash ^ text.byte(position).to_u64()) * FNV_PRIME
+    }
+
+    hash
+}

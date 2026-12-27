@@ -1,0 +1,30 @@
+namespace etch.store
+
+test "deleting a memory removes it from search and restores what it replaced" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let .Some(old) = insert_memory(mut store.database, PROJECT, goal("add a cart", "s1"), 10)? else { fail bsqlite.Error.NotFound }
+        let .Some(new) = insert_memory(mut store.database, PROJECT, goal("add a checkout", "s2"), 20)? else { fail bsqlite.Error.NotFound }
+        supersede_memory(mut store.database, old, new)?
+
+        assert delete_memory(mut store.database, new)?
+        assert !delete_memory(mut store.database, new)?
+        assert find_candidates(mut store.database, PROJECT, "\"checkout\"", 10)?.is_empty()
+        assert titles(list_memories(mut store.database, .None, .None, 10)?) == ["add a cart"]
+    }
+}
+
+test "deleting a session removes its memories only" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let _ = insert_memory(mut store.database, PROJECT, goal("add a cart", "s1"), 10)?
+        let _ = insert_memory(mut store.database, PROJECT, goal("ship it", "s2"), 10)?
+
+        assert delete_session(mut store.database, "s1")? == 1
+        assert count_memories(mut store.database)? == 1
+    }
+}

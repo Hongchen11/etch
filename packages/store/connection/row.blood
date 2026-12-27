@@ -1,0 +1,44 @@
+namespace etch.store
+
+fn integer_at(rows: bsqlite.RowSet, row: u64, column: u64) -> i64 {
+    let .Some(cell) = rows.cell(row, column) else { return 0 }
+    let .Int(number) = cell else { return 0 }
+
+    number
+}
+
+fn optional_integer_at(rows: bsqlite.RowSet, row: u64, column: u64) -> Option<i64> {
+    let .Some(cell) = rows.cell(row, column) else { return .None }
+    let .Int(number) = cell else { return .None }
+
+    .Some(number)
+}
+
+fn text_at(rows: bsqlite.RowSet, row: u64, column: u64) -> str {
+    let .Some(cell) = rows.cell(row, column) else { return "" }
+    let .Text(bytes) = cell else { return "" }
+    let .Ok(text) = try std.text.from_utf8_slice(bytes.view_of()) else { return "" }
+
+    text.clone()
+}
+
+fn placeholders(count: u64) -> str {
+    let list = ""
+
+    for position in 0..count {
+        if position > 0 { list.push(", ") }
+        list.push("?")
+    }
+
+    list
+}
+
+fn id_parameters(ids: [i64]) -> Vec<bsqlite.OwnedVal> {
+    let parameters: Vec<bsqlite.OwnedVal> = []
+
+    for id in ids {
+        parameters.push(.Int(id))
+    }
+
+    parameters
+}

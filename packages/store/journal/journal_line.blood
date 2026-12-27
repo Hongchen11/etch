@@ -1,0 +1,59 @@
+namespace etch.store
+
+// session_id stays the first field, a reader finds the start of a record by it
+@derive(std.Json)
+struct JournalLine {
+    pub session_id: str
+    pub project: str
+    pub agent: str
+    pub kind: str
+    pub tool_name: str
+    pub body: str
+    pub created_at_in_seconds: i64
+}
+
+const RECORD_START: str = "{\"session_id\":"
+
+fn encode_line(event: etch.memory.Event) -> str {
+    let line = JournalLine {
+        session_id: event.session_id.clone(),
+        project: event.project.clone(),
+        agent: etch.memory.agent_name(event.agent),
+        kind: etch.memory.event_kind_name(event.kind),
+        tool_name: event.tool_name.clone(),
+        body: event.body.clone(),
+        created_at_in_seconds: event.created_at_in_seconds,
+    }
+
+    "${std.json.encode(line)}\n"
+}
+
+fn decode_line(bytes: [u8]) -> Option<etch.memory.Event> {
+    // a half written record shares its line with the next one, which starts last
+    let .Some(start) = find_last_record(bytes) else { return .None }
+    let .Ok(text) = try std.text.from_utf8_slice(bytes[start..bytes.len()]) else { return .None }
+    let .Ok(line) = try std.json.decode<JournalLine>(text) else { return .None }
+    let .Some(agent) = etch.memory.parse_agent(line.agent) else { return .None }
+    let .Some(kind) = etch.memory.parse_event_kind(line.kind) else { return .None }
+
+    .Some(etch.memory.Event { session_id: line.session_id.clone(), project: line.project.clone(), agent: agent, kind: kind, tool_name: line.tool_name.clone(), body: line.body.clone(), created_at_in_seconds: line.created_at_in_seconds })
+}
+
+fn find_last_record(bytes: [u8]) -> Option<u64> {
+    if bytes.len() < RECORD_START.len() { return .None }
+
+    for offset in 0..=bytes.len() - RECORD_START.len() {
+        let start = bytes.len() - RECORD_START.len() - offset
+        if starts_record(bytes, start) { return .Some(start) }
+    }
+
+    .None
+}
+
+fn starts_record(bytes: [u8], start: u64) -> bool {
+    for position in 0..RECORD_START.len() {
+        if bytes[start + position] != RECORD_START.byte(position) { return false }
+    }
+
+    true
+}
