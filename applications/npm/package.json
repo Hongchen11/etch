@@ -3,17 +3,26 @@
   "version": "0.1.0",
   "description": "Etch, the fastest memory for coding agents. Downloads its release binary on first run.",
   "license": "MIT",
+  "type": "module",
   "bin": {
-    "etch": "bin/etch.js"
+    "etch": "dist/main.js"
   },
   "files": [
-    "bin"
+    "dist"
   ],
   "engines": {
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test"
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "build:tests": "rm -rf build && tsc -p tsconfig.test.json",
+    "check:types": "tsc -p tsconfig.test.json --noEmit",
+    "prepack": "npm run build",
+    "test": "npm run build && npm run build:tests && node --test build/npm-tests/tests/*/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2"
   },
   "repository": {
     "type": "git",

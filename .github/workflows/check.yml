@@ -49,6 +49,28 @@ jobs:
       - run: bun run check:types
       - run: bun run build
 
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        node-version: ["18", "22"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: bun install --frozen-lockfile
+      - run: npm run check:types
+        working-directory: applications/npm
+      - run: npm test
+        working-directory: applications/npm
+
   rules:
     runs-on: ubuntu-latest
     steps:
