@@ -22,9 +22,16 @@ export function CopyButton(properties: CopyButtonProperties): ReactNode {
         type="button"
         onClick={copyText}
         aria-label="Copy command"
-        className="grid size-8 cursor-pointer place-items-center rounded-md text-ash transition-colors hover:bg-bone/5 hover:text-bone"
+        className="relative grid size-8 cursor-pointer place-items-center rounded-md text-ash hover:bg-bone/5 hover:text-bone active:scale-85"
       >
-        {status === "Copied" ? <CheckIcon /> : <CopyIcon />}
+        {status === "Copied" ? (
+          <span className="pop grid place-items-center text-bone">
+            <span aria-hidden="true" className="ripple absolute inset-0 rounded-md border border-blood opacity-0" />
+            <CheckIcon />
+          </span>
+        ) : (
+          <CopyIcon />
+        )}
       </button>
     </span>
   );

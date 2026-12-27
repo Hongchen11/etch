@@ -14,7 +14,7 @@ export function NeighbourLink(properties: NeighbourLinkProperties): ReactNode {
   return (
     <Link
       href={makePagePath(properties.page.slug)}
-      className={`rounded-xl bg-surface px-4 py-3 transition-colors hover:bg-bone/6 ${properties.isNext ? "text-right" : ""}`}
+      className={`rounded-xl bg-surface px-4 py-3 hover:-translate-y-0.5 hover:bg-bone/6 ${properties.isNext ? "text-right" : ""}`}
     >
       <span className="block text-xs text-ash">{properties.label}</span>
       <span className="mt-1 block font-display text-lg leading-tight">{properties.page.title}</span>

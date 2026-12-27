@@ -26,7 +26,7 @@ export function CountUp(properties: CountUpProperties): ReactNode {
     const format = { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits };
 
     const controls = animate(0, Number(match[0].replaceAll(",", "")), {
-      duration: 1.1,
+      duration: 1.6,
       ease: ENTRANCE_EASE,
       onUpdate: (current) => {
         element.textContent = properties.text.replace(match[0], current.toLocaleString("en-US", format));

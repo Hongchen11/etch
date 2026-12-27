@@ -19,7 +19,7 @@ export function SiteFooter(): ReactNode {
         </div>
         <nav aria-label="Footer" className="flex gap-5">
           {FOOTER_LINKS.map((link) => (
-            <Link key={link.label} href={link.href} className="py-1 transition-colors hover:text-bone">
+            <Link key={link.label} href={link.href} className="py-1 hover:text-bone">
               {link.label}
             </Link>
           ))}

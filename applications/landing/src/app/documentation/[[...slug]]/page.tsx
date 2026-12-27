@@ -7,12 +7,17 @@ import { PageNavigation } from "@/components/documentation/navigation/page-navig
 import { TableOfContents } from "@/components/documentation/navigation/table-of-contents";
 import { Sidebar } from "@/components/documentation/navigation/sidebar";
 import { Article } from "@/components/documentation/page/article";
+import { SearchDialog } from "@/components/documentation/search/search-dialog";
+import { Entrance } from "@/components/motion/entrance";
 import { DOCUMENTATION_PAGES } from "@/content/documentation/groups";
+import { buildSearchEntries } from "@/content/documentation/model/search";
 import type { DocumentationPage } from "@/content/documentation/model/types";
 
 type RouteProperties = {
   params: Promise<{ slug?: string[] }>;
 };
+
+const SEARCH_ENTRIES = buildSearchEntries(DOCUMENTATION_PAGES);
 
 export const dynamicParams = false;
 
@@ -39,13 +44,18 @@ export default async function DocumentationRoute(properties: RouteProperties): P
   const page = await findPage(properties);
 
   return (
-    <main className="grid grid-cols-1 gap-x-10 px-6 pt-6 pb-20 sm:px-16 md:grid-cols-[11rem_minmax(0,1fr)] md:px-10 md:pt-12 lg:grid-cols-[11rem_minmax(0,1fr)_9rem]">
-      <MenuDrawer key={page.slug} currentSlug={page.slug} />
-      <div className="hidden md:block">
-        <Sidebar currentSlug={page.slug} />
-      </div>
+    <main className="grid grid-cols-1 gap-x-8 px-6 pt-6 pb-20 sm:px-16 md:grid-cols-[10rem_minmax(0,1fr)] md:pt-12 lg:grid-cols-[10rem_minmax(0,1fr)_8rem]">
+      <Entrance>
+        <div className="mb-8 flex items-center gap-2 md:mb-7">
+          <MenuDrawer key={page.slug} currentSlug={page.slug} />
+          <SearchDialog entries={SEARCH_ENTRIES} />
+        </div>
+        <div className="hidden md:block">
+          <Sidebar currentSlug={page.slug} />
+        </div>
+      </Entrance>
       <div className="min-w-0">
-        <Article page={page} />
+        <Article key={page.slug} page={page} />
         <PageNavigation currentSlug={page.slug} />
       </div>
       <TableOfContents page={page} />

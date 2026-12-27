@@ -1,21 +1,30 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
-import { Pulse } from "@/components/agents/pulse";
 import { AGENTS } from "@/content/agents";
 
-const STARTS = AGENTS.map((agent, position) => ({ name: agent.name, percent: ((position + 0.5) / AGENTS.length) * 100 }));
+const WIDTH = 1000;
+
+const HEIGHT = 260;
+
+const CURVES = AGENTS.map((agent, position) => {
+  const start = ((position + 0.5) / AGENTS.length) * WIDTH;
+
+  return { name: agent.name, path: `M${start} 0C${start} ${HEIGHT * 0.6} ${WIDTH / 2} ${HEIGHT * 0.4} ${WIDTH / 2} ${HEIGHT}` };
+});
 
 export function Connectors(): ReactNode {
   return (
-    <div aria-hidden="true" className="relative mt-3 h-24 overflow-x-clip sm:h-28">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-        {STARTS.map((start) => (
-          <path key={start.name} d={`M${start.percent} 0L50 100`} vectorEffect="non-scaling-stroke" className="stroke-bone/15" />
-        ))}
-      </svg>
-      {STARTS.map((start, position) => (
-        <Pulse key={start.name} startInPercent={start.percent} position={position} />
-      ))}
-    </div>
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} fill="none" aria-hidden="true" className="mt-3 h-auto w-full">
+      {CURVES.map((curve, position) => {
+        const style: CSSProperties = { animationDelay: `${position * 0.7}s` };
+
+        return (
+          <g key={curve.name}>
+            <path d={curve.path} className="stroke-bone/20 stroke-[3] sm:stroke-[1.5]" />
+            <path d={curve.path} pathLength="100" strokeLinecap="round" style={style} className="flowing stroke-blood stroke-[5] opacity-0 sm:stroke-[2.5]" />
+          </g>
+        );
+      })}
+    </svg>
   );
 }

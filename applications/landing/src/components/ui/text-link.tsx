@@ -8,7 +8,7 @@ type TextLinkProperties = {
 
 export function TextLink(properties: TextLinkProperties): ReactNode {
   return (
-    <Link href={properties.href} className="text-bone underline decoration-bone/30 underline-offset-4 transition-colors hover:decoration-blood">
+    <Link href={properties.href} className="text-bone underline decoration-bone/30 underline-offset-4 hover:decoration-blood">
       {properties.children}
     </Link>
   );

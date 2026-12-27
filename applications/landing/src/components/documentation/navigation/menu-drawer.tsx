@@ -8,7 +8,7 @@ type MenuDrawerProperties = {
 
 export function MenuDrawer(properties: MenuDrawerProperties): ReactNode {
   return (
-    <div className="mb-8 md:hidden">
+    <div className="md:hidden">
       <button type="button" popoverTarget="documentation-menu" className="cursor-pointer rounded-md bg-surface px-3 py-2 text-[13px]">
         Menu
       </button>

@@ -11,7 +11,7 @@ export function BarChart(properties: BarChartProperties): ReactNode {
   const largest = properties.metric.scale ?? Math.max(...properties.metric.bars.map((bar) => bar.value ?? 0));
 
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-3.5">
       {properties.metric.bars.map((bar) => (
         <BarRow key={bar.label} bar={bar} largest={largest} />
       ))}

@@ -1,13 +1,13 @@
 import type { Variants } from "motion/react";
 
-export const ENTRANCE_EASE = [0.16, 1, 0.3, 1] as const;
+export const ENTRANCE_EASE = [0.22, 1, 0.36, 1] as const;
 
-const ENTRANCE_DURATION_IN_SECONDS = 0.6;
+const ENTRANCE_DURATION_IN_SECONDS = 1.1;
 
 const INSTANT = { duration: 0 };
 
 export const riseVariants: Variants = {
-  hidden: { opacity: 0, y: 12, transition: INSTANT },
+  hidden: { opacity: 0, y: 20, transition: INSTANT },
   visible: (delayInSeconds: number = 0) => ({
     opacity: 1,
     y: 0,
@@ -17,7 +17,7 @@ export const riseVariants: Variants = {
 
 export const growVariants: Variants = {
   hidden: { scaleX: 0, transition: INSTANT },
-  visible: { scaleX: 1, transition: { duration: 0.9, ease: ENTRANCE_EASE, delay: 0.15 } },
+  visible: { scaleX: 1, transition: { duration: 1.5, ease: ENTRANCE_EASE, delay: 0.3 } },
 };
 
 export const lineVariants: Variants = {
