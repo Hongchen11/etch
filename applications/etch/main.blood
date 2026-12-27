@@ -1,7 +1,25 @@
 namespace etch
 
-pub const USAGE: str = "etch: hook <event> | search <project> <query> | save | context <project> | mcp\n"
+pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let arguments = std.os.args()
+    if arguments.is_empty() { return run_help([]) }
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out(USAGE)?
+    run_command(arguments[0], arguments.slice(1, arguments.len()))
+}
+
+fn run_command(name: str, arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    match name {
+        "help" | "--help" | "-h" => run_help(arguments)
+        "version" | "--version" | "-V" => run_version(arguments)
+        "hook" => run_hook(arguments)
+        "search" => run_search(arguments)
+        "save" => run_save(arguments)
+        "context" => run_context(arguments)
+        "list" => run_list(arguments)
+        "show" => run_show(arguments)
+        "forget" => run_forget(arguments)
+        "vacuum" => run_vacuum(arguments)
+        "mcp" => run_mcp(arguments)
+        _ => report_usage_error("unknown command $name")
+    }
 }

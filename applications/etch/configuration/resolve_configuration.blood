@@ -1,0 +1,54 @@
+namespace etch
+
+const DATABASE_FILE_NAME: str = "etch.db"
+
+pub fn resolve_configuration(database_flag: Option<str>, project: str) -> Configuration needs { std.sys.Env, std.sys.Fs } fails { ConfigurationError } {
+    let home = std.sys.Env.var("HOME") ?? ""
+    if home.is_empty() { fail ConfigurationError { message: "HOME is not set, set it or pass --database" } }
+
+    let etch_folder = "$home/.etch"
+    let settings = read_settings("$etch_folder/config")
+    let (database_path, database_source) = pick_database(database_flag, settings, home, etch_folder, project)
+    let journal_folder = "${parent_folder(database_path)}/journal"
+
+    Configuration { etch_folder: etch_folder, database_path: database_path, database_source: database_source, journal_folder: journal_folder, context_budget_in_tokens: settings.context_budget_in_tokens, retention_in_days: settings.retention_in_days }
+}
+
+fn read_settings(path: str) -> Settings needs { std.sys.Fs } {
+    let read: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(text) = read else { return parse_settings("") }
+
+    parse_settings(text)
+}
+
+fn pick_database(database_flag: Option<str>, settings: Settings, home: str, etch_folder: str, project: str) -> (str, DatabaseSource) needs { std.sys.Env } {
+    if database_flag is .Some(path) && !path.is_empty() { return (expand_home(path, home), .Flag) }
+
+    let from_environment = std.sys.Env.var("ETCH_DATABASE") ?? ""
+    if !from_environment.is_empty() { return (expand_home(from_environment, home), .Environment) }
+
+    if !settings.database_path.is_empty() { return (anchor_path(expand_home(settings.database_path, home), etch_folder), .ConfigurationFile) }
+    if settings.is_project_scoped && !project.is_empty() { return ("$project/.etch/$DATABASE_FILE_NAME", .ProjectScope) }
+
+    ("$etch_folder/$DATABASE_FILE_NAME", .Default)
+}
+
+fn expand_home(path: str, home: str) -> str {
+    if !path.starts_with("~/") { return path.clone() }
+
+    "$home/${path[2..path.len()]}"
+}
+
+fn anchor_path(path: str, folder: str) -> str {
+    if path.starts_with("/") { return path.clone() }
+
+    "$folder/$path"
+}
+
+fn parent_folder(path: str) -> str {
+    let parent: Result<str, std.NotFound> = try std.path.parent(path)
+    let .Ok(folder) = parent else { return "." }
+    if folder.is_empty() { return "." }
+
+    folder.clone()
+}
