@@ -1,29 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { CheckIcon } from "@/components/ui/check-icon";
 import { CopyIcon } from "@/components/ui/copy-icon";
+import { useCopy } from "@/components/ui/use-copy";
 
 type CopyButtonProperties = {
   text: string;
 };
 
-const FEEDBACK_IN_MILLISECONDS = 2000;
-
 export function CopyButton(properties: CopyButtonProperties): ReactNode {
-  const [status, setStatus] = useState("");
-
-  async function copyText(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(properties.text);
-      setStatus("Copied");
-    } catch {
-      setStatus("Select and copy");
-    }
-
-    setTimeout(() => setStatus(""), FEEDBACK_IN_MILLISECONDS);
-  }
+  const { status, copyText } = useCopy(properties.text);
 
   return (
     <span className="flex shrink-0 items-center gap-2">
