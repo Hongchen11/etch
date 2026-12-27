@@ -57,3 +57,16 @@ test "a passing command that skips the culprit of a chain is not a fix" {
 
     assert titles_of_kind(distill_session_events(events), .Fix).is_empty()
 }
+
+test "a fix keeps the last line of a noisy output and no file contents" {
+    let events: Vec<etch.memory.Event> = [
+        recorded_event("PostToolUseFailure", "\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/shop && cat total.js test.js; node test.js\"},\"error\":\"Exit code 1\\n/tmp/claude-1000/-home-dev-code-shop/9f0c2b7e-4d1a-4b8f-9c3e-2a6d5e8f1b04/scratchpad/shop\\nmodule.exports = (price) => price\\nconst total = require('./total')\\nexpected 12.58 got 12.10\""),
+        recorded_event("PostToolUse", "\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"/tmp/shop/total.js\"}"),
+        recorded_event("PostToolUse", "\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"node test.js\"},\"tool_response\":{\"stdout\":\"ok\"}"),
+        recorded_event("Stop", "\"last_assistant_message\":\"Applied the tax to the exact price.\""),
+    ]
+    let drafts = distill_session_events(events)
+
+    assert titles_of_kind(drafts, .Fix) == ["fix: node test.js: expected 12.58 got 12.10"]
+    assert drafts[1].body == "command: node test.js\nexpected 12.58 got 12.10\ndone: Applied the tax to the exact price.\nfiles: total.js"
+}

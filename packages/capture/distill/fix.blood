@@ -36,25 +36,17 @@ fn find_passing_run(events: Vec<etch.memory.Event>, start: u64, command: str) ->
 }
 
 fn add_fix(events: Vec<etch.memory.Event>, failed_at: u64, passed_at: u64, command: str, files: Vec<str>, mut drafts: Vec<etch.memory.Draft>) {
-    let subject: str = "$command: ${find_error_line(events[failed_at].body)}"
+    let error_lines = pick_error_lines(events[failed_at].body)
+    let subject: str = "$command: ${error_lines.get_cloned(0).unwrap_or("")}"
     let answer = find_next_answer(events, passed_at)
-    let body: str = "command: ${events[failed_at].body}\ndone: ${cut_to_bytes(answer, FIX_ANSWER_LIMIT_IN_BYTES)}\n${files_line(files)}"
-
-    push_draft(mut drafts, build_draft(.Fix, summarize_title("fix: ", subject), body, events[failed_at]))
-}
-
-fn find_error_line(body: str) -> str {
-    let lines = body.split("\n")
-    let fallback = ""
-
-    for index in 1..lines.len() {
-        let line: str = lines[index].trim().clone()
-        if line.is_empty() || line.starts_with("Exit code") { continue }
-        if is_failure_line(line) { return line }
-        if fallback.is_empty() { fallback = move line }
+    let parts: Vec<str> = ["command: $command"]
+    for line in error_lines {
+        parts.push(line.clone())
     }
+    parts.push("done: ${cut_to_bytes(answer, FIX_ANSWER_LIMIT_IN_BYTES)}")
+    parts.push(files_line(files))
 
-    fallback
+    push_draft(mut drafts, build_draft(.Fix, summarize_title("fix: ", subject), std.text.join(parts, "\n"), events[failed_at]))
 }
 
 fn list_files_changed(events: Vec<etch.memory.Event>, start: u64, end: u64) -> Vec<str> {
