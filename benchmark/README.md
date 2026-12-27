@@ -29,8 +29,8 @@ Recall on the 36 questions, with the same scoring as below:
 
 | Run | Top 1 | Top 3 | Top 5 | Tokens per search |
 |---|---|---|---|---|
-| Hooks and rules | 72% | 97% | 100% | 1,297 |
-| Rules plus the model summaries | 67% | 97% | 97% | 940 |
+| Hooks and rules | 72% | 92% | 97% | 1,247 |
+| Rules plus the model summaries | 67% | 97% | 100% | 907 |
 
 The three questions about a value that changed find the new value, but the old one is still returned next to it. The old value lives in goal memories, which are never marked as replaced, and they also hold facts that other questions need. No memory was wrongly marked as replaced: the rules run marks none, and the run with model summaries marks one, the hosted checkout decision.
 

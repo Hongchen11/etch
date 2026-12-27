@@ -61,5 +61,9 @@ fn cut_at_word(text: str, limit_in_bytes: u64) -> str {
     let words = cut.split(" ")
     if words.len() < 2 { return cut }
 
-    std.text.join(words.slice(0, words.len() - 1), " ")
+    // dropping a long last word, such as a path, could drop the whole subject
+    let whole_words = std.text.join(words.slice(0, words.len() - 1), " ")
+    if whole_words.len() * 2 < limit_in_bytes { return cut }
+
+    whole_words
 }
