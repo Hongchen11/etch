@@ -35,3 +35,13 @@ All three are on Google Fonts.
 ## Banner
 
 `banner/banner.svg` opens the README: the mark and the wordmark on Night, with a blood red light rising from the bottom edge. The text is drawn as paths, so it looks the same on GitHub without the fonts installed.
+
+## Artwork
+
+Etch borrows its mood from old, dark paintings and prints. All of them are public domain and come from The Metropolitan Museum of Art's Open Access collection, so they can be used anywhere, the landing page and launch videos included.
+
+`artwork/bocklin-island-of-the-dead.jpg` is Arnold Böcklin's *Island of the Dead* (1880), and `artwork/bocklin-island-of-the-dead-night.jpg` is the same painting in monochrome on Night, the version used behind cards and text. `artwork/goya-sleep-of-reason.jpg` is Goya's *The sleep of reason produces monsters* (1799) and `artwork/durer-melencolia.jpg` is Dürer's *Melencolia I* (1514), both cropped to the printed plate.
+
+These copies are about 2,000 pixels wide. The Met's own files are larger, so a video that needs full resolution should start from the original on each work's page: [Böcklin](https://www.metmuseum.org/art/collection/search/435683), [Goya](https://www.metmuseum.org/art/collection/search/338473) and [Dürer](https://www.metmuseum.org/art/collection/search/336228).
+
+`readme/hook-latency.jpg` puts the hook latency from the benchmark in a card over the Böcklin night version.
