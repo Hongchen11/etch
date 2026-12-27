@@ -1,0 +1,20 @@
+namespace etch.capture
+
+fn cut_to_bytes(text: str, limit_in_bytes: u64) -> str {
+    if text.len() <= limit_in_bytes { return text.clone() }
+
+    text[0..text.floor_char_boundary(limit_in_bytes)].clone()
+}
+
+fn take_tail(text: str, limit_in_bytes: u64) -> str {
+    if text.len() <= limit_in_bytes { return text.clone() }
+
+    let start = text.floor_char_boundary(text.len() - limit_in_bytes)
+    text[start..text.len()].clone()
+}
+
+fn redact_and_cut(text: str, limit_in_bytes: u64) -> str {
+    let window = cut_to_bytes(text, limit_in_bytes * 2)
+
+    cut_to_bytes(redact_secrets(window), limit_in_bytes)
+}

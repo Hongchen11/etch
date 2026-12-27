@@ -1,0 +1,91 @@
+namespace etch.capture
+
+const REDACTED: str = "[redacted]"
+
+pub fn redact_secrets(text: str) -> str {
+    let visible = remove_private_blocks(text)
+    let bytes = std.bytes.of_str(visible)
+    let output = std.bytes.Bytes.with_capacity(bytes.len())
+
+    loop (at: u64 = 0) {
+        if at >= bytes.len() { break }
+        continue(copy_next_piece(visible, bytes, at, mut output))
+    }
+
+    output.to_str() ?? REDACTED
+}
+
+fn remove_private_blocks(text: str) -> str {
+    if !text.contains("<private>") { return text.clone() }
+
+    let parts = text.split("<private>")
+    let visible: str = ""
+    for index in 0..parts.len() {
+        if index == 0 { visible.push(parts[index]) }
+        if index > 0 { visible.push(text_after_private_end(parts[index])) }
+    }
+
+    visible
+}
+
+fn text_after_private_end(part: str) -> str {
+    let end = part.find("</private>") catch { NotFound { .. } => { return "" } }
+
+    part[end + "</private>".len()..part.len()].clone()
+}
+
+fn copy_next_piece(text: str, bytes: [u8], at: u64, mut output: std.bytes.Bytes) -> u64 {
+    let end = find_token_end(bytes, at)
+    if end == at {
+        output.push_byte(bytes[at])
+        return at + 1
+    }
+
+    let token = text[at..end].clone()
+    if end < bytes.len() && bytes[end] == '=' && is_secret_name(token) { return redact_assigned_value(bytes, at, end, mut output) }
+
+    if is_secret_token(token) { output.push_str(REDACTED) } else { output.push_str(token) }
+
+    end
+}
+
+fn find_token_end(bytes: [u8], start: u64) -> u64 {
+    loop (at: u64 = start) {
+        if at >= bytes.len() || !is_token_byte(bytes[at]) { break at }
+        continue(at + 1)
+    }
+}
+
+fn is_token_byte(byte: u8) -> bool {
+    is_alphanumeric_byte(byte) || byte == '_' || byte == '-' || byte == '+' || byte == '/'
+}
+
+fn redact_assigned_value(bytes: [u8], name_start: u64, equals_at: u64, mut output: std.bytes.Bytes) -> u64 {
+    output.push_bytes(bytes[name_start..equals_at + 1])
+
+    let value_start = equals_at + 1
+    let starts_line = name_start == 0 || bytes[name_start - 1] == '\n'
+    let value_end = find_value_end(bytes, value_start, starts_line)
+    if value_end == value_start || bytes[value_start] == '$' { return value_start }
+
+    output.push_str(REDACTED)
+    value_end
+}
+
+fn find_value_end(bytes: [u8], start: u64, takes_whole_line: bool) -> u64 {
+    loop (at: u64 = start) {
+        if at >= bytes.len() || bytes[at] == '\n' { break at }
+        if !takes_whole_line && ends_inline_value(bytes[at]) && at > start { break at }
+        continue(at + 1)
+    }
+}
+
+fn ends_inline_value(byte: u8) -> bool {
+    byte == ' ' || byte == '"' || byte == '\'' || byte == '&' || byte == ';'
+}
+
+fn is_secret_name(name: str) -> bool {
+    let lowered = std.text.lower(name)
+
+    lowered.contains("key") || lowered.contains("token") || lowered.contains("secret") || lowered.contains("password")
+}
