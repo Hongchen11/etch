@@ -1,0 +1,20 @@
+namespace etch.import
+
+const FIXTURES: str = "packages/import/tests/fixtures"
+
+fn copy_fixture(name: str, folder: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let target = "$folder/$name"
+    std.sys.Fs.write(target, std.sys.Fs.read("$FIXTURES/$name")?)?
+
+    target
+}
+
+fn titles_of(reading: SourceReading) -> Vec<str> {
+    let titles: Vec<str> = []
+
+    for memory in reading.memories {
+        titles.push(memory.draft.title.clone())
+    }
+
+    titles
+}

@@ -1,0 +1,44 @@
+namespace etch.import
+
+struct ClaudeSession {
+    working_directory: str
+    platform: str
+}
+
+fn load_claude_sessions(mut database: bsqlite.Database) -> Map<str, ClaudeSession> needs { std.sys.Fs } fails { ImportError } {
+    let table = load_table(mut database, "sdk_sessions", ["memory_session_id"], "")?
+    let sessions: Map<str, ClaudeSession> = Map.new()
+
+    for row in 0..row_count(table) {
+        let session = ClaudeSession { working_directory: cell_text(table, row, "cwd"), platform: cell_text(table, row, "platform_source") }
+        sessions.insert(cell_text(table, row, "memory_session_id"), session)
+    }
+
+    sessions
+}
+
+fn claude_session_agent(platform: str) -> etch.memory.Agent {
+    if platform.starts_with("codex") { return .Codex }
+    if platform.starts_with("cursor") { return .Cursor }
+    if platform.starts_with("gemini") { return .Gemini }
+    if platform.starts_with("opencode") { return .Opencode }
+
+    .ClaudeCode
+}
+
+fn add_claude_memory(table: Table, row: u64, sessions: Map<str, ClaudeSession>, kind: etch.memory.Kind, move title: str, move body: str, mut reading: SourceReading) {
+    if title.is_empty() {
+        count_skipped(mut reading, "empty")
+        return
+    }
+
+    let session_id = cell_text(table, row, "memory_session_id")
+    let adopted = cell_text(table, row, "merged_into_project")
+    let project_name = if adopted.is_empty() { cell_text(table, row, "project") } else { adopted }
+    let session = sessions.lookup(session_id) ?? ClaudeSession { working_directory: "", platform: "" }
+    let agent = claude_session_agent(session.platform)
+    let draft = etch.memory.Draft { kind: kind, title: title, body: body, session_id: "claude-mem:$session_id", agent: agent }
+    let created_at = cell_integer(table, row, "created_at_epoch") / 1000
+
+    reading.memories.push(SourceMemory { draft: draft, source_directory: session.working_directory.clone(), project_name: project_name, created_at_in_seconds: created_at })
+}

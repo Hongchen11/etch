@@ -1,0 +1,22 @@
+namespace etch.import
+
+pub struct SourceMemory {
+    pub draft: etch.memory.Draft
+    pub source_directory: str
+    pub project_name: str
+    pub created_at_in_seconds: i64
+}
+
+pub struct SourceReading {
+    pub memories: Vec<SourceMemory>
+    pub skipped: Map<str, u64>
+}
+
+pub struct ImportError {
+    pub message: str
+}
+
+fn count_skipped(mut reading: SourceReading, reason: str) {
+    let count = reading.skipped.lookup(reason) ?? 0
+    reading.skipped.insert(reason.clone(), count + 1)
+}

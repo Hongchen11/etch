@@ -1,0 +1,14 @@
+namespace etch.import
+
+fn memory_of(project_name: str, source_directory: str) -> SourceMemory {
+    let draft = etch.memory.Draft { kind: .Goal, title: "t", body: "b", session_id: "s", agent: .ClaudeCode }
+
+    SourceMemory { draft: draft, source_directory: source_directory.clone(), project_name: project_name.clone(), created_at_in_seconds: 1 }
+}
+
+test "a memory without a folder is matched to the requested one by name" {
+    assert pick_source_folder(memory_of("Blog", ""), "/code/blog") == "/code/blog"
+    assert pick_source_folder(memory_of("blog/worktree", "/gone/blog-x"), "/code/blog") == "/code/blog"
+    assert pick_source_folder(memory_of("api", ""), "/code/blog") == ""
+    assert pick_source_folder(memory_of("api", "/code/api"), "/code/blog") == "/code/api"
+}

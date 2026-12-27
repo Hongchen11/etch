@@ -1,0 +1,26 @@
+namespace etch.import
+
+// a fix ends with its files, etch compares fixes by that line
+fn append_files_line(body: str, files_as_json: str) -> str {
+    let files = read_text_list(files_as_json)
+    if files.is_empty() { return body.clone() }
+
+    "$body\nfiles: ${etch.capture.redact_secrets(std.text.join(files, ", "))}"
+}
+
+fn read_text_list(json: str) -> Vec<str> {
+    let listed: Vec<str> = []
+    let read = try push_list_texts(std.json.Cursor.new(std.bytes.of_str(json).view_of()), mut listed)
+    if read is .Err(_) { return [] }
+
+    listed
+}
+
+fn push_list_texts(move cursor: std.json.Cursor, mut listed: Vec<str>) fails { std.json.Bad } {
+    if cursor.kind()? != .Array { return }
+
+    while cursor.next_elem()? is .Some(element) {
+        let text = element.as_str() ?? ""
+        if !text.is_empty() { listed.push(text) }
+    }
+}

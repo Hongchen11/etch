@@ -1,0 +1,21 @@
+namespace etch.import
+
+test "engram memories are read and deleted or superseded ones are skipped" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-import")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = copy_fixture("engram.db", directory.path())?
+        let before = std.sys.Fs.read(path)?
+
+        let reading = read_engram(path) catch { ImportError { message } => { assert message == ""; return } }
+
+        assert titles_of(reading) == ["Answer in Spanish", "One SQLite file"]
+        assert reading.skipped.lookup("deleted") == .Some(1)
+        assert reading.skipped.lookup("superseded") == .Some(2)
+        assert reading.memories[0].draft.kind == .Preference
+        assert reading.memories[0].draft.body.ends_with("topic: style/language")
+        assert reading.memories[0].source_directory == "/code/shop"
+        assert reading.memories[0].created_at_in_seconds == 1775133000
+        assert std.sys.Fs.read(path)? == before
+    }
+}

@@ -1,0 +1,31 @@
+namespace etch.import
+
+fn add_observation(table: Table, row: u64, sessions: Map<str, ClaudeSession>, mut reading: SourceReading) {
+    let type_name = cell_text(table, row, "type")
+    if type_name == "sensitive" {
+        count_skipped(mut reading, "marked sensitive")
+        return
+    }
+
+    let kind = claude_observation_kind(type_name)
+    let subtitle = cell_text(table, row, "subtitle")
+    let narrative = cell_text(table, row, "narrative")
+    let text = if narrative.is_empty() { cell_text(table, row, "text") } else { narrative }
+    let parts: Vec<str> = [subtitle.clone(), text.clone()]
+    for fact in read_text_list(cell_text(table, row, "facts")) {
+        parts.push("- $fact")
+    }
+
+    let body = clean_body(parts)
+    let title = clean_title(cell_text(table, row, "title"), if subtitle.is_empty() { text } else { subtitle })
+    let ending = if kind == .Fix { append_files_line(body, cell_text(table, row, "files_modified")) } else { body }
+
+    add_claude_memory(table, row, sessions, kind, title, ending, mut reading)
+}
+
+fn claude_observation_kind(type_name: str) -> etch.memory.Kind {
+    if type_name == "bugfix" { return .Fix }
+    if type_name == "feature" || type_name == "refactor" || type_name == "change" { return .Goal }
+
+    .Decision
+}

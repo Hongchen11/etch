@@ -1,0 +1,61 @@
+namespace etch.import
+
+fn add_engram_observation(table: Table, row: u64, directories: Map<str, str>, replaced: Set<str>, mut reading: SourceReading) {
+    if !cell_text(table, row, "deleted_at").is_empty() {
+        count_skipped(mut reading, "deleted")
+        return
+    }
+    if is_replaced_observation(table, row, replaced) {
+        count_skipped(mut reading, "superseded")
+        return
+    }
+
+    let content = cell_text(table, row, "content")
+    let title = clean_title(cell_text(table, row, "title"), content)
+    if title.is_empty() {
+        count_skipped(mut reading, "empty")
+        return
+    }
+
+    let kind = engram_kind(cell_text(table, row, "type"))
+    let body = clean_body([content, topic_line(cell_text(table, row, "topic_key"))])
+    let session_id = cell_text(table, row, "session_id")
+    let draft = etch.memory.Draft { kind: kind, title: title, body: body, session_id: "engram:$session_id", agent: .ClaudeCode }
+    let directory = directories.lookup(session_id) ?? ""
+    let created_at = parse_engram_time(cell_text(table, row, "created_at"))
+
+    reading.memories.push(SourceMemory { draft: draft, source_directory: directory, project_name: cell_text(table, row, "project"), created_at_in_seconds: created_at })
+}
+
+fn is_replaced_observation(table: Table, row: u64, replaced: Set<str>) -> bool {
+    !cell_text(table, row, "superseded_by_sync_id").is_empty() || replaced.contains(cell_text(table, row, "sync_id"))
+}
+
+fn topic_line(topic_key: str) -> str {
+    if topic_key.is_empty() { return "" }
+
+    "topic: $topic_key"
+}
+
+fn engram_kind(type_name: str) -> etch.memory.Kind {
+    if type_name == "bugfix" || type_name == "bug" { return .Fix }
+    if type_name == "preference" { return .Preference }
+    if activity_types().contains(type_name) { return .Goal }
+
+    .Decision
+}
+
+fn activity_types() -> Vec<str> {
+    ["session_summary", "feature", "refactor", "tool_use", "file_change", "command", "file_read", "search"]
+}
+
+// sqlite's datetime('now') is UTC without a zone
+fn parse_engram_time(written: str) -> i64 {
+    if written.len() < 19 { return 0 }
+
+    let moment = "${written[0..10]}T${written[11..19]}Z"
+    let parsed = try std.time.parse_rfc3339(moment)
+    let .Ok(time) = parsed else { return 0 }
+
+    time.ns / 1000000000
+}
