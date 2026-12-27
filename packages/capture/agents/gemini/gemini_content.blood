@@ -1,0 +1,11 @@
+namespace etch.capture
+
+// gemini writes an exit code line only when a command failed
+fn read_gemini_content(cursor: std.json.Cursor, mut outcome: ToolOutcome) {
+    let content = read_json_text(cursor)
+
+    for line in content.split("\n") {
+        if line.starts_with("Exit Code: ") { outcome.is_error = true }
+    }
+    outcome.stdout = content.clone()
+}

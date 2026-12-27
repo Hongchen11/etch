@@ -1,11 +1,21 @@
 namespace etch.capture
 
 pub fn parse_hook(agent: etch.memory.Agent, event_name: str, payload: str, project: str, created_at_in_seconds: i64) -> etch.memory.Event {
+    let parsed = read_hook_payload(payload)
+    let (step, tool_class) = classify_hook(agent, event_name, parsed.tool_name)
+    let (kind, body) = describe_step(step, tool_class, event_name, parsed)
+
+    let tool_name = redact_and_cut(parsed.tool_name, COMMAND_LIMIT_IN_BYTES)
+
+    etch.memory.Event { session_id: parsed.session_id.clone(), project: project.clone(), agent: agent, kind: kind, tool_name: tool_name, body: body, created_at_in_seconds: created_at_in_seconds }
+}
+
+fn classify_hook(agent: etch.memory.Agent, event_name: str, tool_name: str) -> (HookStep, ToolClass) {
     match agent {
-        .ClaudeCode => parse_claude_code_hook(agent, event_name, payload, project, created_at_in_seconds)
-        .Codex => parse_claude_code_hook(agent, event_name, payload, project, created_at_in_seconds)
-        .Cursor => parse_claude_code_hook(agent, event_name, payload, project, created_at_in_seconds)
-        .Gemini => parse_claude_code_hook(agent, event_name, payload, project, created_at_in_seconds)
-        .Opencode => parse_claude_code_hook(agent, event_name, payload, project, created_at_in_seconds)
+        .ClaudeCode => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
+        .Codex => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
+        .Cursor => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
+        .Gemini => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
+        .Opencode => (classify_claude_code_step(event_name), classify_claude_code_tool(tool_name))
     }
 }
