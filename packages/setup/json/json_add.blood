@@ -1,0 +1,15 @@
+namespace etch.setup
+
+fn insert_member(document: JsonDocument, node: u64, move member: JsonMember) -> str {
+    let point = find_insertion_point(document, node)
+    let rendered = render_member(member, point.indent, indent_unit(document))
+
+    insert_first(document.text, point, rendered)
+}
+
+fn insert_element(document: JsonDocument, node: u64, move content: JsonContent) -> str {
+    let point = find_insertion_point(document, node)
+    let rendered = render_content(content, point.indent, indent_unit(document))
+
+    insert_first(document.text, point, rendered)
+}

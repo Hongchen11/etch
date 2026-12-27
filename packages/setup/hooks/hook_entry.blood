@@ -1,0 +1,33 @@
+namespace etch.setup
+
+fn hook_entry(agent: etch.memory.Agent, event: HookEvent, binary: str) -> JsonContent {
+    let members: Vec<JsonMember> = []
+    if event.matcher is .Some(matcher) && agent != .Cursor { members.push(json_member("matcher", json_text(matcher))) }
+
+    let command = hook_command(binary, event.name, agent)
+    if agent == .Cursor { return cursor_entry(command, event) }
+
+    let handler: Vec<JsonMember> = [json_member("type", json_text("command")), json_member("command", json_text(command))]
+    let handlers: Vec<JsonContent> = [.Object { members: handler }]
+    members.push(json_member("hooks", .Array { contents: handlers }))
+
+    .Object { members: members }
+}
+
+fn cursor_entry(command: str, event: HookEvent) -> JsonContent {
+    let members: Vec<JsonMember> = [json_member("command", json_text(command))]
+    if event.matcher is .Some(matcher) { members.push(json_member("matcher", json_text(matcher))) }
+
+    .Object { members: members }
+}
+
+fn hooks_object(agent: etch.memory.Agent, binary: str) -> JsonContent {
+    let events = hook_events(agent)
+    let members: Vec<JsonMember> = []
+    for index in 0..events.len() {
+        let entries: Vec<JsonContent> = [hook_entry(agent, events[index], binary)]
+        members.push(json_member(events[index].name, .Array { contents: entries }))
+    }
+
+    .Object { members: members }
+}

@@ -1,0 +1,54 @@
+namespace etch.setup
+
+fn find_string_end(bytes: [u8], start: u64) -> u64 fails { Refusal } {
+    let at: u64 = start + 1
+    while at < bytes.len() {
+        if bytes[at] == '"' { return at + 1 }
+        if bytes[at] == '\n' { break }
+        at += if bytes[at] == '\\' { 2 } else { 1 }
+    }
+
+    fail refusal("a text is not closed")
+}
+
+fn find_scalar_end(bytes: [u8], start: u64) -> u64 fails { Refusal } {
+    let end: u64 = start
+    while end < bytes.len() && !ends_scalar(bytes[end]) { end += 1 }
+
+    if !is_valid_scalar(bytes[start..end]) { fail refusal("a value is not valid") }
+
+    end
+}
+
+fn ends_scalar(byte: u8) -> bool {
+    is_blank(byte) || byte == ',' || byte == '}' || byte == ']' || byte == '/'
+}
+
+fn is_valid_scalar(literal: [u8]) -> bool {
+    if literal.len() == 0 { return false }
+    let cursor = std.json.Cursor.new(literal)
+
+    let kind = cursor.kind() catch { std.json.Bad { .. } => { return false } }
+    if kind == .Number { return is_number(cursor) }
+    if kind == .Bool { return is_boolean(cursor) }
+
+    is_null(cursor)
+}
+
+fn is_number(cursor: std.json.Cursor) -> bool {
+    cursor.as_f64() catch { std.json.Bad { .. } => { return false } }
+
+    true
+}
+
+fn is_boolean(cursor: std.json.Cursor) -> bool {
+    cursor.as_bool() catch { std.json.Bad { .. } => { return false } }
+
+    true
+}
+
+fn is_null(cursor: std.json.Cursor) -> bool {
+    cursor.as_null() catch { std.json.Bad { .. } => { return false } }
+
+    true
+}

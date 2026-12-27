@@ -1,0 +1,9 @@
+namespace etch.setup
+
+pub struct Refusal {
+    pub reason: str
+}
+
+fn refusal(reason: str) -> Refusal {
+    Refusal { reason: reason.clone() }
+}

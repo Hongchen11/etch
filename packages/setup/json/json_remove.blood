@@ -1,0 +1,70 @@
+namespace etch.setup
+
+@derive(Copy)
+struct ItemRef {
+    node: u64
+    index: u64
+}
+
+fn remove_pruning(document: JsonDocument, path: Vec<ItemRef>) -> str {
+    let depth: u64 = path.len() - 1
+    while depth > 0 && leaves_created_container_empty(document, path[depth]) { depth -= 1 }
+
+    remove_element(document, path[depth])
+}
+
+fn leaves_created_container_empty(document: JsonDocument, target: ItemRef) -> bool {
+    if document.nodes[target.node].elements.len() != 1 { return false }
+
+    document.nodes[target.node].elements[target.index].start != document.nodes[target.node].start + 1
+}
+
+fn remove_element(document: JsonDocument, target: ItemRef) -> str {
+    let count = document.nodes[target.node].elements.len()
+    if count == 1 { return remove_only_element(document, target) }
+    if target.index == 0 { return remove_first_element(document, target) }
+
+    remove_later_element(document, target)
+}
+
+fn remove_only_element(document: JsonDocument, target: ItemRef) -> str {
+    let open_end = document.nodes[target.node].start + 1
+    let start = document.nodes[target.node].elements[target.index].start
+    let end = element_tail(document, target)
+    let from = if is_only_blank(document.text, open_end, start) { open_end } else { start }
+
+    splice(document.text, from, end, "")
+}
+
+fn remove_first_element(document: JsonDocument, target: ItemRef) -> str {
+    let open_end = document.nodes[target.node].start + 1
+    let start = document.nodes[target.node].elements[target.index].start
+    let end = element_tail(document, target)
+    let from = if is_only_blank(document.text, open_end, start) { open_end } else { start }
+    let is_inline = start == open_end && end < document.text.len() && document.text.byte(end) == ' '
+
+    splice(document.text, from, if is_inline { end + 1 } else { end }, "")
+}
+
+fn remove_later_element(document: JsonDocument, target: ItemRef) -> str {
+    let previous_comma_end = document.nodes[target.node].elements[target.index - 1].comma_end ?? 0
+    if document.nodes[target.node].elements[target.index].comma_end.is_some() {
+        return splice(document.text, previous_comma_end, element_tail(document, target), "")
+    }
+
+    let start = document.nodes[target.node].elements[target.index].start
+    let end = document.nodes[target.node].elements[target.index].end
+    let gap_start: u64 = start
+    while gap_start > previous_comma_end && is_blank(document.text.byte(gap_start - 1)) { gap_start -= 1 }
+    let without_element = splice(document.text, gap_start, end, "")
+
+    splice(without_element, previous_comma_end - 1, previous_comma_end, "")
+}
+
+fn element_tail(document: JsonDocument, target: ItemRef) -> u64 {
+    document.nodes[target.node].elements[target.index].comma_end ?? document.nodes[target.node].elements[target.index].end
+}
+
+fn is_only_blank(text: str, from: u64, to: u64) -> bool {
+    text[from..to].trim().is_empty()
+}

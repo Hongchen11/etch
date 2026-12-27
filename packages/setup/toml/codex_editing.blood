@@ -1,0 +1,78 @@
+namespace etch.setup
+
+fn add_to_codex(text: str, binary: str) -> str fails { Refusal } {
+    let clean = remove_from_codex(text)?
+    if read_codex_server(clean)?.is_defined { fail refusal("there is already another MCP server named etch") }
+
+    let updated = append_server_block(clean, binary)
+    parse_toml_document(updated)?
+
+    updated
+}
+
+fn append_server_block(text: str, binary: str) -> str {
+    let newline = line_break(text)
+    let command = std.json.encode(binary.clone())
+    let block: str = "$SERVER_HEADER${newline}command = $command${newline}args = [\"mcp\"]"
+
+    if text.is_empty() { return "$block$newline" }
+    if text.ends_with("\n") { return "$text$newline$block$newline" }
+
+    "$text$newline$newline$block"
+}
+
+fn remove_from_codex(text: str) -> str fails { Refusal } {
+    let server = read_codex_server(text)?
+    if server.binary.is_none() { return text.clone() }
+
+    let .Some(start) = find_header(text) else { fail refusal("the etch MCP server is not written as its own table") }
+    let end = find_block_end(text, start)
+    let from = skip_separator(text, start, end)
+
+    splice(text, from, end, "")
+}
+
+fn find_header(text: str) -> Option<u64> {
+    let at: u64 = 0
+    while at < text.len() {
+        if text[at..text.len()].starts_with(SERVER_HEADER) { return .Some(at) }
+        at = next_line_start(text, at)
+    }
+
+    .None
+}
+
+fn next_line_start(text: str, at: u64) -> u64 {
+    let end: u64 = at
+    while end < text.len() && text.byte(end) != '\n' { end += 1 }
+
+    if end < text.len() { end + 1 } else { end }
+}
+
+fn find_block_end(text: str, start: u64) -> u64 {
+    let end = next_line_start(text, start)
+    let at = end
+    while at < text.len() {
+        let next = next_line_start(text, at)
+        let line = text[at..next].trim()
+        if line.starts_with("[") && !line.starts_with("[mcp_servers.etch.") { break }
+        if !line.is_empty() && !line.starts_with("#") { end = next }
+        at = next
+    }
+
+    end
+}
+
+fn skip_separator(text: str, start: u64, end: u64) -> u64 {
+    let width: u64 = if text[0..end].ends_with("\n") { 1 } else { 2 }
+    let from: u64 = start
+    for _ in 0..width {
+        if from >= 2 && text.byte(from - 1) == '\n' && text.byte(from - 2) == '\r' {
+            from -= 2
+        } else if from >= 1 && text.byte(from - 1) == '\n' {
+            from -= 1
+        }
+    }
+
+    from
+}

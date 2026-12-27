@@ -1,0 +1,39 @@
+namespace etch.setup
+
+fn paths_of(agent: etch.memory.Agent, scope: Scope) -> Vec<str> {
+    let files = plan_agent_setup(agent, scope)
+    let paths: Vec<str> = []
+    for index in 0..files.len() { paths.push(file_of(agent, scope, index).path.clone()) }
+
+    paths
+}
+
+test "every agent names its files for both scopes" {
+    assert std.text.join(paths_of(.ClaudeCode, .User), " ") == ".claude/settings.json .claude.json"
+    assert std.text.join(paths_of(.ClaudeCode, .Project), " ") == ".claude/settings.json .mcp.json"
+    assert std.text.join(paths_of(.Codex, .User), " ") == ".codex/hooks.json .codex/config.toml"
+    assert std.text.join(paths_of(.Cursor, .Project), " ") == ".cursor/hooks.json .cursor/mcp.json"
+    assert std.text.join(paths_of(.Gemini, .User), " ") == ".gemini/settings.json"
+    assert std.text.join(paths_of(.Opencode, .User), " ") == ".config/opencode/opencode.json .config/opencode/plugins/etch.ts"
+    assert std.text.join(paths_of(.Opencode, .Project), " ") == "opencode.json .opencode/plugins/etch.ts"
+}
+
+test "presence reports hooks and server separately" {
+    let file = file_of(.Gemini, .User, 0)
+    let installed = added(.Gemini, file, "")
+    let without_server = installed.replace("\"mcpServers\"", "\"other\"")
+
+    assert presence(.Gemini, file, installed) == EtchPresence { has_hooks: true, has_mcp: true }
+    assert presence(.Gemini, file, without_server) == EtchPresence { has_hooks: true, has_mcp: false }
+    assert presence(.Gemini, file, "{}") == EtchPresence { has_hooks: false, has_mcp: false }
+    assert presence(.Gemini, file, "") == EtchPresence { has_hooks: false, has_mcp: false }
+}
+
+test "the new file for claude code registers every event" {
+    let file = file_of(.ClaudeCode, .User, 0)
+    let installed = added(.ClaudeCode, file, "")
+
+    assert installed.contains("\"command\": \"$BINARY hook SessionStart --agent claude-code\"")
+    assert installed.contains("\"command\": \"$BINARY hook PostToolUseFailure --agent claude-code\"")
+    assert installed.contains("\"command\": \"$BINARY hook SessionEnd --agent claude-code\"")
+}

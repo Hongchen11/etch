@@ -1,0 +1,9 @@
+namespace etch.setup
+
+pub fn has_etch(agent: etch.memory.Agent, file: ConfigurationFile, current_text: str) -> EtchPresence fails { Refusal } {
+    match file.format {
+        .Json => read_json_presence(agent, file, current_text)?
+        .Toml => EtchPresence { has_hooks: false, has_mcp: read_codex_server(current_text)?.binary.is_some() }
+        .OpencodePlugin => EtchPresence { has_hooks: is_etch_plugin(current_text), has_mcp: false }
+    }
+}

@@ -1,0 +1,50 @@
+namespace etch.setup
+
+test "files that cannot be parsed are refused" {
+    let file = file_of(.ClaudeCode, .User, 0)
+
+    assert is_refused(.ClaudeCode, file, "{\"model\": ")
+    assert is_refused(.ClaudeCode, file, "{\"model\": opus}")
+    assert is_refused(.ClaudeCode, file, "{\"a\": 1 \"b\": 2}")
+    assert is_refused(.ClaudeCode, file, "{\"a\": 1} extra")
+    assert is_refused(.ClaudeCode, file, "{\"a\": 1 /* open")
+    assert is_refused(.ClaudeCode, file, "[]")
+    assert is_refused(.ClaudeCode, file, "  \n")
+    assert removed(.ClaudeCode, file, "{\"model\": ") != "{\"model\": "
+}
+
+test "unexpected shapes are refused" {
+    let file = file_of(.ClaudeCode, .User, 0)
+    let server_file = file_of(.ClaudeCode, .User, 1)
+
+    assert is_refused(.ClaudeCode, file, "{\"hooks\": []}")
+    assert is_refused(.ClaudeCode, file, "{\"hooks\": {\"Stop\": {}}}")
+    assert is_refused(.ClaudeCode, server_file, "{\"mcpServers\": 1}")
+}
+
+test "another server named etch is never replaced or removed" {
+    let server_file = file_of(.ClaudeCode, .User, 1)
+    let foreign: str = "{\"mcpServers\": {\"etch\": {\"command\": \"other\", \"args\": [\"mcp\"]}}}"
+    let codex_file = file_of(.Codex, .User, 1)
+    let foreign_table: str = "[mcp_servers.etch]\ncommand = \"other\"\n"
+
+    assert is_refused(.ClaudeCode, server_file, foreign)
+    assert removed(.ClaudeCode, server_file, foreign) == foreign
+    assert is_refused(.Codex, codex_file, foreign_table)
+    assert removed(.Codex, codex_file, foreign_table) == foreign_table
+}
+
+test "broken or inline codex files are refused" {
+    let file = file_of(.Codex, .User, 1)
+
+    assert is_refused(.Codex, file, "model = ")
+    assert is_refused(.Codex, file, "[open\n")
+    assert is_refused(.Codex, file, "mcp_servers = {}\n")
+}
+
+test "another plugin named etch is never replaced or removed" {
+    let file = file_of(.Opencode, .User, 1)
+
+    assert is_refused(.Opencode, file, "export default {}\n")
+    assert removed(.Opencode, file, "export default {}\n") == "export default {}\n"
+}

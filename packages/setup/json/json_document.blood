@@ -1,0 +1,58 @@
+namespace etch.setup
+
+@derive(Copy, Eq)
+enum JsonKind {
+    Object
+    Array
+    Text
+    Scalar
+}
+
+struct JsonElement {
+    key: str
+    start: u64
+    node: u64
+    end: u64
+    comma_end: Option<u64>
+}
+
+struct JsonNode {
+    kind: JsonKind
+    start: u64
+    end: u64
+    elements: Vec<JsonElement>
+}
+
+struct JsonDocument {
+    text: str
+    nodes: Vec<JsonNode>
+    root: u64
+}
+
+fn find_member(document: JsonDocument, node: u64, key: str) -> Option<u64> {
+    if document.nodes[node].kind != .Object { return .None }
+
+    for index in 0..document.nodes[node].elements.len() {
+        if document.nodes[node].elements[index].key == key { return .Some(index) }
+    }
+
+    .None
+}
+
+fn member_node(document: JsonDocument, node: u64, key: str) -> Option<u64> {
+    let .Some(index) = find_member(document, node, key) else { return .None }
+
+    .Some(document.nodes[node].elements[index].node)
+}
+
+fn read_node_text(document: JsonDocument, node: u64) -> str {
+    if document.nodes[node].kind != .Text { return "" }
+
+    decode_json_text(document.text[document.nodes[node].start..document.nodes[node].end])
+}
+
+fn decode_json_text(literal: str) -> str {
+    let bytes = std.bytes.of_str(literal)
+
+    std.json.Cursor.new(bytes).as_str() ?? ""
+}

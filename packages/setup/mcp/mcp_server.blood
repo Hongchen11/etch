@@ -1,0 +1,37 @@
+namespace etch.setup
+
+const SERVER_NAME: str = "etch"
+
+fn server_entry(agent: etch.memory.Agent, binary: str) -> JsonContent {
+    let arguments: JsonContent = .Array { contents: [json_text("mcp")] }
+
+    if agent == .Opencode {
+        let command: JsonContent = .Array { contents: [json_text(binary), json_text("mcp")] }
+        return .Object { members: [json_member("type", json_text("local")), json_member("command", command)] }
+    }
+
+    let members: Vec<JsonMember> = []
+    if agent == .Cursor { members.push(json_member("type", json_text("stdio"))) }
+    members.push(json_member("command", json_text(binary)))
+    members.push(json_member("args", arguments))
+
+    .Object { members: members }
+}
+
+fn servers_path(agent: etch.memory.Agent) -> Vec<str> {
+    if agent == .Opencode { return ["mcp", "servers"] }
+
+    ["mcpServers"]
+}
+
+fn servers_member(agent: etch.memory.Agent, binary: str) -> JsonMember {
+    let path = servers_path(agent)
+    let entry = json_member(SERVER_NAME, server_entry(agent, binary))
+    let listed: Vec<JsonMember> = [entry]
+    let servers: JsonContent = .Object { members: listed }
+    if path.len() == 1 { return json_member(path[0], servers) }
+
+    let inner: Vec<JsonMember> = [json_member(path[1], servers)]
+
+    json_member(path[0], .Object { members: inner })
+}

@@ -1,0 +1,59 @@
+namespace etch.setup
+
+struct HookEvent {
+    name: str
+    matcher: Option<str>
+}
+
+fn hook_events(agent: etch.memory.Agent) -> Vec<HookEvent> {
+    match agent {
+        .ClaudeCode => claude_code_events()
+        .Codex => [every("SessionStart"), every("UserPromptSubmit"), every("PostToolUse"), every("Stop"), every("SessionEnd")]
+        .Cursor => cursor_events()
+        .Gemini => gemini_events()
+        .Opencode => []
+    }
+}
+
+fn claude_code_events() -> Vec<HookEvent> {
+    [
+        every("SessionStart"),
+        every("UserPromptSubmit"),
+        matching("PostToolUse", "*"),
+        matching("PostToolUseFailure", "*"),
+        every("Stop"),
+        every("SessionEnd"),
+    ]
+}
+
+fn cursor_events() -> Vec<HookEvent> {
+    [
+        every("sessionStart"),
+        every("beforeSubmitPrompt"),
+        matching("postToolUse", "Shell"),
+        matching("postToolUseFailure", "Shell"),
+        every("afterFileEdit"),
+        every("afterAgentResponse"),
+        every("sessionEnd"),
+    ]
+}
+
+fn gemini_events() -> Vec<HookEvent> {
+    [
+        every("SessionStart"),
+        every("BeforeAgent"),
+        matching("AfterTool", "run_shell_command|write_file|replace"),
+        every("AfterAgent"),
+        every("SessionEnd"),
+    ]
+}
+
+fn every(name: str) -> HookEvent {
+    HookEvent { name: name.clone(), matcher: .None }
+}
+
+fn matching(name: str, matcher: str) -> HookEvent {
+    let owned: str = matcher.clone()
+
+    HookEvent { name: name.clone(), matcher: .Some(owned) }
+}

@@ -1,0 +1,32 @@
+namespace etch.setup
+
+fn line_indent(text: str, offset: u64) -> str {
+    let start: u64 = offset
+    while start > 0 && text.byte(start - 1) != '\n' { start -= 1 }
+
+    let end: u64 = start
+    while end < offset && (text.byte(end) == ' ' || text.byte(end) == '\t') { end += 1 }
+
+    text[start..end].clone()
+}
+
+fn indent_unit(document: JsonDocument) -> str {
+    let root = document.root
+    if document.nodes[root].elements.len() == 0 { return "  " }
+
+    let outer = line_indent(document.text, document.nodes[root].start)
+    let inner = line_indent(document.text, document.nodes[root].elements[0].start)
+    if inner.len() <= outer.len() { return "  " }
+
+    inner[outer.len()..inner.len()].clone()
+}
+
+fn line_break(text: str) -> str {
+    if text.contains("\r\n") { return "\r\n" }
+
+    "\n"
+}
+
+fn is_on_new_line(text: str, from: u64, to: u64) -> bool {
+    text[from..to].contains("\n")
+}

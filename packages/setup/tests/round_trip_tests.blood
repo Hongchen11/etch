@@ -1,0 +1,119 @@
+namespace etch.setup
+
+test "an empty or missing file is restored for every agent and scope" {
+    let agents: Vec<etch.memory.Agent> = [.ClaudeCode, .Codex, .Cursor, .Gemini, .Opencode]
+    for index in 0..agents.len() {
+        assert round_trips_every_file(agents[index], .User)
+        assert round_trips_every_file(agents[index], .Project)
+    }
+}
+
+test "claude code settings keep the hooks of other tools byte for byte" {
+    let file = file_of(.ClaudeCode, .User, 0)
+
+    assert round_trips(.ClaudeCode, file, claude_settings_fixture())
+    assert added(.ClaudeCode, file, claude_settings_fixture()).contains("claude-mem/scripts/save-hook.js")
+}
+
+test "claude code user configuration keeps its other servers" {
+    let file = file_of(.ClaudeCode, .User, 1)
+
+    assert file.path == ".claude.json"
+    assert round_trips(.ClaudeCode, file, claude_user_configuration_fixture())
+    assert added(.ClaudeCode, file, claude_user_configuration_fixture()).contains("\"claude-mem\"")
+}
+
+test "codex configuration keeps its comments and tables" {
+    let file = file_of(.Codex, .User, 1)
+
+    assert round_trips(.Codex, file, codex_configuration_fixture())
+    assert added(.Codex, file, codex_configuration_fixture()).contains("[mcp_servers.etch]\ncommand = \"$BINARY\"")
+}
+
+test "a codex file without a final line break is restored" {
+    let file = file_of(.Codex, .User, 1)
+
+    assert round_trips(.Codex, file, "model = \"o4\"")
+    assert round_trips(.Codex, file, "model = \"o4\"\n\n")
+    assert round_trips(.Codex, file, "model = \"o4\"\r\n")
+}
+
+test "tables added after etch survive the removal" {
+    let file = file_of(.Codex, .User, 1)
+    let later: str = "[profiles.fast]\nmodel = \"o4\"\n"
+    let installed = added(.Codex, file, "model = \"o4\"\n")
+
+    assert removed(.Codex, file, "$installed\n$later") == "model = \"o4\"\n\n$later"
+}
+
+test "cursor hooks written with tabs are restored" {
+    let file = file_of(.Cursor, .Project, 0)
+
+    assert round_trips(.Cursor, file, cursor_hooks_fixture())
+}
+
+test "gemini settings keep comments and an empty server list" {
+    let file = file_of(.Gemini, .User, 0)
+
+    assert round_trips(.Gemini, file, gemini_settings_fixture())
+    assert added(.Gemini, file, gemini_settings_fixture()).contains("// theme chosen in the terminal")
+}
+
+test "opencode configuration keeps comments and trailing commas" {
+    let file = file_of(.Opencode, .User, 0)
+
+    assert round_trips(.Opencode, file, opencode_configuration_fixture())
+    assert added(.Opencode, file, opencode_configuration_fixture()).contains("\"servers\"")
+}
+
+test "empty containers the person wrote stay after removal" {
+    let file = file_of(.ClaudeCode, .User, 0)
+    let server_file = file_of(.ClaudeCode, .User, 1)
+
+    assert round_trips(.ClaudeCode, file, "{}")
+    assert round_trips(.ClaudeCode, file, "{\n}\n")
+    assert round_trips(.ClaudeCode, file, "{\"hooks\": {}}")
+    assert round_trips(.ClaudeCode, file, "{ \"hooks\": { \"Stop\": [ ] } }")
+    assert round_trips(.ClaudeCode, server_file, "{\"mcpServers\":{}}\n")
+}
+
+test "windows line breaks are restored" {
+    let file = file_of(.ClaudeCode, .User, 0)
+
+    assert round_trips(.ClaudeCode, file, "{\r\n  \"model\": \"opus\"\r\n}\r\n")
+}
+
+test "hooks added by another tool after etch survive the removal" {
+    let file = file_of(.ClaudeCode, .User, 0)
+    let installed = added(.ClaudeCode, file, "")
+    let later = installed.replace("\"Stop\": [", "\"Stop\": [\n      { \"hooks\": [{ \"type\": \"command\", \"command\": \"say done\" }] },")
+    let remaining = removed(.ClaudeCode, file, later)
+
+    assert remaining.contains("say done")
+    assert !remaining.contains("--agent claude-code")
+}
+
+test "an etch hook placed inside another group leaves the group" {
+    let file = file_of(.ClaudeCode, .User, 0)
+    let original: str = "{\"hooks\":{\"Stop\":[{\"hooks\":[{\"command\":\"say done\"},{\"command\":\"etch hook Stop --agent claude-code\"}]}]}}"
+
+    assert removed(.ClaudeCode, file, original) == "{\"hooks\":{\"Stop\":[{\"hooks\":[{\"command\":\"say done\"}]}]}}"
+}
+
+test "a binary path with spaces is quoted and still recognized" {
+    let file = file_of(.ClaudeCode, .User, 0)
+    let spaced: str = "/home/some one/etch"
+    let installed = add_etch(.ClaudeCode, file, "{}", spaced)?
+
+    assert installed.contains("\\\"/home/some one/etch\\\" hook Stop --agent claude-code")
+    assert remove_etch(.ClaudeCode, file, installed)? == "{}"
+}
+
+test "installing from a new path replaces the old entries" {
+    let file = file_of(.Cursor, .User, 0)
+    let old = add_etch(.Cursor, file, cursor_hooks_fixture(), "/old/etch")?
+    let moved = added(.Cursor, file, old)
+
+    assert !moved.contains("/old/etch")
+    assert removed(.Cursor, file, moved) == cursor_hooks_fixture()
+}

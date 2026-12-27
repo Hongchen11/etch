@@ -1,0 +1,57 @@
+namespace etch.setup
+
+fn codex_configuration_fixture() -> str {
+    r#"# personal settings
+model = "gpt-5.5"
+approval_policy = "on-request"   # keep me
+
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]
+
+[projects."/home/someone/app"]
+trust_level = "trusted"
+"#
+}
+
+fn cursor_hooks_fixture() -> str {
+    r#"{
+	"version": 1,
+	"hooks": {
+		"afterFileEdit": [{ "command": "./hooks/format.sh" }],
+		"stop": [
+			{ "command": "./hooks/notify.sh" }
+		]
+	}
+}
+"#
+}
+
+fn gemini_settings_fixture() -> str {
+    r#"{
+    // theme chosen in the terminal
+    "ui": { "theme": "Default" },
+    "mcpServers": {},
+    "hooks": {
+        "AfterTool": [
+            { "matcher": "write_file", "hooks": [ { "type": "command", "command": "prettier --write" } ] }
+        ]
+    }
+}
+"#
+}
+
+fn opencode_configuration_fixture() -> str {
+    r#"{
+  "$schema": "https://opencode.ai/config.json",
+  /* providers live elsewhere */
+  "mcp": {
+    "playwright": {
+      "type": "local",
+      "command": ["npx", "@playwright/mcp"],
+      "enabled": true,
+    },
+  },
+}
+"#
+}

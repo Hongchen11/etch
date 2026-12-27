@@ -1,0 +1,6 @@
+Package {
+    name: "etch.setup"
+    src: "."
+    caps: []
+    deps: [Dep { name: "etch.memory", caps: [] }, Dep { name: "toml", source: .Blood, caps: [] }]
+}

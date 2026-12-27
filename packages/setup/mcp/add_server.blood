@@ -1,0 +1,26 @@
+namespace etch.setup
+
+fn add_server(text: str, agent: etch.memory.Agent, binary: str) -> str fails { Refusal } {
+    let document = parse_json_document(text)?
+    let path = servers_path(agent)
+    let node = document.root
+
+    for depth in 0..path.len() {
+        let .Some(child) = member_node(document, node, path[depth]) else {
+            return insert_member(document, node, missing_servers(agent, binary, depth))
+        }
+        if document.nodes[child].kind != .Object { fail refusal("the MCP server list is not an object") }
+        node = child
+    }
+    if find_member(document, node, SERVER_NAME).is_some() { fail refusal("there is already another MCP server named etch") }
+
+    insert_member(document, node, json_member(SERVER_NAME, server_entry(agent, binary)))
+}
+
+fn missing_servers(agent: etch.memory.Agent, binary: str, depth: u64) -> JsonMember {
+    if depth == 0 { return servers_member(agent, binary) }
+
+    let entry = json_member(SERVER_NAME, server_entry(agent, binary))
+
+    json_member("servers", .Object { members: [entry] })
+}
