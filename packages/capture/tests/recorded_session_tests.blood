@@ -1,0 +1,59 @@
+namespace etch.capture
+
+const RECORDED_PROMPT: str = "Run `node test.js`, fix the bug in total.js so it passes, run the test again. Never use Math.round before applying tax."
+
+fn recorded_event(event_name: str, fields: str) -> etch.memory.Event {
+    let payload = "{\"session_id\":\"s1\",\"cwd\":\"/tmp/shop\",\"hook_event_name\":\"$event_name\",$fields}"
+
+    parse_hook(.ClaudeCode, event_name, payload, "/tmp/shop", 1)
+}
+
+fn recorded_session() -> Vec<etch.memory.Event> {
+    [
+        recorded_event("SessionStart", "\"source\":\"startup\""),
+        recorded_event("UserPromptSubmit", "\"prompt\":\"$RECORDED_PROMPT\""),
+        recorded_event("PostToolUseFailure", "\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cd /tmp/shop 2>/dev/null; pwd; ls -la; echo ---; cat test.js; echo ---; cat total.js; echo ---; node test.js\"},\"error\":\"Exit code 1\\n/tmp/shop\\ntest.js\\ntotal.js\\n---\\nconst total = require('./total')\\n---\\nAssertionError [ERR_ASSERTION]: 108 !== 108.9\""),
+        recorded_event("PostToolUse", "\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"/tmp/shop/total.js\"}"),
+        recorded_event("PostToolUse", "\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"node test.js\"},\"tool_response\":{\"stdout\":\"ok\",\"stderr\":\"\"}"),
+        recorded_event("Stop", "\"last_assistant_message\":\"Fixed total.js, the tax is applied before any rounding and the test passes.\""),
+        recorded_event("SessionEnd", "\"reason\":\"other\""),
+    ]
+}
+
+fn titles_of_kind(drafts: Vec<etch.memory.Draft>, kind: etch.memory.Kind) -> Vec<str> {
+    let titles: Vec<str> = []
+
+    for draft in drafts {
+        if draft.kind == kind { titles.push(draft.title.clone()) }
+    }
+
+    titles
+}
+
+test "a recorded claude code session yields a goal, a fix and one rule" {
+    let drafts = distill_session_events(recorded_session())
+
+    assert titles_of_kind(drafts, .Fix) == ["fix: node test.js: AssertionError [ERR_ASSERTION]: 108 !== 108.9"]
+    assert titles_of_kind(drafts, .Preference) == ["preference: Never use Math.round before applying tax."]
+    assert titles_of_kind(drafts, .Goal) == ["Run `node test.js`, fix the bug in total.js so it passes, run the test again."]
+}
+
+test "a session that only asked about memory stores nothing" {
+    let events: Vec<etch.memory.Event> = [
+        recorded_event("UserPromptSubmit", "\"prompt\":\"What rules did I give you about rounding in this project? Search your memory and do not change any file.\""),
+        recorded_event("PostToolUse", "\"tool_name\":\"mcp__etch__etch_search\",\"tool_input\":{\"query\":\"rounding\"}"),
+        recorded_event("Stop", "\"last_assistant_message\":\"You did not give me any rule about rounding, so round however you like.\""),
+    ]
+
+    assert distill_session_events(events).is_empty()
+}
+
+test "a passing command that skips the culprit of a chain is not a fix" {
+    let events: Vec<etch.memory.Event> = [
+        recorded_event("PostToolUseFailure", "\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm build && pnpm test\"},\"error\":\"Error: broken\""),
+        recorded_event("PostToolUse", "\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"/tmp/shop/app.ts\"}"),
+        recorded_event("PostToolUse", "\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"pnpm build\"},\"tool_response\":{\"stdout\":\"ok\"}"),
+    ]
+
+    assert titles_of_kind(distill_session_events(events), .Fix).is_empty()
+}
