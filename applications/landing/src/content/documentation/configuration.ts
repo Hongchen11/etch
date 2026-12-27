@@ -10,5 +10,6 @@ export const CONFIGURATION_SECTION: DocumentationSection = {
     },
     { heading: "Project scope", text: "scope = project keeps the memory in .etch/etch.db at the git root." },
     { heading: "Session index", text: "context_budget sets its size in tokens. The default is 500." },
+    { heading: "Journals", text: "retention_days sets how long session journals are kept. The default is 7." },
   ],
 };
