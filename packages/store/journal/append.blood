@@ -1,13 +1,14 @@
 namespace etch.store
 
 pub fn append_event(folder: str, event: etch.memory.Event) needs { std.sys.Fs } fails { std.sys.IoError } {
-    let path = journal_path(folder, event.session_id)
-    let line = encode_line(event)
+    append_line(folder, journal_path(folder, event.session_id), encode_line(event))?
+}
 
+fn append_line(folder: str, path: str, line: str) needs { std.sys.Fs } fails { std.sys.IoError } {
     match (try write_to_end(path, line)) {
         .Ok(_) => {}
         .Err(error) => {
-            // only the first event of a new journal folder pays for creating it
+            // only the first write to a new journal folder pays for creating it
             if !(error.kind is .NotFound) { fail error }
             make_private_folder(folder)?
             write_to_end(path, line)?

@@ -1,0 +1,11 @@
+namespace etch
+
+fn environment_with_home(home: str) -> std.sys.EnvMap fails { std.Malformed } {
+    std.sys.EnvMap.empty().set("HOME", home)?
+}
+
+fn make_folders(paths: Vec<str>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for path in paths {
+        std.sys.Fs.make_dir_all(path)?
+    }
+}

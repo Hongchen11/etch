@@ -110,4 +110,4 @@ opencode has no shell hooks. `applications/opencode/plugin/etch.ts` turns its pl
 { "mcp": { "servers": { "etch": { "type": "local", "command": ["etch", "mcp"] } } } }
 ```
 
-- **Stdout:** ignored by the plugin. opencode does not get memories at session start yet: that needs the plugin to add the output of `session.created` in a `ctx.session.hook("context", ...)` hook. The MCP tools work without it.
+- **Stdout:** plain text from `session.created`. The plugin keeps it and pushes it to `event.system` in a `ctx.session.hook("context", ...)` hook. Not run against a real opencode yet. Print nothing on the others.

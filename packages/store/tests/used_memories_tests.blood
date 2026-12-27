@@ -1,0 +1,15 @@
+namespace etch.store
+
+test "used memories are taken once, with the repeats" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-used")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let folder = "${directory.path()}/journal"
+
+        record_used_memories(folder, [3, 7])?
+        record_used_memories(folder, [3])?
+
+        assert take_used_memories(folder)? == [3, 7, 3]
+        assert take_used_memories(folder)?.is_empty()
+    }
+}

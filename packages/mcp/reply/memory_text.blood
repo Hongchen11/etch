@@ -30,7 +30,7 @@ fn describe_memory(memory: etch.memory.Memory, now_in_seconds: i64) -> str {
     "#${memory.id} $kind ${memory.draft.title} ($age)\n${memory.draft.body}"
 }
 
-fn describe_age(age_in_seconds: i64) -> str {
+pub fn describe_age(age_in_seconds: i64) -> str {
     if age_in_seconds < SECONDS_PER_MINUTE { return "now" }
     if age_in_seconds < SECONDS_PER_HOUR { return "${age_in_seconds / SECONDS_PER_MINUTE}m ago" }
     if age_in_seconds < SECONDS_PER_DAY { return "${age_in_seconds / SECONDS_PER_HOUR}h ago" }

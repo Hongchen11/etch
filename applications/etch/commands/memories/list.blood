@@ -1,5 +1,33 @@
 namespace etch
 
-pub fn run_list(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
-    report_failure("this command is not built yet")
+const DEFAULT_LIST_LIMIT: u64 = 50
+
+pub fn run_list(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    list_from_arguments(arguments) catch {
+        UsageError { message } => report_usage_error(message)
+        ConfigurationError { message } => report_failure(message)
+        error => report_database_failure(error)
+    }
+}
+
+fn list_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, bsqlite.Error } {
+    let options = parse_command(arguments, ["--kind", "--limit"])?
+    let kind = read_kind(options)?
+    let limit = read_count(options, "--limit", DEFAULT_LIST_LIMIT)?
+
+    let workspace = open_workspace(options)?
+    let database = open_database(workspace)?
+    defer bsqlite.Database.close(move database)
+    let memories = etch.store.list_memories(mut database, .Some(workspace.project.clone()), kind, limit)?
+    print_memory_lines(memories, current_time_in_seconds())
+
+    EXIT_SUCCESS
+}
+
+fn print_memory_lines(memories: Vec<etch.memory.Memory>, now_in_seconds: i64) needs { std.sys.Stdio } {
+    if memories.is_empty() { print_line("no memories yet for this project") }
+
+    for memory in memories {
+        print_line(format_memory_line(memory, now_in_seconds))
+    }
 }

@@ -11,27 +11,29 @@ function findEtchBinary(): string {
   return process.env.ETCH_BINARY ?? (existsSync(installed) ? installed : "etch");
 }
 
-function runHook(eventName: string, payload: string): Promise<void> {
+function runHook(eventName: string, payload: string): Promise<string> {
   return new Promise((resolve) => {
+    let output = "";
     const child = spawn(findEtchBinary(), ["hook", eventName, "--agent", "opencode"], {
-      stdio: ["pipe", "ignore", "ignore"],
+      stdio: ["pipe", "pipe", "ignore"],
       timeout: HOOK_TIMEOUT_IN_MILLISECONDS,
     });
 
-    child.on("error", () => resolve());
-    child.on("close", () => resolve());
-    child.stdin.on("error", () => resolve());
+    child.stdout.on("data", (chunk) => (output += chunk));
+    child.on("error", () => resolve(""));
+    child.on("close", () => resolve(output.trim()));
+    child.stdin.on("error", () => resolve(""));
     child.stdin.end(payload);
   });
 }
 
 function createForwarder(directory: string) {
-  let previous = Promise.resolve();
+  let previous = Promise.resolve("");
 
   return (eventName: string, sessionId: string, fields: Record<string, unknown> = {}) => {
     previous = previous
       .then(() => runHook(eventName, JSON.stringify({ session_id: sessionId, cwd: directory, ...fields })))
-      .catch(() => {});
+      .catch(() => "");
 
     return previous;
   };
@@ -52,12 +54,18 @@ export default {
   async setup(ctx: any) {
     const forward = createForwarder(ctx.location.directory);
     const answers = new Map<string, string>();
+    const memories = new Map<string, Promise<string>>();
     const controller = new AbortController();
 
     await ctx.session.hook("prompt", (event: any) => {
-      if (!answers.has(event.sessionID)) forward("session.created", event.sessionID);
+      if (!answers.has(event.sessionID)) memories.set(event.sessionID, forward("session.created", event.sessionID));
       answers.set(event.sessionID, "");
       forward("prompt", event.sessionID, { prompt: event.prompt?.text });
+    });
+
+    await ctx.session.hook("context", async (event: any) => {
+      const memory = await memories.get(event.sessionID);
+      if (memory) event.system.push({ type: "text", text: memory });
     });
 
     await ctx.tool.hook("execute.after", (event: any) => {

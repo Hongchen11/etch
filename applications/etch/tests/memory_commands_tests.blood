@@ -1,0 +1,37 @@
+namespace etch
+
+test "save, search, list, show and forget work on one database" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-commands")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let fixture = fixture_in(directory.path())
+        provide { std.sys.Env.Fixed(environment_with_home(directory.path())?) } {
+            assert run_save(memory_arguments(fixture, ["queue is pg-boss", "we dropped redis"])) == EXIT_SUCCESS
+            assert run_save(memory_arguments(fixture, ["queue is pg-boss", "again"])) == EXIT_FAILURE
+            assert run_save(memory_arguments(fixture, ["queue is sqs", "moved", "--replaces", "1"])) == EXIT_SUCCESS
+            assert run_save(memory_arguments(fixture, ["other", "body", "--replaces", "99"])) == EXIT_FAILURE
+            assert run_search(memory_arguments(fixture, ["queue"])) == EXIT_SUCCESS
+            assert run_list(memory_arguments(fixture, ["--kind", "decision"])) == EXIT_SUCCESS
+            assert run_context(memory_arguments(fixture, [])) == EXIT_SUCCESS
+            assert run_show(memory_arguments(fixture, ["#2"])) == EXIT_SUCCESS
+            assert run_vacuum(memory_arguments(fixture, [])) == EXIT_SUCCESS
+
+            let kept = stored_memories(fixture)?
+            assert kept.len() == 1
+            assert kept[0].draft.title == "queue is sqs"
+
+            assert run_forget(memory_arguments(fixture, ["2"])) == EXIT_SUCCESS
+            assert run_forget(memory_arguments(fixture, ["2"])) == EXIT_FAILURE
+            assert stored_memories(fixture)?.len() == 1
+        }
+    }
+}
+
+test "a command used wrongly exits with the usage code" {
+    provide { std.sys.Host } {
+        assert run_search([]) == EXIT_USAGE
+        assert run_save(["only a title"]) == EXIT_USAGE
+        assert run_show(["abc"]) == EXIT_USAGE
+        assert run_list(["--colour", "red"]) == EXIT_USAGE
+    }
+}

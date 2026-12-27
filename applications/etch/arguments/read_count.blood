@@ -1,0 +1,27 @@
+namespace etch
+
+pub fn read_count(options: Options, name: str, fallback: u64) -> u64 fails { UsageError } {
+    let .Some(text) = read_option(options, name) else { return fallback }
+
+    parse_number(name, text)?
+}
+
+pub fn parse_number(name: str, text: str) -> u64 fails { UsageError } {
+    let parsed: Option<u64> = try std.num.parse_u64(text)
+    let .Some(number) = parsed else { fail UsageError { message: "$name needs a number, not $text" } }
+
+    number
+}
+
+pub fn parse_id(text: str) -> i64 fails { UsageError } {
+    let parsed: Option<i64> = try std.num.parse_i64(without_hash(text))
+    let .Some(id) = parsed else { fail UsageError { message: "a memory id is a number, not $text" } }
+
+    id
+}
+
+fn without_hash(text: str) -> str {
+    if !text.starts_with("#") { return text.clone() }
+
+    text[1..text.len()].clone()
+}

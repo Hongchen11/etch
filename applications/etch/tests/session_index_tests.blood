@@ -1,0 +1,49 @@
+namespace etch
+
+fn entries(first_id: i64, count: i64) -> Vec<etch.store.IndexEntry> {
+    let listed: Vec<etch.store.IndexEntry> = []
+
+    for number in first_id..first_id + count {
+        listed.push(etch.store.IndexEntry { id: number, kind: .Fix, title: "fix: the checkout webhook rejected every signed request from stripe, note $number" })
+    }
+
+    listed
+}
+
+test "the session index never passes its budget and points at etch_search" {
+    let index = format_session_index(entries(1, 100), entries(200, 100), 500)
+
+    assert index.len() <= 500 * 4
+    assert index.contains("#1 fix: the checkout webhook")
+    assert index.contains("#200 fix")
+    assert index.contains("etch_search")
+}
+
+test "an empty project prints nothing" {
+    assert format_session_index([], [], 500) == ""
+}
+
+test "a memory that is both new and used is listed once" {
+    let index = format_session_index(entries(1, 1), entries(1, 1), 500)
+
+    assert index.split("#1 ").len() == 2
+}
+
+test "list lines fit in 80 columns" {
+    let draft = etch.memory.Draft { kind: .Preference, title: "preference: always check the port that docker compose really publishes before changing any url", body: "body", session_id: "s", agent: .Codex }
+    let memory = etch.memory.store_draft(123456, "/code/shop", move draft, 0)
+
+    let line = format_memory_line(memory, 900000)
+
+    assert line.len() <= 80
+    assert line.ends_with("...")
+}
+
+test "replies follow what each agent reads" {
+    assert format_hook_reply(.ClaudeCode, .SessionStart, "index\n") == "index"
+    assert format_hook_reply(.Codex, .Prompt, "") == ""
+    assert format_hook_reply(.Cursor, .Prompt, "") == "{\"continue\":true}"
+    assert format_hook_reply(.Cursor, .SessionStart, "index") == "{\"additional_context\":\"index\"}"
+    assert format_hook_reply(.Gemini, .SessionStart, "index") == "{\"hookSpecificOutput\":{\"additionalContext\":\"index\"}}"
+    assert format_hook_reply(.Gemini, .Answer, "") == "{}"
+}

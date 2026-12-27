@@ -1,5 +1,36 @@
 namespace etch
 
-pub fn run_hook(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
-    report_failure("this command is not built yet")
+struct HookRequest {
+    event_name: str
+    agent: etch.memory.Agent
+    database_flag: Option<str>
+}
+
+// a broken memory must never block the agent, so this always succeeds
+pub fn run_hook(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let parsed = try read_hook_request(arguments)
+    let .Ok(request) = parsed else {
+        log_error("hook: unusable arguments")
+        return EXIT_SUCCESS
+    }
+
+    let now_in_seconds = current_time_in_seconds()
+    let captured = etch.capture.read_hook(request.agent, request.event_name, read_hook_input(), now_in_seconds)
+    let session_index = record_hook(request, captured, now_in_seconds)
+    print_hook_reply(request.agent, captured.event.kind, session_index)
+
+    EXIT_SUCCESS
+}
+
+fn read_hook_request(arguments: Vec<str>) -> HookRequest fails { UsageError } {
+    let options = parse_options(arguments, ["--agent", "--database"], [])?
+    let .Some(event_name) = options.positionals.get_cloned(0) else { fail UsageError { message: "hook needs an event" } }
+    let agent_text = read_option(options, "--agent") ?? "claude-code"
+    let .Some(agent) = etch.memory.parse_agent(agent_text) else { fail UsageError { message: "unknown agent" } }
+
+    HookRequest { event_name: event_name, agent: agent, database_flag: read_option(options, "--database") }
+}
+
+pub fn current_time_in_seconds() -> i64 needs { std.sys.Clock } {
+    std.time.wall_ns() / NANOSECONDS_PER_SECOND
 }

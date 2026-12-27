@@ -1,0 +1,16 @@
+namespace etch
+
+const INDEX_CANDIDATE_LIMIT: u64 = 100
+
+// an empty project prints nothing, and must not create a database either
+fn read_session_index(configuration: Configuration, project: str) -> str needs { std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
+    if !std.sys.Fs.exists(configuration.database_path)? { return "" }
+
+    let database = etch.store.open_store(configuration.database_path)?
+
+    defer bsqlite.Database.close(move database)
+    let newest = etch.store.list_newest_entries(mut database, project, INDEX_CANDIDATE_LIMIT)?
+    let most_used = etch.store.list_most_used_entries(mut database, project, INDEX_CANDIDATE_LIMIT)?
+
+    format_session_index(newest, most_used, configuration.context_budget_in_tokens)
+}

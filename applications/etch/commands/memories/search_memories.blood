@@ -1,0 +1,44 @@
+namespace etch
+
+const CANDIDATE_LIMIT: u64 = 100
+
+// the CLI and the MCP server answer a search with the same code
+fn search_memories(mut database: bsqlite.Database, project: str, query: str, limit: u64) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let expression = etch.search.build_match_expression(query)
+    let found = etch.store.find_candidates(mut database, project, expression, CANDIDATE_LIMIT)?
+    let ids = etch.search.rank_candidates(query, to_candidates(found), limit)
+
+    pick_in_order(found, ids)
+}
+
+// a use that cannot be noted never fails a search that worked
+fn note_used_memories(journal_folder: str, memories: Vec<etch.memory.Memory>) needs { std.sys.Fs, std.sys.Stdio } {
+    let ids: Vec<i64> = []
+    for memory in memories {
+        ids.push(memory.id)
+    }
+
+    etch.store.record_used_memories(journal_folder, ids.view_of()) catch { std.sys.IoError { kind } => std.sys.Stdio.eprintln("etch: cannot note the used memories (${kind})") }
+}
+
+fn to_candidates(memories: Vec<etch.memory.Memory>) -> Vec<etch.search.Candidate> {
+    let candidates: Vec<etch.search.Candidate> = []
+
+    for memory in memories {
+        candidates.push(etch.search.Candidate { id: memory.id, title: memory.draft.title.clone(), body: memory.draft.body.clone(), use_count: memory.use_count })
+    }
+
+    candidates
+}
+
+fn pick_in_order(memories: Vec<etch.memory.Memory>, ids: Vec<i64>) -> Vec<etch.memory.Memory> {
+    let picked: Vec<etch.memory.Memory> = []
+
+    for id in ids {
+        for memory in memories {
+            if memory.id == id { picked.push(memory.clone()) }
+        }
+    }
+
+    picked
+}

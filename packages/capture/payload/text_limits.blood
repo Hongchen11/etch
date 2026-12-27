@@ -34,12 +34,14 @@ fn take_whole_head(text: str) -> str {
 }
 
 fn take_whole_tail(text: str) -> str {
-    if text.len() <= SCAN_LIMIT_IN_BYTES { return text.clone() }
+    last_whole_lines(text, SCAN_LIMIT_IN_BYTES)
+}
 
-    let bytes = std.bytes.of_str(text)
-    let window_start = text.len() - SCAN_LIMIT_IN_BYTES
-    for at in window_start..bytes.len() {
-        if bytes[at] == '\n' { return text[at + 1..text.len()].clone() }
+fn last_whole_lines(text: str, limit_in_bytes: u64) -> str {
+    if text.len() <= limit_in_bytes { return text.clone() }
+
+    for at in text.len() - limit_in_bytes..text.len() {
+        if text.byte(at) == '\n' { return text[at + 1..text.len()].clone() }
     }
 
     ""

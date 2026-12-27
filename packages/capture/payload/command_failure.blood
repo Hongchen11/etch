@@ -1,5 +1,7 @@
 namespace etch.capture
 
+const FAILURE_SCAN_LIMIT_IN_BYTES: u64 = 65536
+
 fn find_failure_output(command: str, outcome: ToolOutcome) -> Option<str> {
     let reported_failure = outcome.is_error || outcome.exit_code != 0
     if !reported_failure && is_reading_command(command) { return .None }
@@ -12,7 +14,7 @@ fn find_failure_output(command: str, outcome: ToolOutcome) -> Option<str> {
 }
 
 fn find_marked_output(output: str) -> Option<str> {
-    let visible = remove_hidden_blocks(output)
+    let visible = last_whole_lines(remove_hidden_blocks(output), FAILURE_SCAN_LIMIT_IN_BYTES)
     let line_start: u64 = 0
 
     for line in visible.split("\n") {

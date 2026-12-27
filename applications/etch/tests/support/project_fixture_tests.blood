@@ -1,0 +1,26 @@
+namespace etch
+
+struct Fixture {
+    database: str
+    project: str
+}
+
+fn fixture_in(folder: str) -> Fixture {
+    Fixture { database: "$folder/store/etch.db", project: "$folder/shop" }
+}
+
+fn memory_arguments(fixture: Fixture, rest: Vec<str>) -> Vec<str> {
+    let arguments: Vec<str> = ["--database", fixture.database.clone(), "--project", fixture.project.clone()]
+    for argument in rest {
+        arguments.push(argument.clone())
+    }
+
+    arguments
+}
+
+fn stored_memories(fixture: Fixture) -> Vec<etch.memory.Memory> needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let database = etch.store.open_store(fixture.database)?
+    defer bsqlite.Database.close(move database)
+
+    etch.store.list_memories(mut database, .Some(fixture.project.clone()), .None, 100)?
+}

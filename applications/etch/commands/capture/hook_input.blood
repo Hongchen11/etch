@@ -1,0 +1,15 @@
+namespace etch
+
+const LARGEST_HOOK_INPUT_IN_BYTES: u64 = 4194304
+
+// a payload past the cap is cut, the parser keeps what it read before the cut
+fn read_hook_input() -> str needs { std.sys.Stdio } {
+    let input = std.bytes.Bytes.new()
+
+    while input.len() < LARGEST_HOOK_INPUT_IN_BYTES {
+        let read: Option<u64> = try std.sys.Stdio.read_in(mut input)
+        if (read ?? 0) == 0 { break }
+    }
+
+    std.text.from_utf8_lossy(input.view_of())
+}

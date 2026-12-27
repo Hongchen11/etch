@@ -1,0 +1,29 @@
+namespace etch
+
+@derive(Copy, Eq)
+enum SaveOutcome {
+    Saved { id: i64 }
+    TitleTaken
+    MissingReplaced { id: i64 }
+}
+
+fn save_memory(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, replaces: Option<i64>, now_in_seconds: i64) -> SaveOutcome needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    if replaces is .Some(old_id) && etch.store.read_memory(mut database, old_id)?.is_none() { return .MissingReplaced { id: old_id } }
+
+    let .Some(id) = etch.store.insert_memory(mut database, project, draft, now_in_seconds)? else { return .TitleTaken }
+    if replaces is .Some(old_id) { etch.store.supersede_memory(mut database, old_id, id)? }
+
+    .Saved { id: id }
+}
+
+fn written_draft(title: str, body: str, kind: etch.memory.Kind) -> etch.memory.Draft {
+    etch.memory.Draft { kind: kind, title: etch.capture.redact_secrets(title.trim()), body: etch.capture.redact_secrets(body.trim()), session_id: "", agent: .ClaudeCode }
+}
+
+fn describe_save(outcome: SaveOutcome) -> str {
+    match outcome {
+        .Saved { id } => etch.mcp.describe_saved_memory(.Some(id))
+        .TitleTaken => etch.mcp.describe_saved_memory(.None)
+        .MissingReplaced { id } => "not saved: there is no memory #$id to replace"
+    }
+}

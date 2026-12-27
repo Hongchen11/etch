@@ -1,0 +1,36 @@
+namespace etch
+
+fn print_hook_reply(agent: etch.memory.Agent, kind: etch.memory.EventKind, session_index: str) needs { std.sys.Stdio } {
+    let reply = format_hook_reply(agent, kind, session_index)
+    if reply.is_empty() { return }
+
+    print_line(reply)
+}
+
+fn format_hook_reply(agent: etch.memory.Agent, kind: etch.memory.EventKind, session_index: str) -> str {
+    match agent {
+        .ClaudeCode | .Codex | .Opencode => session_index.trim().clone()
+        .Cursor => format_cursor_reply(kind, session_index)
+        .Gemini => format_gemini_reply(session_index)
+    }
+}
+
+fn format_cursor_reply(kind: etch.memory.EventKind, session_index: str) -> str {
+    if !session_index.is_empty() { return "{\"additional_context\":${quote_json(session_index.trim())}}" }
+    if kind == .Prompt { return "{\"continue\":true}" }
+
+    "{}"
+}
+
+fn format_gemini_reply(session_index: str) -> str {
+    if session_index.is_empty() { return "{}" }
+
+    "{\"hookSpecificOutput\":{\"additionalContext\":${quote_json(session_index.trim())}}}"
+}
+
+fn quote_json(text: str) -> str {
+    let quoted = std.bytes.Bytes.new()
+    std.json.push_str(mut quoted, text)
+
+    std.text.from_utf8_lossy(quoted.view_of())
+}
