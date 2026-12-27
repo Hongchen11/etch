@@ -1,0 +1,2 @@
+// events, drafts and stored memories shared by every package
+namespace etch.memory

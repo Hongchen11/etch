@@ -1,0 +1,5 @@
+Package {
+    name: "etch.search"
+    src: "."
+    caps: []
+}

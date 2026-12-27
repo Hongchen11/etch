@@ -1,0 +1,5 @@
+Package {
+    name: "etch.mcp"
+    src: "."
+    caps: []
+}
