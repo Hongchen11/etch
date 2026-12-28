@@ -26,3 +26,4 @@ Shared memory for every agent working on this repository. Read it at the start o
 - 2026-12-28: The model at `~/.cache/etch-work/meaning-engine/meaning.bin` in the shared agent brief is format v1 and is ignored. Build one with `tools/meaning/build_model.py`.
 - 2026-12-28: End to end, `install.sh` accepts a `file://` `ETCH_DOWNLOAD_URL` but the npm package needs `http://`. Claude Code can be tried without its user config with `--setting-sources "" --settings <file> --mcp-config <file> --strict-mcp-config` and hooks run as `env HOME=<temporary> etch`.
 - 2026-12-28: The release macOS arm64 job runs on `macos-26` (GA arm64 label in the runner-images README). `macos-15` is arm64 but often not picked up. `.agents/skills/**` is marked `linguist-vendored`.
+- 2026-12-28: Goal bodies and `etch_context {id}` are capped at 6 KB (`packages/memory/text/body_cap.blood`). Archived automatic memories are skipped by default search, `etch search --archived` includes them.

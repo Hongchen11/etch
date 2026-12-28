@@ -21,14 +21,30 @@ fn describe_search(mut database: bsqlite.Database, project: str, query: str, hit
 }
 
 // the CLI and the MCP server answer a search with the same code
-fn search_memories(mut database: bsqlite.Database, workspace: Workspace, query: str, limit: u64) -> SearchHits needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+fn search_memories(mut database: bsqlite.Database, workspace: Workspace, query: str, limit: u64, include_archived: bool) -> SearchHits needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
     let expression = etch.search.build_match_expression(query)
     let found = etch.store.find_candidates(mut database, workspace.project, expression, CANDIDATE_LIMIT)?
-    let meaning = score_by_meaning(mut database, workspace, found, query)?
-    let ranking = rank_found(query, found, meaning)
-    let contenders = read_in_order(mut database, workspace.project, found, etch.search.list_contenders(ranking, std.num.max(limit * 2, FEWEST_CONTENDERS)))?
+    let visible = if include_archived { found } else { drop_archived(mut database, workspace.project, found)? }
+    let meaning = score_by_meaning(mut database, workspace, visible, query)?
+    let ranking = rank_found(query, visible, meaning)
+    let contenders = read_in_order(mut database, workspace.project, visible, etch.search.list_contenders(ranking, std.num.max(limit * 2, FEWEST_CONTENDERS)))?
 
     order_hits(workspace.configuration, mut ranking, contenders, query, limit)
+}
+
+// archived memories stay readable by id, only the search leaves them out
+fn drop_archived(mut database: bsqlite.Database, project: str, found: Vec<etch.memory.Memory>) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let newest = etch.store.list_newest_entries(mut database, project, 1)?
+    let newest_time = if newest.is_empty() { 0 } else { newest[0].created_at_in_seconds }
+    let kept: Vec<etch.memory.Memory> = []
+
+    for memory in found {
+        if etch.memory.is_archived(etch.memory.is_automatic(memory.draft.session_id), memory.use_count, memory.created_at_in_seconds, newest_time) { continue }
+
+        kept.push(memory.clone())
+    }
+
+    kept
 }
 
 fn rank_found(query: str, found: Vec<etch.memory.Memory>, meaning: Vec<etch.search.MeaningScore>) -> etch.search.Ranking {

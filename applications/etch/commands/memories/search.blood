@@ -11,7 +11,7 @@ pub fn run_search(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env,
 }
 
 fn search_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, bsqlite.Error } {
-    let options = parse_command(arguments, ["--limit"])?
+    let options = parse_options(arguments, ["--limit", "--database", "--project"], ["--archived"])?
     let query = std.text.join(options.positionals, " ")
     if query.trim().is_empty() { fail UsageError { message: "search needs a query, for example etch search port" } }
     let limit = read_count(options, "--limit", DEFAULT_SEARCH_LIMIT)?
@@ -20,7 +20,7 @@ fn search_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.s
     let workspace = open_workspace(options)?
     let database = open_database_for_reading(workspace)?
     defer bsqlite.Database.close(move database)
-    let hits = search_memories(mut database, workspace, query, limit)?
+    let hits = search_memories(mut database, workspace, query, limit, has_flag(options, "--archived"))?
     print_line(describe_search(mut database, workspace.project, query, hits)?)
     note_used_memories(workspace.configuration.journal_folder, hits.memories)
 

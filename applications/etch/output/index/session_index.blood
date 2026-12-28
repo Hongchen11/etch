@@ -25,8 +25,8 @@ fn format_session_index(rules: Vec<etch.store.IndexEntry>, work: Vec<etch.store.
     let budget_in_bytes = budget_in_tokens * BYTES_PER_TOKEN
     let index = SessionIndex { budget_in_bytes: 0, listed_ids: Set.new(), listed_titles: [], preferences: "", decisions: "", work: "", work_count: 0 }
     let newest_time = find_newest_time(rules, work)
-    let ranked_rules = rank_by_age(drop_unused(rules, newest_time))
-    let ranked_work = rank_by_age(drop_unused(work, newest_time))
+    let ranked_rules = rank_by_age(drop_archived_entries(rules, newest_time))
+    let ranked_work = rank_by_age(drop_archived_entries(work, newest_time))
     let used_rules = keep_kinds(most_used, true)
     let used_work = keep_kinds(most_used, false)
 
