@@ -1,0 +1,96 @@
+namespace etch.capture
+
+// read once from left to right, so every flag asks about its command in constant time
+@derive(Copy)
+struct ShellScan {
+    at: u64
+    word_start: u64
+    open_quote: u8
+    is_quote_from_earlier_line: bool
+    is_escaped: bool
+    runs_curl: bool
+    runs_mysql: bool
+    runs_aws: bool
+    runs_set: bool
+    awaits_sshpass_password: bool
+}
+
+fn start_shell_scan() -> ShellScan {
+    ShellScan { at: 0, word_start: 0, open_quote: 0, is_quote_from_earlier_line: false, is_escaped: false, runs_curl: false, runs_mysql: false, runs_aws: false, runs_set: false, awaits_sshpass_password: false }
+}
+
+fn advance_shell_scan(text: str, bytes: [u8], end: u64, value_end: ValueEnd, mut scan: ShellScan) {
+    while scan.at < end {
+        read_shell_byte(text, bytes, value_end, mut scan)
+        scan.at += 1
+    }
+}
+
+fn read_shell_byte(text: str, bytes: [u8], value_end: ValueEnd, mut scan: ShellScan) {
+    let byte = bytes[scan.at]
+    let is_separator = scan.open_quote == 0 && separates_commands(byte)
+    if byte == ' ' || byte == '\t' || byte == '\n' || is_separator {
+        read_word(text, mut scan)
+        scan.word_start = scan.at + 1
+    }
+
+    if is_separator || (byte == '\n' && !scan.is_escaped) { forget_command(mut scan) }
+    if byte == '\n' { end_quoted_line(value_end, mut scan) }
+    read_quote(byte, mut scan)
+}
+
+fn end_quoted_line(value_end: ValueEnd, mut scan: ShellScan) {
+    if value_end is .Line { scan.open_quote = 0 }
+    scan.is_quote_from_earlier_line = scan.open_quote != 0
+}
+
+fn read_quote(byte: u8, mut scan: ShellScan) {
+    if scan.is_escaped {
+        scan.is_escaped = false
+    } else if byte == '\\' && scan.open_quote != '\'' {
+        scan.is_escaped = true
+    } else if byte == scan.open_quote {
+        scan.open_quote = 0
+        scan.is_quote_from_earlier_line = false
+    } else if scan.open_quote == 0 && (byte == '"' || byte == '\'') {
+        scan.open_quote = byte
+    }
+}
+
+fn read_word(text: str, mut scan: ShellScan) {
+    let word = text[scan.word_start..scan.at].clone().replace("\"", "").replace("'", "")
+    if word.is_empty() || word == "\\" { return }
+
+    if is_program(word, "curl") { scan.runs_curl = true }
+    if is_mysql_program(word) { scan.runs_mysql = true }
+    if is_program(word, "aws") { scan.runs_aws = true }
+    if word == "set" { scan.runs_set = true }
+    // ssh takes its own -p after sshpass, so only flags may sit between sshpass and its password
+    scan.awaits_sshpass_password = is_program(word, "sshpass") || (scan.awaits_sshpass_password && word.starts_with("-"))
+}
+
+fn forget_command(mut scan: ShellScan) {
+    scan.runs_curl = false
+    scan.runs_mysql = false
+    scan.runs_aws = false
+    scan.runs_set = false
+    scan.awaits_sshpass_password = false
+}
+
+fn separates_commands(byte: u8) -> bool {
+    byte == ';' || byte == '|' || byte == '&' || byte == '(' || byte == '`'
+}
+
+fn is_mysql_program(word: str) -> bool {
+    let programs: Vec<str> = ["mysql", "mysqldump", "mysqladmin", "mariadb", "mariadb-dump"]
+
+    for program in programs {
+        if is_program(word, program) { return true }
+    }
+
+    false
+}
+
+fn is_program(word: str, program: str) -> bool {
+    word == program || word.ends_with("/$program")
+}

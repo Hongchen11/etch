@@ -147,3 +147,11 @@ test "redacting a redacted command again changes nothing" {
         assert redact_secrets(stored) == stored
     }
 }
+
+test "a value that is not clearly complete is hidden to the line end" {
+    let commands: Vec<str> = ["DB_PASSWORD=correct\\\\ horse npm test", "DB_PASSWORD=abc\\\"def horse\\\" npm test", "DB_PASSWORD=abc'def horse' npm test", "echo \\\"\\nDB_PASSWORD=correct horse\\n\\\" > .env", "printf '\\nDB_PASSWORD=correct horse\\n' > .env", "echo \\\"DB_PASSWORD=correct horse\\\" > .env", "DB_PASSWORD=\\\"abc\\\"horse npm test", "DB_PASSWORD=$$'correct horse' npm test", "sshpass -p correct\\\\ horse ssh h", "mysql -pabc\\\"def horse\\\"", "curl -u ana:correct\\\\ horse u", "login --password correct\\\\ horse"]
+
+    for command in commands {
+        assert !record_command(command).contains("horse")
+    }
+}
