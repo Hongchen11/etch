@@ -18,7 +18,7 @@ pub fn run_init(arguments: Vec<str>) -> u8 needs { std.sys.Env, std.sys.Fs, std.
         let machine = read_machine(scope, project, configuration)?
 
         let status = set_up(machine, options)?
-        if !options.accepts_all && !options.removes { ask_about_review(etch_folder)? }
+        if asks_about_review(machine, options)? { ask_about_review(etch_folder)? }
 
         status
     } catch {
@@ -43,6 +43,12 @@ fn set_up(machine: Machine, options: InitOptions) -> u8 needs { std.sys.Fs, std.
     status
 }
 
+fn asks_about_review(machine: Machine, options: InitOptions) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    if options.accepts_all || options.removes { return false }
+
+    inspect_agent(machine, .ClaudeCode)?.has_hooks
+}
+
 // --project takes no value here, so the shared parser reads --agent one at a time
 fn parse_init_options(arguments: Vec<str>) -> InitOptions fails { UsageError } {
     let options = InitOptions { agents: [], accepts_all: false, removes: false, is_project: false }
@@ -61,6 +67,8 @@ fn parse_init_options(arguments: Vec<str>) -> InitOptions fails { UsageError } {
         } else if argument == "--agent" && position < arguments.len() {
             options.agents.push(require_agent(arguments[position])?)
             position += 1
+        } else if argument == "--agent" || argument == "--agent=" {
+            fail UsageError { message: "--agent needs a name, use one of: ${agent_names()}" }
         } else if argument.starts_with("--agent=") {
             options.agents.push(require_agent(argument[8..argument.len()])?)
         } else {

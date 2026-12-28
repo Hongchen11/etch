@@ -29,16 +29,24 @@ fn uninstall(machine: Machine, configuration: Configuration, options: UninstallO
     let status = remove_from_every_agent(machine, mut lines)?
     print_line(std.text.join(lines, "\n"))
 
-    let database = shorten_home(configuration.database_path, machine)
-    if options.deletes_memories || (!options.asks_nothing && confirms_deletion(database)) {
-        delete_stored_memories(configuration)?
-        print_line("Deleted your memories.")
-    } else {
-        print_line("Kept your memories in $database")
-    }
+    settle_memories(machine, configuration, options)?
     print_line("To delete the program: rm ${program_path(machine)}")
 
     status
+}
+
+fn settle_memories(machine: Machine, configuration: Configuration, options: UninstallOptions) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let has_database = std.sys.Fs.exists(configuration.database_path)?
+    let database = shorten_home(configuration.database_path, machine)
+
+    if options.deletes_memories || (has_database && !options.asks_nothing && confirms_deletion(database)) {
+        delete_stored_memories(configuration)?
+        print_line("Deleted your memories.")
+    } else if has_database {
+        print_line("Kept your memories in $database")
+    } else {
+        print_line("No memories stored.")
+    }
 }
 
 fn program_path(machine: Machine) -> str {
