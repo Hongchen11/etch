@@ -40,6 +40,14 @@
       "source": "JuliusBrussee/caveman",
       "sourceType": "github"
     },
+    "taste-design": {
+      "commit": "5f0a59a4b58fd4e1eac60b95447bfb8005412902",
+      "computedHash": "d101901322826f194c39909ebd8e6e1826ef454f0cbcd434578f03f32c71e5dd",
+      "installMode": "copy",
+      "skillPath": "plugins/stitch-utilities/skills/taste-design/SKILL.md",
+      "source": "google-labs-code/stitch-skills",
+      "sourceType": "github"
+    },
     "ultracave": {
       "commit": "95227c7c981aa64e97c2398cb3d704e2612fe4b7",
       "computedHash": "b9814ef35fbc9f4359f682c7f2e4944b30428f8c8d79463efa070f99fffaa453",
