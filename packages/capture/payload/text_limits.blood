@@ -9,14 +9,24 @@ fn cut_to_bytes(text: str, limit_in_bytes: u64) -> str {
 }
 
 fn redact_and_cut(text: str, limit_in_bytes: u64) -> str {
+    redact_head(text, .Line, limit_in_bytes)
+}
+
+fn redact_command_and_cut(command: str, limit_in_bytes: u64) -> str {
+    let value_end: ValueEnd = if command.contains("<<") { .Line } else { .Word }
+
+    redact_head(command, value_end, limit_in_bytes)
+}
+
+fn redact_head(text: str, value_end: ValueEnd, limit_in_bytes: u64) -> str {
     let visible = remove_hidden_blocks(text)
 
-    cut_to_bytes(redact_visible_text(take_whole_head(visible)), limit_in_bytes)
+    cut_to_bytes(redact_visible_text(take_whole_head(visible), value_end), limit_in_bytes)
 }
 
 fn redact_tail(text: str, limit_in_bytes: u64) -> str {
     let visible = remove_hidden_blocks(text)
-    let redacted = redact_visible_text(take_whole_tail(visible))
+    let redacted = redact_visible_text(take_whole_tail(visible), .Line)
     if redacted.len() <= limit_in_bytes { return redacted }
 
     let start = redacted.floor_char_boundary(redacted.len() - limit_in_bytes)

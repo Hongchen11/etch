@@ -27,7 +27,7 @@ A command failed when the hook says so or its output has an error marker. Comman
 Every body, the tool name and an unknown event name are redacted before they leave the parser, and always before they are cut, so a cut cannot separate a secret from what marks it. Redaction removes `<private>...</private>` and PEM private key blocks, then scans at most 16 KB of whole lines for:
 
 - known key prefixes, JWTs and long mixed-case random strings;
-- values of names containing `KEY`, `TOKEN`, `SECRET` or `PASSWORD` in `NAME=value`;
+- values of names containing `KEY`, `TOKEN`, `SECRET` or `PASSWORD` in `NAME=value`. In a recorded command an unquoted value ends at the first space, so what the command runs is kept; in other text, and in a command with a here document, a value that starts its line is redacted to the line end;
 - `name: value` fields (JSON and YAML) and `--name value` flags whose name ends in `password`, `passwd`, `secret`, `token`, `apikey`, `accesskey` or `privatekey`;
 - `Authorization` credentials and long `Bearer` tokens;
 - passwords inside URLs.

@@ -65,7 +65,7 @@ fn describe_other(name: str) -> (etch.memory.EventKind, str) {
 }
 
 fn summarize_command(command: str) -> str {
-    redact_and_cut(command, SHELL_COMMAND_LIMIT_IN_BYTES).replace("\\\n", " ").replace("\n", "; ")
+    redact_command_and_cut(command, SHELL_COMMAND_LIMIT_IN_BYTES).replace("\\\n", " ").replace("\n", "; ")
 }
 
 fn join_failed_command(command: str, output: str) -> str {
