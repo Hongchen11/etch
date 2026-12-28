@@ -20,7 +20,7 @@ Or without Node:
 curl -fsSL https://raw.githubusercontent.com/francogalfre/etch/main/install.sh | sh
 ```
 
-Check it with `etch doctor` and remove it with `etch uninstall`. The npm package is available from the first release.
+Check it with `etch doctor` and remove it with `etch uninstall`.
 
 ## Why another memory
 

@@ -9,6 +9,7 @@ Shared memory for every agent working on this repository. Read it at the start o
 ## State
 
 - 2026-12-27: The repository is scaffolded: workspace, empty packages, a binary that prints its usage and a landing placeholder. A working prototype with a benchmark exists outside the repository and will come in through feature branches.
+- 2026-12-28: v0.1.0 is released and `etch-memory@0.1.0` is on npm. A new publish shows only `0.0.0-stage` for a few minutes.
 
 ## Learned
 
