@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import http from "node:http";
+import http, { type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -11,7 +11,9 @@ import { releasePlatformFor } from "../../src/release/platform.js";
 const FAKE_BINARY = ["#!/bin/sh", 'echo "args:$*"', 'case "$1" in', "  exit) exit 7 ;;", "  signal) kill -TERM $$ ;;", "esac", ""].join("\n");
 const WRONG_DIGEST = "0".repeat(64);
 
+export const FAKE_MODEL = Buffer.from("fake meaning model\n");
 export const RELEASE_PLATFORM = releasePlatformFor(`${process.platform}:${process.arch}`);
+export const MODEL_ASSET = "etch-meaning.bin";
 
 const ASSET = `etch-${RELEASE_PLATFORM}.tar.gz`;
 
@@ -19,18 +21,28 @@ export interface FakeRelease {
     goodUrl: string;
     corruptUrl: string;
     missingUrl: string;
+    noModelUrl: string;
+    missingModelUrl: string;
+    corruptModelUrl: string;
+    interruptedModelUrl: string;
     requestCount: () => number;
+    requestedPaths: () => string[];
     stop: () => void;
 }
 
 export async function startFakeRelease(): Promise<FakeRelease> {
     const files = releaseFiles(buildArchive());
-    let requestCount = 0;
+    const requested: string[] = [];
 
     const server = http.createServer((request, response) => {
-        const body = files.get(request.url ?? "");
+        const requestPath = request.url ?? "";
 
-        requestCount += 1;
+        requested.push(requestPath);
+
+        if (requestPath === `/interrupted-model/${MODEL_ASSET}`) return interruptDownload(response);
+
+        const body = files.get(requestPath);
+
         response.writeHead(body ? 200 : 404);
         response.end(body);
     });
@@ -43,17 +55,45 @@ export async function startFakeRelease(): Promise<FakeRelease> {
         goodUrl: `${baseUrl}/good`,
         corruptUrl: `${baseUrl}/corrupt`,
         missingUrl: `${baseUrl}/missing`,
-        requestCount: () => requestCount,
+        noModelUrl: `${baseUrl}/no-model`,
+        missingModelUrl: `${baseUrl}/missing-model`,
+        corruptModelUrl: `${baseUrl}/corrupt-model`,
+        interruptedModelUrl: `${baseUrl}/interrupted-model`,
+        requestCount: () => requested.length,
+        requestedPaths: () => [...requested],
         stop: () => server.close(),
     };
 }
 
+function interruptDownload(response: ServerResponse): void {
+    const half = FAKE_MODEL.subarray(0, Math.floor(FAKE_MODEL.length / 2));
+
+    response.writeHead(200, { "content-length": String(FAKE_MODEL.length) });
+    response.write(half, () => response.destroy());
+}
+
 function releaseFiles(archive: Buffer): Map<string, Buffer> {
+    const archiveDigest = sha256Hex(archive);
+    const modelDigest = sha256Hex(FAKE_MODEL);
+    const archiveLine = (digest: string) => `${digest}  ${ASSET}\n`;
+    const modelLine = (digest: string) => `${digest}  ${MODEL_ASSET}\n`;
+    const goodSums = Buffer.from(archiveLine(archiveDigest) + modelLine(modelDigest));
+
     return new Map([
-        ["/good/SHA256SUMS.txt", Buffer.from(`${sha256Hex(archive)}  ${ASSET}\n`)],
+        ["/good/SHA256SUMS.txt", goodSums],
         [`/good/${ASSET}`, archive],
-        ["/corrupt/SHA256SUMS.txt", Buffer.from(`${WRONG_DIGEST}  ${ASSET}\n`)],
+        [`/good/${MODEL_ASSET}`, FAKE_MODEL],
+        ["/corrupt/SHA256SUMS.txt", Buffer.from(archiveLine(WRONG_DIGEST) + modelLine(modelDigest))],
         [`/corrupt/${ASSET}`, archive],
+        ["/no-model/SHA256SUMS.txt", Buffer.from(archiveLine(archiveDigest))],
+        [`/no-model/${ASSET}`, archive],
+        ["/missing-model/SHA256SUMS.txt", goodSums],
+        [`/missing-model/${ASSET}`, archive],
+        ["/corrupt-model/SHA256SUMS.txt", Buffer.from(archiveLine(archiveDigest) + modelLine(WRONG_DIGEST))],
+        [`/corrupt-model/${ASSET}`, archive],
+        [`/corrupt-model/${MODEL_ASSET}`, FAKE_MODEL],
+        ["/interrupted-model/SHA256SUMS.txt", goodSums],
+        [`/interrupted-model/${ASSET}`, archive],
     ]);
 }
 

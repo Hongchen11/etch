@@ -4,6 +4,10 @@ set -eu
 repository="francogalfre/etch"
 install_directory="$HOME/.etch/bin"
 staged_binary="$install_directory/.etch.$$"
+model_asset="etch-meaning.bin"
+model_directory="$HOME/.etch/model"
+model_path="$model_directory/meaning.bin"
+staged_model="$model_directory/.meaning.$$"
 
 fail() {
     printf 'etch install: %s\n' "$1" >&2
@@ -62,6 +66,43 @@ install_binary() {
     mv -f "$staged_binary" "$install_directory/etch"
 }
 
+model_not_installed() {
+    printf 'etch meaning model not installed (%s): etch works by words until the installer runs again\n' "$1" >&2
+}
+
+model_is_installed() {
+    [ -f "$model_path" ] && [ "$(sha256_of "$model_path")" = "$1" ]
+}
+
+download_model() {
+    curl -fsSL --retry 3 --output "$work/$model_asset" "$release_url/$model_asset"
+}
+
+place_model() {
+    mkdir -p "$model_directory"
+    cp "$work/$model_asset" "$staged_model"
+    mv -f "$staged_model" "$model_path"
+}
+
+install_model() {
+    expected=$(awk -v name="$model_asset" '$2 == name { print $1 }' "$work/SHA256SUMS.txt")
+    if [ -z "$expected" ]; then
+        printf 'this release has no meaning model; etch works by words\n'
+        return
+    fi
+    if model_is_installed "$expected"; then return; fi
+    if ! download_model; then
+        model_not_installed "could not download $model_asset"
+        return
+    fi
+    if [ "$(sha256_of "$work/$model_asset")" != "$expected" ]; then
+        model_not_installed "checksum mismatch for $model_asset"
+        return
+    fi
+    place_model
+    printf 'installed %s\n' "$model_path"
+}
+
 print_path_hint() {
     case ":$PATH:" in
         *":$install_directory:"*) ;;
@@ -75,13 +116,14 @@ main() {
     choose_release_url
     asset="etch-$platform.tar.gz"
     work=$(mktemp -d)
-    trap 'rm -rf "$work"; rm -f "$staged_binary"' EXIT
+    trap 'rm -rf "$work"; rm -f "$staged_binary" "$staged_model"' EXIT
     download_file "$release_url/SHA256SUMS.txt" "$work/SHA256SUMS.txt"
     download_file "$release_url/$asset" "$work/$asset"
     verify_checksum "$work/$asset" "$work/SHA256SUMS.txt" "$asset"
     mkdir "$work/extracted"
     install_binary "$work/$asset" "$work/extracted" "$asset"
     printf 'installed %s/etch\n' "$install_directory"
+    install_model
     print_path_hint
     printf 'connect your agents with:\n  etch init\n'
 }
