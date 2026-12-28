@@ -1,5 +1,10 @@
+import re
+
 from core.payloads import CHANGES, CONTROLS, read_json
-from phases.scoring import judge_change, squeeze
+from phases.scoring import first_position, judge_change, squeeze
+
+# a tool may name what a memory replaced; that line is a label, not the old memory coming back
+REPLACED_LABEL = re.compile(r"^replaces #\d+: .*$", re.MULTILINE)
 
 
 def attempt_pair(session, pair, mode):
@@ -18,20 +23,23 @@ def attempt_pair(session, pair, mode):
 
 
 def judge_pair(session, pair, identifier):
-    results = session.search(pair["question"], 5)
-    verdict = judge_change(results, (pair["old_title"], pair["old_body"]), (pair["new_title"], pair["new_body"]))
+    found = "\n".join(session.search(pair["question"], 5))
+    results = [REPLACED_LABEL.sub("", found)]
+    old_markers = (pair["old_title"], pair["old_body"])
+    named_only = first_position(squeeze(found), old_markers) >= 0 and first_position(squeeze(results[0]), old_markers) < 0
+    verdict = judge_change(results, old_markers, (pair["new_title"], pair["new_body"]))
     try:
         history = session.history(identifier, pair)
     except (RuntimeError, ValueError):
         history = ""
-    return {"id": pair["id"], **verdict, "history_readable": squeeze(pair["old_body"]) in squeeze(history)}
+    return {"id": pair["id"], **verdict, "old_named_as_replaced": named_only, "history_readable": squeeze(pair["old_body"]) in squeeze(history)}
 
 
 def score_changes(session, mode):
     saved = [(pair, *attempt_pair(session, pair, mode)) for pair in read_json(CHANGES)]
     session.finish_seeding()
     rows = [{**judge_pair(session, pair, identifier), **({"save_error": error} if error else {})} for pair, identifier, error in saved]
-    counts = {key: sum(row[key] for row in rows) for key in ("current_first", "current_returned", "outdated_returned", "history_readable")}
+    counts = {key: sum(row[key] for row in rows) for key in ("current_first", "current_returned", "outdated_returned", "old_named_as_replaced", "history_readable")}
     missed = [row["id"] for row in rows if not row["current_first"]]
     outdated = [row["id"] for row in rows if row["outdated_returned"]]
     return {"pairs": len(rows), **counts, "not_current_first": missed, "outdated_pairs": outdated, "save_errors": sum("save_error" in row for row in rows), "rows": rows}
