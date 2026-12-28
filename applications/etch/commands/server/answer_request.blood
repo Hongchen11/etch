@@ -2,7 +2,7 @@ namespace etch
 
 const CONTEXT_MEMORY_LIMIT: u64 = 10
 
-fn answer_request(workspace: Workspace, agent: etch.memory.Agent, request: etch.mcp.Request) -> str needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } {
+fn answer_request(workspace: Workspace, agent: etch.memory.Agent, request: etch.mcp.Request) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     match request {
         .Initialize { id, protocol_version, .. } => etch.mcp.render_initialized(id, protocol_version, VERSION)
         .ListTools { id } => etch.mcp.render_tool_list(id)
@@ -25,22 +25,23 @@ fn answer_tool(id: str, outcome: Result<str, bsqlite.Error>) -> str {
     }
 }
 
-fn run_search_tool(workspace: Workspace, query: str, limit: u64) -> str needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+fn run_search_tool(workspace: Workspace, query: str, limit: u64) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
     let database = open_database_for_reading(workspace)?
     defer bsqlite.Database.close(move database)
-    let memories = search_memories(mut database, workspace.project, query, limit)?
+    let memories = search_memories(mut database, workspace, query, limit)?
     note_used_memories(workspace.configuration.journal_folder, memories)
 
     describe_search(mut database, workspace.project, query, memories)?
 }
 
-fn run_save_tool(workspace: Workspace, draft: etch.memory.Draft, replaces: Option<i64>) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+fn run_save_tool(workspace: Workspace, draft: etch.memory.Draft, replaces: Option<i64>) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
     let reader = open_database_for_reading(workspace)?
     defer bsqlite.Database.close(move reader)
     let database = open_database(workspace)?
     defer bsqlite.Database.close(move database)
     etch.store.make_commits_durable(mut database)?
     let outcome = save_memory(mut database, workspace.project, draft, replaces, current_time_in_seconds())?
+    fill_project_vectors(workspace.configuration, workspace.project, VECTORS_PER_CALL)
 
     describe_save(outcome)
 }

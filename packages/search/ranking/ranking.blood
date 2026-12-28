@@ -11,20 +11,14 @@ struct Corpus {
 }
 
 @derive(Copy)
-struct Score {
-    id: i64
-    relevance: f64
+pub struct WordScore {
+    pub id: i64
+    pub relevance: f64
+    pub coverage: f64
 }
 
 pub fn rank_candidates(query: str, candidates: Vec<Candidate>, limit: u64) -> Vec<i64> {
-    if candidates.is_empty() { return [] }
-
-    let query_terms = distinct_terms(query)
-    let profiles = profile_candidates(candidates, query_terms)
-    let corpus = measure_corpus(profiles, query_terms.len())
-
-    let scores = score_profiles(profiles, corpus)
-    scores.sort_by { left, right => compare_scores(left, right) }
+    let scores = score_candidates(query, candidates)
     scores.truncate(limit)
 
     let ids: Vec<i64> = []
@@ -33,6 +27,20 @@ pub fn rank_candidates(query: str, candidates: Vec<Candidate>, limit: u64) -> Ve
     }
 
     ids
+}
+
+// best first, coverage is the share of the query's rarity that the memory holds
+pub fn score_candidates(query: str, candidates: Vec<Candidate>) -> Vec<WordScore> {
+    if candidates.is_empty() { return [] }
+
+    let query_terms = distinct_terms(query)
+    let profiles = profile_candidates(candidates, query_terms)
+    let corpus = measure_corpus(profiles, query_terms.len())
+
+    let scores = score_profiles(profiles, corpus)
+    scores.sort_by { left, right => compare_scores(left, right) }
+
+    scores
 }
 
 fn profile_candidates(candidates: Vec<Candidate>, query_terms: Vec<str>) -> Vec<Profile> {
@@ -70,12 +78,12 @@ fn measure_rarity(profiles: Vec<Profile>, position: u64) -> f64 {
     (1.0 + (missing.to_f64() + 0.5) / (containing.to_f64() + 0.5)).ln()
 }
 
-fn score_profiles(profiles: Vec<Profile>, corpus: Corpus) -> Vec<Score> {
-    let scores: Vec<Score> = []
+fn score_profiles(profiles: Vec<Profile>, corpus: Corpus) -> Vec<WordScore> {
+    let scores: Vec<WordScore> = []
 
     for profile in profiles {
         let relevance = score_terms(profile, corpus) * boost_for_uses(profile.use_count)
-        scores.push(Score { id: profile.id, relevance: relevance })
+        scores.push(WordScore { id: profile.id, relevance: relevance, coverage: measure_coverage(profile, corpus) })
     }
 
     scores
@@ -94,12 +102,25 @@ fn score_terms(profile: Profile, corpus: Corpus) -> f64 {
     total
 }
 
+fn measure_coverage(profile: Profile, corpus: Corpus) -> f64 {
+    let held = 0.0
+    let asked = 0.0
+
+    for position in 0..profile.frequencies.len() {
+        asked += corpus.rarities[position]
+        if profile.frequencies[position] > 0.0 { held += corpus.rarities[position] }
+    }
+    if asked == 0.0 { return 0.0 }
+
+    held / asked
+}
+
 fn boost_for_uses(use_count: u64) -> f64 {
     1.0 + BOOST_PER_USE * std.num.min(use_count, MOST_BOOSTED_USES).to_f64()
 }
 
 // ties go to the newer memory so the order never depends on the input
-fn compare_scores(left: Score, right: Score) -> Ordering {
+fn compare_scores(left: WordScore, right: WordScore) -> Ordering {
     if left.relevance > right.relevance { return .Less }
     if left.relevance < right.relevance { return .Greater }
 

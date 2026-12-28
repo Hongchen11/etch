@@ -1,0 +1,9 @@
+namespace etch.store
+
+// vectors are derived from the memories, a chunk holds the fixed size records of one project
+fn vector_statements() -> Vec<str> {
+    [
+        "CREATE TABLE vector_chunks (id INTEGER PRIMARY KEY, project TEXT NOT NULL, model INTEGER NOT NULL, record_bytes INTEGER NOT NULL, records BLOB NOT NULL)",
+        "CREATE INDEX vector_chunks_by_project ON vector_chunks (project)",
+    ]
+}

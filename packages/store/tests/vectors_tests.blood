@@ -1,0 +1,101 @@
+namespace etch.store
+
+const FIXTURE_MODEL: str = "packages/meaning/tests/fixtures/model.bin"
+const OTHER_PROJECT: str = "/code/blog"
+
+fn read_model() -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.read(FIXTURE_MODEL)?
+}
+
+fn parse_model(model: [u8]) -> etch.meaning.Layout fails { bsqlite.Error } {
+    let parsed = try etch.meaning.parse_layout(model)
+    let .Ok(layout) = parsed else { fail bsqlite.Error.NotFound }
+
+    layout
+}
+
+fn embed_query(model: [u8], layout: etch.meaning.Layout) -> etch.meaning.Vector fails { bsqlite.Error } {
+    let .Some(query) = etch.meaning.embed_text(model, layout, "use pnpm in this repository") else { fail bsqlite.Error.NotFound }
+
+    query
+}
+
+fn measured_ids(mut database: bsqlite.Database, project: str, model: [u8], layout: etch.meaning.Layout) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let ids: Vec<i64> = []
+    for near in measure_closeness(mut database, project, layout, embed_query(model, layout)?)? {
+        ids.push(near.id)
+    }
+    ids.sort_by { left, right => left.cmp(right) }
+
+    ids
+}
+
+test "a fill stores one vector for each current memory of its project" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+        let model = read_model()?
+        let layout = parse_model(model.view_of())?
+
+        let _ = insert_memory(mut store.database, PROJECT, goal("use pnpm in this repository", "s1"), 10)?
+        let _ = insert_memory(mut store.database, PROJECT, goal("database server error", "s1"), 20)?
+        let _ = insert_memory(mut store.database, OTHER_PROJECT, goal("deployment pipeline", "s2"), 30)?
+
+        assert fill_missing_vectors(mut store.database, PROJECT, model.view_of(), layout, 10)? == 2
+        assert fill_missing_vectors(mut store.database, PROJECT, model.view_of(), layout, 10)? == 0
+        assert measured_ids(mut store.database, PROJECT, model.view_of(), layout)? == [1, 2]
+        assert measured_ids(mut store.database, OTHER_PROJECT, model.view_of(), layout)?.is_empty()
+    }
+}
+
+test "a fill stops at its limit and starts with the newest memory" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+        let model = read_model()?
+        let layout = parse_model(model.view_of())?
+
+        let _ = insert_memory(mut store.database, PROJECT, goal("use pnpm in this repository", "s1"), 10)?
+        let _ = insert_memory(mut store.database, PROJECT, goal("database server error", "s1"), 20)?
+
+        assert fill_missing_vectors(mut store.database, PROJECT, model.view_of(), layout, 1)? == 1
+        assert measured_ids(mut store.database, PROJECT, model.view_of(), layout)? == [2]
+    }
+}
+
+test "replaced and deleted memories are never measured" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+        let model = read_model()?
+        let layout = parse_model(model.view_of())?
+
+        let .Some(old) = insert_memory(mut store.database, PROJECT, goal("use npm in this repository", "s1"), 10)? else { fail bsqlite.Error.NotFound }
+        let .Some(new) = insert_memory(mut store.database, PROJECT, goal("use pnpm in this repository", "s1"), 20)? else { fail bsqlite.Error.NotFound }
+        assert fill_missing_vectors(mut store.database, PROJECT, model.view_of(), layout, 10)? == 2
+
+        supersede_memory(mut store.database, old, new)?
+        assert measured_ids(mut store.database, PROJECT, model.view_of(), layout)? == [new]
+
+        assert delete_memory(mut store.database, new)?.is_some()
+        assert measured_ids(mut store.database, PROJECT, model.view_of(), layout)? == [old]
+        assert find_closest_memories(mut store.database, PROJECT, model.view_of(), layout, "use pnpm", 10)?.len() == 1
+    }
+}
+
+test "a new model replaces the vectors of the old one" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+        let model = read_model()?
+        let layout = parse_model(model.view_of())?
+        let newer = parse_model(model.view_of())?
+        newer.fingerprint = layout.fingerprint ^ 1024
+
+        let _ = insert_memory(mut store.database, PROJECT, goal("use pnpm in this repository", "s1"), 10)?
+        assert fill_missing_vectors(mut store.database, PROJECT, model.view_of(), layout, 10)? == 1
+        assert fill_missing_vectors(mut store.database, PROJECT, model.view_of(), newer, 10)? == 1
+        assert measured_ids(mut store.database, PROJECT, model.view_of(), newer)? == [1]
+        assert measured_ids(mut store.database, PROJECT, model.view_of(), layout)?.is_empty()
+    }
+}

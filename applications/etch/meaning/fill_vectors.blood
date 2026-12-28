@@ -1,0 +1,22 @@
+namespace etch
+
+const VECTORS_PER_CALL: u64 = 512
+
+// words still work without vectors, so a failure here is only reported
+fn fill_project_vectors(configuration: Configuration, project: str, limit: u64) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let map = map_model(model_path(configuration))
+    defer unmap_model(move map)
+    let .Some(layout) = read_layout(map.view_of()) else { return }
+
+    store_project_vectors(configuration.database_path, project, map.view_of(), layout, limit) catch { error => log_error("cannot store the meaning vectors, database error ${error}") }
+}
+
+// the reader keeps the log open, so closing the writer waits for no sync
+fn store_project_vectors(database_path: str, project: str, model: [u8], layout: etch.meaning.Layout, limit: u64) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let reader = etch.store.open_store_for_reading(database_path)?
+    defer bsqlite.Database.close(move reader)
+    let database = etch.store.open_store(database_path)?
+    defer bsqlite.Database.close(move database)
+
+    let _ = etch.store.fill_missing_vectors(mut database, project, model, layout, limit)?
+}

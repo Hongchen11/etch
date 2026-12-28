@@ -25,7 +25,7 @@ test "upgrading keeps every memory, its history and the search index" {
         let database = open_store(path)?
         defer bsqlite.Database.close(move database)
 
-        assert read_schema_version(mut database)? == 3
+        assert read_schema_version(mut database)? == 4
         assert count_memories(mut database)? == 3
         let .Some(old) = read_memory(mut database, 1)? else { fail bsqlite.Error.NotFound }
         assert old.superseded_by == .Some(2) && old.use_count == 4 && old.created_at_in_seconds == 10
@@ -74,7 +74,7 @@ test "upgrading a version 2 store keeps its memories and reads them through the 
         let database = open_store(path)?
         defer bsqlite.Database.close(move database)
 
-        assert read_schema_version(mut database)? == 3
+        assert read_schema_version(mut database)? == 4
         assert count_memories(mut database)? == 3
         assert list_replaced_by(mut database, 2)?.len() == 1
         assert list_newest_entries(mut database, PROJECT, 10)?.len() == 2

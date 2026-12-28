@@ -1,0 +1,25 @@
+namespace etch
+
+fn model_path(configuration: Configuration) -> str {
+    "${configuration.etch_folder}/model/meaning.bin"
+}
+
+// mapped read only, only the pages a text touches are read. Empty when there is no model
+fn map_model(path: str) -> std.ReadMap needs { std.sys.Fs } {
+    let mapped = try std.sys.Fs.mmap_ro_os(std.path.OsPath.from_str(path))
+    match (move mapped) {
+        .Ok(map) => map
+        .Err(_) => std.ReadMap.empty()
+    }
+}
+
+fn unmap_model(move map: std.ReadMap) needs { std.sys.Stdio } {
+    std.ReadMap.close(move map) catch { error => std.sys.Stdio.eprintln("etch: cannot unmap the meaning model (${error})") }
+}
+
+fn read_layout(model: [u8]) -> Option<etch.meaning.Layout> {
+    let parsed = try etch.meaning.parse_layout(model)
+    let .Ok(layout) = parsed else { return .None }
+
+    .Some(layout)
+}

@@ -1,0 +1,114 @@
+namespace etch.store
+
+struct PendingVector {
+    id: i64
+    packed: Vec<u8>
+}
+
+// embeds the newest current memories that have no vector of this model, outside the write lock
+pub fn fill_missing_vectors(mut database: bsqlite.Database, project: str, model: [u8], layout: etch.meaning.Layout, limit: u64) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let missing = list_missing_ids(mut database, project, model_version(layout))?
+    if missing.is_empty() || limit == 0 { return 0 }
+
+    let pending = embed_memories(mut database, missing, model, layout, limit)?
+    execute(mut database, "BEGIN IMMEDIATE")?
+
+    match (try store_pending(mut database, project, layout, pending)) {
+        .Ok(stored) => {
+            execute(mut database, "COMMIT")?
+            stored
+        }
+        .Err(error) => {
+            execute(mut database, "ROLLBACK")?
+            fail error
+        }
+    }
+}
+
+// newest first, so a partial fill serves what an agent most likely asks about
+fn list_missing_ids(mut database: bsqlite.Database, project: str, version: i64) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let stored: Set<u64> = Set.new()
+    for chunk in read_vector_chunks(mut database, project)? {
+        if chunk.model != version { continue }
+        for position in 0..count_records(chunk) {
+            let _ = stored.insert(record_id(chunk, position))
+        }
+    }
+
+    let missing: Vec<i64> = []
+    for id in list_live_ids(mut database, project, std.i64.MAX.to_u64())? {
+        if !stored.contains(id.to_u64()) { missing.push(id) }
+    }
+    missing.sort_by { left, right => right.cmp(left) }
+
+    missing
+}
+
+fn embed_memories(mut database: bsqlite.Database, ids: Vec<i64>, model: [u8], layout: etch.meaning.Layout, limit: u64) -> Vec<PendingVector> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let pending: Vec<PendingVector> = []
+
+    for id in ids {
+        if pending.len() == limit { break }
+        let .Some(memory) = read_memory(mut database, id)? else { continue }
+        pending.push(PendingVector { id: id, packed: embed_memory(model, layout, memory) })
+    }
+
+    pending
+}
+
+// a text the model knows nothing about keeps an empty vector, so it is not embedded again
+fn embed_memory(model: [u8], layout: etch.meaning.Layout, memory: etch.memory.Memory) -> Vec<u8> {
+    let text = "${memory.draft.title}\n${memory.draft.body}"
+    let .Some(vector) = etch.meaning.embed_text(model, layout, text) else { return Vec.filled(etch.meaning.packed_vector_bytes(layout.dimensions), 0) }
+
+    etch.meaning.pack_vector(vector)
+}
+
+// another process may have filled or forgotten some of them meanwhile
+fn store_pending(mut database: bsqlite.Database, project: str, layout: etch.meaning.Layout, pending: Vec<PendingVector>) -> u64 needs { std.sys.Fs } fails { bsqlite.Error } {
+    let version = model_version(layout)
+    delete_other_models(mut database, project, version)?
+
+    let wanted: Set<i64> = Set.new()
+    for id in list_missing_ids(mut database, project, version)? {
+        let _ = wanted.insert(id)
+    }
+
+    let record_bytes = RECORD_ID_BYTES + etch.meaning.packed_vector_bytes(layout.dimensions)
+    let open_chunk = find_open_chunk(mut database, project, record_bytes)?
+    let records = std.bytes.Bytes.new()
+    records.push_bytes(open_chunk.records.view_of())
+
+    let chunk_id = open_chunk.id
+    let stored: u64 = 0
+    for vector in pending {
+        if !wanted.contains(vector.id) { continue }
+        if records.len() == RECORDS_PER_CHUNK * record_bytes {
+            write_chunk(mut database, project, chunk_id, version, record_bytes, records.view_of())?
+            records.clear()
+            chunk_id = 0
+        }
+        push_record(mut records, vector.id, vector.packed.view_of())
+        stored += 1
+    }
+
+    if stored > 0 { write_chunk(mut database, project, chunk_id, version, record_bytes, records.view_of())? }
+
+    stored
+}
+
+// the last chunk while it has room, otherwise an empty one with no row yet
+fn find_open_chunk(mut database: bsqlite.Database, project: str, record_bytes: u64) -> VectorChunk needs { std.sys.Fs } fails { bsqlite.Error } {
+    let chunks = read_vector_chunks(mut database, project)?
+
+    if !chunks.is_empty() {
+        let last = chunks.len() - 1
+        if chunks[last].record_bytes == record_bytes && count_records(chunks[last]) < RECORDS_PER_CHUNK { return chunks.pop() ?? empty_chunk(record_bytes) }
+    }
+
+    empty_chunk(record_bytes)
+}
+
+fn empty_chunk(record_bytes: u64) -> VectorChunk {
+    VectorChunk { id: 0, model: 0, record_bytes: record_bytes, records: [] }
+}

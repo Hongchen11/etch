@@ -4,6 +4,12 @@ namespace etch
 struct RecordedHook {
     session_index: str
     cleanup: Option<Configuration>
+    unmeasured: Option<SessionProject>
+}
+
+struct SessionProject {
+    configuration: Configuration
+    project: str
 }
 
 fn record_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> RecordedHook needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
@@ -24,7 +30,7 @@ fn record_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in
 }
 
 fn nothing_to_reply() -> RecordedHook {
-    RecordedHook { session_index: "", cleanup: .None }
+    RecordedHook { session_index: "", cleanup: .None, unmeasured: .None }
 }
 
 fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> RecordedHook needs { std.sys.Clock, std.sys.Env, std.sys.Fs } fails { ConfigurationError, std.sys.IoError, bsqlite.Error } {
@@ -36,10 +42,13 @@ fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_
     let configuration = resolve_configuration(request.database_flag, event.project)?
     etch.store.append_event(configuration.journal_folder, event)?
 
-    if event.kind == .Answer || event.kind == .SessionEnd { distill_session(configuration, event, now_in_seconds)? }
+    if event.kind == .Answer || event.kind == .SessionEnd {
+        distill_session(configuration, event, now_in_seconds)?
+        return RecordedHook { session_index: "", cleanup: .None, unmeasured: .Some(SessionProject { configuration: move configuration, project: event.project.clone() }) }
+    }
     if event.kind != .SessionStart { return nothing_to_reply() }
 
     let session_index = read_session_index(configuration, event.project)?
 
-    RecordedHook { session_index: session_index, cleanup: .Some(move configuration) }
+    RecordedHook { session_index: session_index, cleanup: .Some(move configuration), unmeasured: .None }
 }
