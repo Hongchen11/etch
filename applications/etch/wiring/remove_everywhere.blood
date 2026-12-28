@@ -8,7 +8,7 @@ fn remove_from_every_agent(machine: Machine, mut lines: Vec<str>) -> u8 needs { 
         let scoped = machine.clone()
         scoped.scope = scope
 
-        for agent in supported_agents() {
+        for agent in etch.setup.supported_agents() {
             let reports = disconnect_agent(scoped, agent)?
             if has_problem(reports) { status = 1 }
             if !has_problem(reports) && !has_change(reports) { continue }

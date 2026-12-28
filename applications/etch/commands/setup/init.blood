@@ -69,8 +69,15 @@ fn parse_init_options(arguments: Vec<str>) -> InitOptions fails { UsageError } {
 
 fn require_agent(name: str) -> etch.memory.Agent fails { UsageError } {
     let .Some(agent) = etch.memory.parse_agent(name) else {
-        fail UsageError { message: "unknown agent $name, use claude-code, codex, cursor, gemini or opencode" }
+        fail UsageError { message: "unknown agent $name, use one of: ${agent_names()}" }
     }
 
     agent
+}
+
+fn agent_names() -> str {
+    let names: Vec<str> = []
+    for agent in etch.setup.supported_agents() { names.push(etch.memory.agent_name(agent)) }
+
+    std.text.join(names, ", ")
 }

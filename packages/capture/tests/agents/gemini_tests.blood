@@ -34,3 +34,9 @@ test "a gemini prompt and answer keep their text" {
     assert answer.kind == .Answer
     assert answer.body == "Done."
 }
+
+test "the session context gemini puts in a prompt is not stored" {
+    let event = parse_gemini("BeforeAgent", r#"{"prompt":"<hook_context>Etch memory of this project:\n#2 preference: never use npm\n</hook_context>\n\nAdd a cart"}"#)
+
+    assert event.body == "Add a cart"
+}

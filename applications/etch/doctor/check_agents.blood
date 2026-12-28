@@ -27,14 +27,19 @@ fn describe_agent(agent: etch.memory.Agent, wiring: AgentWiring, activities: Vec
         return
     }
 
-    let last_event = describe_last_event(agent, activities, now_in_seconds)
-    diagnosis.lines.push("$title: hooks ${state_word(wiring.has_hooks)}, MCP ${state_word(wiring.has_mcp)}, $last_event")
+    let captures = etch.setup.agent_profile(agent).captures_automatically
+    let state = if captures {
+        "hooks ${state_word(wiring.has_hooks)}, MCP ${state_word(wiring.has_mcp)}, ${describe_last_event(agent, activities, now_in_seconds)}"
+    } else {
+        "MCP ${state_word(wiring.has_mcp)}, MCP only, no automatic capture"
+    }
+    diagnosis.lines.push("$title: $state")
     for message in wiring.unreadable {
         report_problem(mut diagnosis, message, "repair that file, then $command")
     }
     if !wiring.unreadable.is_empty() { return }
 
-    if !wiring.has_hooks || !wiring.has_mcp {
+    if (captures && !wiring.has_hooks) || !wiring.has_mcp {
         report_problem(mut diagnosis, "part of the setup is missing", command)
     } else if wiring.is_outdated {
         report_problem(mut diagnosis, "it runs another copy of etch", command)

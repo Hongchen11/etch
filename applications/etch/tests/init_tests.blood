@@ -1,6 +1,6 @@
 namespace etch
 
-test "init connects the five agents, keeps other hooks and changes nothing twice" {
+test "init connects every agent, keeps other hooks and changes nothing twice" {
     provide { std.sys.Host } {
         let directory = std.r#test.TempDir.with_prefix("etch-init")?
         defer { let _ = try std.r#test.TempDir.close(move directory) }
@@ -9,13 +9,13 @@ test "init connects the five agents, keeps other hooks and changes nothing twice
         let machine = fixture_machine(home)
         let lines: Vec<str> = []
 
-        assert connect_agents(machine, supported_agents(), mut lines)? == 0
+        assert connect_agents(machine, etch.setup.supported_agents(), mut lines)? == 0
         let first = snapshot_files(home)?
         let again: Vec<str> = []
-        assert connect_agents(machine, supported_agents(), mut again)? == 0
+        assert connect_agents(machine, etch.setup.supported_agents(), mut again)? == 0
 
         assert snapshot_files(home)? == first
-        assert std.text.join(again, "\n").contains("Claude Code: no changes")
+        assert std.text.join(again, "\n").contains("Claude Code: already connected, automatic capture")
         assert std.sys.Fs.read_text("$home/.claude/settings.json")?.contains("notify-send done")
         assert std.sys.Fs.read_text("$home/.claude/settings.json")?.contains("$TEST_BINARY hook Stop --agent claude-code")
         assert std.sys.Fs.read_text("$home/.claude.json")?.contains("files-mcp")
@@ -34,7 +34,7 @@ test "uninstall after init leaves every file as it was and missing files missing
         let machine = fixture_machine(home)
         let lines: Vec<str> = []
 
-        assert connect_agents(machine, supported_agents(), mut lines)? == 0
+        assert connect_agents(machine, etch.setup.supported_agents(), mut lines)? == 0
         assert remove_from_every_agent(machine, mut lines)? == 0
 
         assert snapshot_files(home)? == original
@@ -128,5 +128,37 @@ test "uninstall after the program moved leaves no backup of etch entries" {
         assert remove_from_every_agent(machine, mut lines)? == 0
 
         assert snapshot_files(home)?.is_empty()
+    }
+}
+
+test "init says in one line what each agent gets and what to do next" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-lines")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let machine = fixture_machine(directory.path())
+        let lines: Vec<str> = []
+
+        assert connect_agents(machine, [.Codex, .Zed], mut lines)? == 0
+
+        let report = std.text.join(lines, "\n")
+        assert report.starts_with("Codex: connected, automatic capture\nZed: connected, MCP only (search and save, no automatic capture)\n\nNext:")
+        assert report.contains("run /hooks once")
+    }
+}
+
+test "a moved configuration folder is found and used" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-moved-folder")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        std.sys.Fs.make_dir_all("$home/elsewhere")?
+        let machine = fixture_machine("$home/user")
+        machine.moved_folders = [MovedFolder { folder: ".copilot", path: "$home/elsewhere" }]
+        let lines: Vec<str> = []
+
+        assert find_installed_agents(machine)? == [.Copilot]
+        assert connect_agents(machine, [.Copilot], mut lines)? == 0
+
+        assert std.sys.Fs.exists("$home/elsewhere/mcp-config.json")?
     }
 }

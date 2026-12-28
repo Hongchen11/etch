@@ -11,10 +11,7 @@ fn choose_agents(machine: Machine, requested: Vec<etch.memory.Agent>, asks_nothi
     if found.is_empty() {
         fail SetupStop { message: "No coding agent found. Name one: etch init --agent claude-code" }
     }
-    if asks_nothing { return found }
-    if !std.sys.Stdio.is_tty(0) {
-        fail SetupStop { message: "Not a terminal, nothing changed. Run: etch init --yes (or --agent <name>)" }
-    }
+    if asks_nothing || !std.sys.Stdio.is_tty(0) { return found }
 
     ask_which_agents(found)?
 }

@@ -18,7 +18,7 @@ const OTHER_SERVERS: str = """
     """
 
 fn fixture_machine(home: str) -> Machine {
-    Machine { home: home.clone(), project: "", search_path: [], codex_home: .None, binary: TEST_BINARY.clone(), scope: .User, keeps_database_in_project: false }
+    Machine { home: home.clone(), project: "", search_path: [], moved_folders: [], binary: TEST_BINARY.clone(), scope: .User, keeps_database_in_project: false }
 }
 
 fn fixture_configuration(home: str) -> Configuration {
