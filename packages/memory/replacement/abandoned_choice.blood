@@ -11,6 +11,17 @@ fn drops_what_it_used(old: Draft, new: Draft) -> bool {
     false
 }
 
+// not proof enough to hide the old rule, enough to ask about it
+fn drops_a_word_of(old: Draft, new: Draft) -> bool {
+    let old_words = split_words(std.text.lower(old.title))
+
+    for name in list_dropped_names(std.text.lower("${new.title}\n${new.body}")) {
+        if old_words.contains(name) { return true }
+    }
+
+    false
+}
+
 fn list_dropped_names(text: str) -> Vec<str> {
     let markers: Vec<str> = ["instead of ", "moved from ", "switched from ", "en vez de ", "en lugar de "]
     let names: Vec<str> = []

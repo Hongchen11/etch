@@ -1,0 +1,30 @@
+namespace etch.store
+
+const CONFLICT_CANDIDATE_LIMIT: u64 = 500
+
+// the one place that decides which current memories the agent should look at
+pub fn find_possible_conflicts(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, written_id: i64, limit: u64) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let restated_ids = find_restated_versions(mut database, project, draft, written_id)?
+    let conflicts: Vec<etch.memory.Memory> = []
+
+    for memory in list_memories(mut database, .Some(project.clone()), .None, CONFLICT_CANDIDATE_LIMIT)? {
+        if conflicts.len() >= limit { break }
+        if memory.id == written_id { continue }
+        if restated_ids.contains(memory.id) || etch.memory.is_similar_subject(memory.draft, draft) { conflicts.push(memory.clone()) }
+    }
+
+    conflicts
+}
+
+// saying an old version again contradicts whatever replaced it
+fn find_restated_versions(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, written_id: i64) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), bsqlite.OwnedVal.text(draft.title), bsqlite.OwnedVal.text(draft.body), .Int(written_id)]
+    let rows = database.query_params("SELECT id FROM memories WHERE project = ? AND title = ? AND body = ? AND id != ? AND superseded_by IS NOT NULL", parameters.view_of())?
+    let current_ids: Vec<i64> = []
+
+    for row in 0..rows.len() {
+        current_ids.push(find_current_version(mut database, integer_at(rows, row, 0))?)
+    }
+
+    current_ids
+}

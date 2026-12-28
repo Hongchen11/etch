@@ -1,0 +1,14 @@
+namespace etch.store
+
+test "a distilled restatement of a stored fact is not stored twice" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let _ = save(mut store.database, "use Redis for the cache", "fast", .None)?
+        let restated = decision("we use Redis for the cache", "we use Redis for the cache")
+
+        assert !keep_distilled_draft(mut store.database, PROJECT, restated, 20)?
+        assert keep_distilled_draft(mut store.database, PROJECT, decision("use Redis for the queue", "queue"), 30)?
+    }
+}

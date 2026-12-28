@@ -13,7 +13,7 @@ pub fn describe_saved_memory(id: i64, is_new: bool, replaced: Vec<etch.memory.Me
     for memory in related {
         text.push(" #${memory.id} ${memory.draft.title};")
     }
-    text.push(" if #$id outdates one, repeat this save with replaces: <its id>")
+    text.push("\nif one is outdated, save again with replaces: <its id>")
 
     text
 }

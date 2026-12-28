@@ -81,7 +81,7 @@ test "saving reports what it replaced and what looks similar" {
     assert describe_saved_memory(5, true, [], []) == "saved #5"
     assert describe_saved_memory(5, false, [], []) == "already saved as #5"
     assert describe_saved_memory(5, true, [old.clone()], []) == "saved #5, replaced #12: cart \"dupes\""
-    assert describe_saved_memory(5, true, [], [old.clone()]).contains("#12 cart")
+    assert describe_saved_memory(5, true, [], [old.clone()]) == "saved #5\nsimilar: #12 cart \"dupes\";\nif one is outdated, save again with replaces: <its id>"
 }
 
 test "a search hit names what it replaced" {

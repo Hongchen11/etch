@@ -10,7 +10,7 @@ pub fn is_replaced_by(old: Draft, new: Draft) -> bool {
     match old.kind {
         .Goal => false
         .Fix => is_same_fix(old, new)
-        .Preference | .Decision => is_changed_subject(old, new)
+        .Preference | .Decision => is_same_fact(old, new) || is_changed_subject(old, new)
     }
 }
 

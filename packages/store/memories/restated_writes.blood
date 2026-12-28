@@ -1,0 +1,14 @@
+namespace etch.store
+
+const RESTATEMENT_CANDIDATE_LIMIT: u64 = 500
+
+// the same title with a new body is a new version, not a restatement
+fn states_stored_fact(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft) -> bool needs { std.sys.Fs } fails { bsqlite.Error } {
+    if draft.kind != .Preference && draft.kind != .Decision { return false }
+
+    for memory in list_memories(mut database, .Some(project.clone()), .None, RESTATEMENT_CANDIDATE_LIMIT)? {
+        if memory.draft.title != draft.title && etch.memory.is_same_fact(memory.draft, draft) { return true }
+    }
+
+    false
+}
