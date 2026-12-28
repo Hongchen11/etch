@@ -1,5 +1,6 @@
 {
   "etch": [],
+  "etch_words": [],
   "engram": ["It keeps every prompt, and it has a terminal UI and sync."],
   "claude_mem": ["Found 34 of 36 answers in the same saved memories, Etch found 32.", "A second model can write memories from a whole session (not measured here). It has a web viewer."],
   "agentmemory": ["Found 34 of 36 answers in the same saved memories, Etch found 32."],

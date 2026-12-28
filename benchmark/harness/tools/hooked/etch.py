@@ -1,4 +1,4 @@
-# ETCH_BIN points at a release build of the binary
+# ETCH_BIN points at a release build of the binary, ETCH_MODEL at its meaning model
 import json
 import os
 import re
@@ -14,6 +14,7 @@ class Tool(Adapter):
     label = "Etch"
     capture = "hooks record every event, rules keep what matters, no model"
     has_hooks = True
+    has_meaning_model = True
 
     def binary(self, sandbox):
         return os.path.join(sandbox.prefix, "bin", "etch")
@@ -21,13 +22,16 @@ class Tool(Adapter):
     def install(self, sandbox):
         os.makedirs(os.path.dirname(self.binary(sandbox)), exist_ok=True)
         shutil.copy(os.environ["ETCH_BIN"], self.binary(sandbox))
+        if self.has_meaning_model:
+            install_meaning_model(sandbox)
         sandbox.run([self.binary(sandbox), "init", "--agent", "claude-code"])
 
     def version(self, sandbox):
         return f"{sandbox.run([self.binary(sandbox), 'version']).strip()}, commit {os.environ.get('ETCH_COMMIT', 'unknown')}"
 
     def excluded_paths(self, sandbox):
-        return [os.path.join(sandbox.home, ".etch")]
+        state = os.path.join(sandbox.home, ".etch")
+        return [os.path.join(state, name) for name in os.listdir(state) if name != "model"]
 
     def hooks(self, sandbox):
         with open(os.path.join(sandbox.home, ".claude", "settings.json")) as settings_file:
@@ -38,6 +42,12 @@ class Tool(Adapter):
 
     def session(self, sandbox, project):
         return EtchSession(self, sandbox, project)
+
+
+def install_meaning_model(sandbox):
+    folder = os.path.join(sandbox.home, ".etch", "model")
+    os.makedirs(folder, exist_ok=True)
+    shutil.copy(os.environ["ETCH_MODEL"], os.path.join(folder, "meaning.bin"))
 
 
 class EtchSession(McpSession):

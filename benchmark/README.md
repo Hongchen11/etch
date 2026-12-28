@@ -24,6 +24,7 @@ It needs Blood, Node 22 or newer, Bun, uv, jq, curl and about 4 GB of free disk.
 | Memory | Proportional set size of every process of the tool, while in use and after 5 idle minutes. |
 | Installed size | Everything installed or downloaded, without runtimes, package caches and stored memories. |
 | Tokens | Counted with `o200k_base` from tiktoken, the same for every tool. It is not Claude's tokenizer. |
+| Etch | Installed as `install.sh` delivers it: the binary and the meaning model at `~/.etch/model/meaning.bin`, both counted in size and memory. A second row, `Etch without the model`, has the binary only. |
 | Recall | 42 memories (`dataset/seed_memories.json`) saved through each tool, then 36 questions. A question is answered when all its keywords are in the top 5. |
 | Captured recall | 12 sessions replayed through the tool's hooks, without a model, then the same questions. |
 | Changed decisions | 24 pairs in `dataset/changes/decisions.json`. Each title states its value, as Etch's instructions ask of an agent. 11 new texts mention the old value, 13 do not. Two trials, below. |

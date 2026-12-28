@@ -17,7 +17,7 @@ from tools.registry import TOOL_MODULES
 REPOSITORY = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 RESULTS = os.path.join(REPOSITORY, "benchmark", "results")
 # tools are interleaved inside a group, and Etch is in every group as the common reference
-GROUPS = (("etch", "engram", "claude_mem", "mcp_memory", "notes_grep"), ("etch", "agentmemory", "mem0"), ("etch", "basic_memory", "memory_service"))
+GROUPS = (("etch", "etch_words", "engram", "claude_mem", "mcp_memory", "notes_grep"), ("etch", "agentmemory", "mem0"), ("etch", "basic_memory", "memory_service"))
 
 
 def build_etch():
@@ -27,6 +27,14 @@ def build_etch():
     binary = os.path.join(REPOSITORY, "build", "etch")
     subprocess.run(["blood", "build", "etch.main", "--release", "-o", binary], cwd=REPOSITORY, check=True)
     os.environ["ETCH_BIN"] = binary
+
+
+def build_meaning_model():
+    if "ETCH_MODEL" in os.environ:
+        return
+    model = os.path.join(REPOSITORY, "build", "etch-meaning.bin")
+    subprocess.run(["uv", "run", "tools/meaning/build_model.py", "--output", model], cwd=REPOSITORY, check=True)
+    os.environ["ETCH_MODEL"] = model
 
 
 def read_options():
@@ -44,6 +52,7 @@ def main():
     if not options.dry_run and not wait_for_quiet(options.max_load, 60):
         sys.exit(f"refusing to start: load average {os.getloadavg()[0]:.2f} is above {options.max_load}. Wait, or use --dry-run.")
     build_etch()
+    build_meaning_model()
     wanted = options.tools.split(",") if options.tools else list(TOOL_MODULES)
     folder = os.path.join(RESULTS, "dry-run") if options.dry_run else RESULTS
     results = read_saved_results(folder)
