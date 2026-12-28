@@ -9,6 +9,8 @@ export function runBinary(binaryPath: string, args: string[]): Promise<void> {
         forwardSignals(child);
         child.on("error", reject);
         child.on("exit", (code, signal) => {
+            stopForwardingSignals();
+
             if (signal) {
                 endWithSignal(signal);
                 resolve();
@@ -28,8 +30,10 @@ function forwardSignals(child: ChildProcess): void {
     }
 }
 
-function endWithSignal(signal: NodeJS.Signals): void {
+function stopForwardingSignals(): void {
     for (const forwarded of FORWARDED_SIGNALS) process.removeAllListeners(forwarded);
+}
 
+function endWithSignal(signal: NodeJS.Signals): void {
     process.kill(process.pid, signal);
 }

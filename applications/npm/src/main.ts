@@ -7,7 +7,8 @@ import { meaningModelPath } from "./model/meaning-model.js";
 import { readPackageVersion } from "./version/package-version.js";
 import { runBinary } from "./process/run-binary.js";
 
-const INTERACTIVE_COMMANDS = new Set(["init"]);
+const HELP_FLAGS = new Set(["--help", "-h"]);
+const USAGE_EXIT_CODE = 2;
 
 async function main(): Promise<void> {
     const home = os.homedir();
@@ -17,9 +18,13 @@ async function main(): Promise<void> {
 
     await ensureBinary(binaryPath, packageVersion, process.env);
 
-    if (INTERACTIVE_COMMANDS.has(args[0])) await ensureMeaningModel(meaningModelPath(home), packageVersion, process.env);
-
     await runBinary(binaryPath, args);
+
+    if (isValidInit(args)) await ensureMeaningModel(meaningModelPath(home), packageVersion, process.env);
+}
+
+function isValidInit([command, firstOption]: string[]): boolean {
+    return command === "init" && !HELP_FLAGS.has(firstOption) && process.exitCode !== USAGE_EXIT_CODE;
 }
 
 main().catch((error: Error) => {

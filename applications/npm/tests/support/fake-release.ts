@@ -8,7 +8,7 @@ import path from "node:path";
 import { sha256Hex } from "../../src/release/checksum.js";
 import { releasePlatformFor } from "../../src/release/platform.js";
 
-const FAKE_BINARY = ["#!/bin/sh", 'echo "args:$*"', 'case "$1" in', "  exit) exit 7 ;;", "  signal) kill -TERM $$ ;;", "esac", ""].join("\n");
+const FAKE_BINARY = ["#!/bin/sh", 'echo "args:$*"', 'case "$1" in', "  exit) exit 7 ;;", "  signal) kill -TERM $$ ;;", "esac", 'case "$2" in', "  --bogus) exit 2 ;;", "esac", ""].join("\n");
 const WRONG_DIGEST = "0".repeat(64);
 
 export const FAKE_MODEL = Buffer.from("fake meaning model\n");

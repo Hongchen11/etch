@@ -23,6 +23,50 @@ test "init connects every agent, keeps other hooks and changes nothing twice" {
     }
 }
 
+test "init says the agent name is missing" {
+    provide { std.sys.Host } {
+        provide { std.sys.Stdio.Capture } {
+            assert run_init(["--agent"]) == EXIT_USAGE
+
+            assert std.sys.Stdio.Capture.stderr_text()?.contains("--agent needs a name")
+        }
+    }
+}
+
+test "the review question waits for a connected Claude Code" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-review-question")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let machine = fixture_machine(directory.path())
+        let options = InitOptions { agents: [], accepts_all: false, removes: false, is_project: false }
+        let lines: Vec<str> = []
+        assert connect_agents(machine, [.Codex], mut lines)? == 0
+        assert !asks_about_review(machine, options)?
+
+        assert connect_agents(machine, [.ClaudeCode], mut lines)? == 0
+
+        assert asks_about_review(machine, options)?
+    }
+}
+
+test "uninstall without a database does not claim memories were kept" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-uninstall-twice")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+
+        provide { std.sys.Env.Fixed(environment_with_home(home)?) } {
+            provide { std.sys.Stdio.Capture } {
+                assert run_uninstall(["--yes"]) == EXIT_SUCCESS
+
+                let printed = std.sys.Stdio.Capture.stdout_text()?
+                assert printed.contains("No memories stored.")
+                assert !printed.contains("Kept your memories")
+            }
+        }
+    }
+}
+
 test "uninstall after init leaves every file as it was and missing files missing" {
     provide { std.sys.Host } {
         let directory = std.r#test.TempDir.with_prefix("etch-uninstall")?

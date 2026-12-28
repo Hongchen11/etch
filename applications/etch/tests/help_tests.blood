@@ -7,6 +7,10 @@ test "a command with a usage line prints it and succeeds" {
     }
 }
 
+test "help says the shared options go after the command" {
+    assert USAGE.contains("After the command: --database")
+}
+
 test "help for an unknown command is a usage error" {
     provide { std.sys.Host } {
         assert run_command_help("bogus") == EXIT_USAGE

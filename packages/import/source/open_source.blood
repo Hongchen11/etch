@@ -7,7 +7,7 @@ const WAIT_BETWEEN_ATTEMPTS_IN_MILLISECONDS: i64 = 100
 // read only, so the database of a running tool is never written
 fn open_source(path: str) -> bsqlite.Database needs { std.sys.Clock, std.sys.Fs } fails { ImportError } {
     let found = try std.sys.Fs.stat(path)
-    if found is .Err(_) { fail ImportError { message: "no file at $path, pass --path" } }
+    if found is .Err(_) { fail ImportError { message: "no file at $path, give the database file with --path" } }
 
     for attempt in 1..OPEN_ATTEMPTS {
         match (try begin_snapshot(path)) {

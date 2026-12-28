@@ -1,6 +1,6 @@
 Package {
     name: "etch"
-    version: "0.1.0"
+    version: "0.1.1"
     src: "."
     entry: "etch.main"
     caps: [.Clock, .Env, .Fs, .Process, .Stdio]
