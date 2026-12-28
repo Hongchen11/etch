@@ -15,13 +15,13 @@ export function CopyButton(properties: CopyButtonProperties): ReactNode {
 
   return (
     <span className="flex shrink-0 items-center gap-2">
-      <span aria-live="polite" className="text-xs text-ash">
+      <span aria-live="polite" className={status === "Could not copy" ? "text-xs text-ash" : "sr-only"}>
         {status}
       </span>
       <button
         type="button"
         onClick={copyText}
-        aria-label="Copy command"
+        aria-label={status === "Copied" ? "Copied" : "Copy command"}
         className="relative grid size-8 cursor-pointer place-items-center rounded-full text-ash hover:bg-bone/5 hover:text-bone active:scale-85"
       >
         {status === "Copied" ? (
