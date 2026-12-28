@@ -29,7 +29,12 @@ test "a save defaults to a decision and may replace a memory" {
 }
 
 test "context needs no arguments" {
-    assert parse_request("{\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_context\"}}") == .Context { id: "2" }
+    assert parse_request("{\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_context\"}}") == .Context { id: "2", memory_id: .None }
+}
+
+test "context reads one memory by its id" {
+    assert parse_request(call_line("etch_context", "{\"id\":7}")) == .Context { id: "1", memory_id: .Some(7) }
+    assert error_code(call_line("etch_context", "{\"id\":\"seven\"}")) == INVALID_PARAMS
 }
 
 test "messages without an id and client replies get no answer" {

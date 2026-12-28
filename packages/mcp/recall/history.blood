@@ -1,0 +1,39 @@
+namespace etch.mcp
+
+// an older version is context, its own id reads it whole
+const OLDER_BODY_BUDGET_IN_BYTES: u64 = 240
+const MOST_OLDER_VERSIONS: u64 = 8
+
+pub fn describe_history(memory: etch.memory.Memory, older: Vec<etch.memory.Memory>) -> str {
+    let text = describe_version(memory, older)
+    text.push("\n${memory.draft.body}")
+    if memory.superseded_by is .Some(newer) { text.push("\nreplaced by #$newer, read that one for the current value") }
+    if older.is_empty() { return text }
+
+    text.push("\n\nit replaced:")
+    for position in 0..std.num.min(older.len(), MOST_OLDER_VERSIONS) {
+        text.push("\n${describe_version(older[position], older)}")
+        if older[position].superseded_by is .Some(newer) { text.push(" until ${describe_replacement_day(memory, older, newer)}") }
+        text.push("\n${pick_excerpt(split_fragments(older[position].draft.body), [], OLDER_BODY_BUDGET_IN_BYTES)}")
+    }
+    if older.len() > MOST_OLDER_VERSIONS { text.push("\nand ${older.len() - MOST_OLDER_VERSIONS} older versions") }
+
+    text
+}
+
+fn describe_version(memory: etch.memory.Memory, older: Vec<etch.memory.Memory>) -> str {
+    let kind = etch.memory.kind_name(memory.draft.kind)
+    let title = plain_title(memory.draft.title, memory.draft.kind)
+    let agent = etch.memory.agent_name(memory.draft.agent)
+
+    "#${memory.id} $kind $title (${describe_day(memory.created_at_in_seconds)}, $agent)"
+}
+
+// a version stopped being true on the day its replacement was saved
+fn describe_replacement_day(current: etch.memory.Memory, older: Vec<etch.memory.Memory>, replacement_id: i64) -> str {
+    for memory in older {
+        if memory.id == replacement_id { return describe_day(memory.created_at_in_seconds) }
+    }
+
+    describe_day(current.created_at_in_seconds)
+}

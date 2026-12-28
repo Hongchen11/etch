@@ -1,0 +1,8 @@
+namespace etch.mcp
+
+pub fn describe_memory(memory: etch.memory.Memory, now_in_seconds: i64) -> str {
+    let kind = etch.memory.kind_name(memory.draft.kind)
+    let age = describe_age(now_in_seconds - memory.created_at_in_seconds)
+
+    "#${memory.id} $kind ${memory.draft.title} ($age)\n${memory.draft.body}"
+}

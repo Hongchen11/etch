@@ -1,0 +1,82 @@
+namespace etch.mcp
+
+fn memory_of(id: i64, kind: etch.memory.Kind, title: str, body: str) -> etch.memory.Memory {
+    let draft = etch.memory.Draft { kind: kind, title: title.clone(), body: body.clone(), session_id: "s1", agent: .Codex }
+
+    etch.memory.store_draft(id, "/code/shop", draft, 86_400)
+}
+
+fn long_body() -> str {
+    let body = ""
+    for number in 0..30 {
+        body.push("Filler sentence number $number says nothing about the question. ")
+    }
+    body.push("The webhook needs the raw body, so it is mounted before the JSON parser. ")
+
+    body
+}
+
+test "a long body is cut to the sentences that answer the query" {
+    let text = describe_hits([memory_of(3, .Fix, "stripe signature failed", long_body())], [], "why does the webhook need the raw body", 300)
+
+    assert text.len() <= 300
+    assert text.starts_with("#3 fix stripe signature failed\n")
+    assert text.contains("mounted before the JSON parser.")
+}
+
+test "a short body is returned whole and its title is not printed twice" {
+    let rule = "never use floats for money"
+    let text = describe_hits([memory_of(4, .Preference, "preference: $rule", rule)], [], "money", 1_200)
+
+    assert text == "#4 preference never use floats for money"
+}
+
+test "hits stay within the budget, best first" {
+    let memories: Vec<etch.memory.Memory> = []
+    let count: i64 = 20
+    for number in 1..=count {
+        memories.push(memory_of(number, .Decision, "decision number $number", long_body()))
+    }
+
+    let text = describe_hits(memories, [], "webhook", 1_200)
+
+    assert text.len() <= 1_200
+    assert text.starts_with("#1 decision ")
+    assert text.contains("#5 decision ")
+}
+
+test "a hit with no room for its body still says what it is" {
+    let rule = "never use floats for money, use Decimal with two places"
+    let memories: Vec<etch.memory.Memory> = [memory_of(1, .Decision, "queue", long_body()), memory_of(2, .Preference, "preference: $rule", rule)]
+
+    let text = describe_hits(memories, [], "queue", 80)
+
+    assert text.ends_with("#2 preference never use floats for money, use Decimal with two places") || !text.contains("#2 ")
+    assert describe_hits([memory_of(2, .Preference, "preference: $rule", rule)], [], "money", 30) == "#2 preference $rule"
+}
+
+test "a hit marks the id it replaced" {
+    let old = memory_of(12, .Decision, "queue is bullmq", "redis")
+    old.superseded_by = .Some(20)
+
+    let text = describe_hits([memory_of(20, .Decision, "queue is pg-boss", "no redis")], [old], "queue", 1_200)
+
+    assert text == "#20 decision (replaces #12) queue is pg-boss\nno redis"
+    assert describe_hits([], [], "queue", 1_200) == "no memories found"
+}
+
+test "a history dates every replaced version" {
+    let oldest = memory_of(1, .Decision, "queue is sidekiq", "first pick")
+    oldest.superseded_by = .Some(12)
+    let older = memory_of(12, .Decision, "queue is bullmq", "redis")
+    older.superseded_by = .Some(20)
+    older.created_at_in_seconds = 2 * 86_400
+    let current = memory_of(20, .Decision, "queue is pg-boss", "no redis")
+    current.created_at_in_seconds = 3 * 86_400
+
+    let text = describe_history(current, [older, oldest])
+
+    assert text.starts_with("#20 decision queue is pg-boss (1970-01-04, codex)\nno redis\n\nit replaced:")
+    assert text.contains("#12 decision queue is bullmq (1970-01-03, codex) until 1970-01-04\nredis")
+    assert text.contains("#1 decision queue is sidekiq (1970-01-02, codex) until 1970-01-03\nfirst pick")
+}

@@ -1,6 +1,6 @@
 namespace etch
 
-pub const DEFAULT_CONTEXT_BUDGET_IN_TOKENS: u64 = 500
+pub const DEFAULT_CONTEXT_BUDGET_IN_TOKENS: u64 = 400
 
 @derive(Copy, Eq)
 pub enum DatabaseSource {

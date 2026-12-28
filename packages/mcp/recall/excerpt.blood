@@ -1,0 +1,104 @@
+namespace etch.mcp
+
+// a piece shorter than this says too little to be worth its tokens
+const SHORTEST_CUT_IN_BYTES: u64 = 40
+// the answer often follows the sentence that shares the words of the question
+const NEIGHBOR_SHARE: f64 = 0.5
+// a question kept from a prompt shares the words of the query and answers nothing
+const QUESTION_WEIGHT: f64 = 0.5
+
+@derive(Copy)
+struct RankedFragment {
+    position: u64
+    score: f64
+}
+
+// the sentences that answer the query, in their own order, within the budget
+fn pick_excerpt(fragments: Vec<str>, query_terms: Vec<str>, budget_in_bytes: u64) -> str {
+    let taken: Vec<str> = []
+    for _ in 0..fragments.len() {
+        taken.push("")
+    }
+
+    let used_in_bytes: u64 = 0
+    for ranked in rank_fragments(fragments, query_terms) {
+        let room_in_bytes = std.num.max(budget_in_bytes, used_in_bytes) - used_in_bytes
+        if fragments[ranked.position].len() < room_in_bytes {
+            taken[ranked.position] = fragments[ranked.position].clone()
+        } else if room_in_bytes >= SHORTEST_CUT_IN_BYTES {
+            taken[ranked.position] = cut_at_word(fragments[ranked.position], room_in_bytes - 1)
+        }
+        used_in_bytes += spent_bytes(taken[ranked.position])
+    }
+
+    join_taken(taken)
+}
+
+fn spent_bytes(fragment: str) -> u64 {
+    if fragment.is_empty() { return 0 }
+
+    fragment.len() + 1
+}
+
+fn join_taken(taken: Vec<str>) -> str {
+    let excerpt = ""
+    for fragment in taken {
+        if fragment.is_empty() { continue }
+        if !excerpt.is_empty() { excerpt.push(" ") }
+        excerpt.push(fragment)
+    }
+
+    excerpt
+}
+
+fn rank_fragments(fragments: Vec<str>, query_terms: Vec<str>) -> Vec<RankedFragment> {
+    let matches = score_fragments(fragments, query_terms)
+    let ranked: Vec<RankedFragment> = []
+
+    for position in 0..fragments.len() {
+        let score = matches[position]
+        if position > 0 { score += matches[position - 1] * NEIGHBOR_SHARE }
+        if fragments[position].ends_with("?") { score *= QUESTION_WEIGHT }
+        ranked.push(RankedFragment { position: position, score: score })
+    }
+
+    ranked.sort_by { left, right => compare_fragments(left, right) }
+    ranked
+}
+
+// a query term found in few fragments says more about where the answer is
+fn score_fragments(fragments: Vec<str>, query_terms: Vec<str>) -> Vec<f64> {
+    let terms_of: Vec<Vec<str>> = []
+    let scores: Vec<f64> = []
+    for fragment in fragments {
+        terms_of.push(etch.search.distinct_terms(fragment))
+        scores.push(0.0)
+    }
+
+    for query_term in query_terms {
+        let containing: Vec<u64> = []
+        for position in 0..terms_of.len() {
+            if has_term(terms_of[position], query_term) { containing.push(position) }
+        }
+        for position in containing {
+            scores[position] += 1.0 / containing.len().to_f64()
+        }
+    }
+
+    scores
+}
+
+fn has_term(terms: Vec<str>, query_term: str) -> bool {
+    for term in terms {
+        if term.starts_with(query_term) { return true }
+    }
+
+    false
+}
+
+fn compare_fragments(left: RankedFragment, right: RankedFragment) -> Ordering {
+    if left.score > right.score { return .Less }
+    if left.score < right.score { return .Greater }
+
+    left.position.cmp(right.position)
+}

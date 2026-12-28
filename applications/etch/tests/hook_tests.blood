@@ -60,7 +60,7 @@ test "a session start prints the index of what the project knows" {
                 assert run_hook(["SessionStart", "--database", fixture.database]) == EXIT_SUCCESS
 
                 let printed = std.sys.Stdio.Capture.stdout_text()?
-                assert printed.contains("#1 decision: queue is pg-boss")
+                assert printed.contains("Decisions:\n#1 queue is pg-boss")
                 assert printed.contains("etch_search")
             }
         }
