@@ -1,0 +1,67 @@
+namespace etch.meaning
+
+const RECORD_BYTES_PER_ENTRY: u64 = 12
+const LONGEST_REPLACEMENT_IN_BYTES: u64 = 7
+
+@derive(Copy, Eq)
+enum CharacterClass {
+    Word
+    Removed
+    Space
+    Isolated
+}
+
+fn classify_character(model: [u8], layout: Layout, scalar: u32) -> CharacterClass {
+    let low: u64 = 0
+    let high = layout.class_range_count
+
+    while low < high {
+        let middle = (low + high) / 2
+        let record = layout.class_ranges_at + middle * RECORD_BYTES_PER_ENTRY
+
+        if scalar < std.bytes.load_u32_le(model, record) { high = middle }
+        else if scalar > std.bytes.load_u32_le(model, record + 4) { low = middle + 1 }
+        else { return class_from_code(std.bytes.load_u32_le(model, record + 8)) }
+    }
+
+    .Word
+}
+
+fn class_from_code(code: u32) -> CharacterClass {
+    if code == 1 { return .Removed }
+    if code == 2 { return .Space }
+    if code == 3 { return .Isolated }
+
+    .Word
+}
+
+// lowercases the way the original tokenizer does, one character may become several
+fn push_lowercased(model: [u8], layout: Layout, scalar: u32, mut word: std.bytes.Bytes) {
+    let low: u64 = 0
+    let high = layout.case_mapping_count
+
+    while low < high {
+        let middle = (low + high) / 2
+        let record = layout.case_mappings_at + middle * RECORD_BYTES_PER_ENTRY
+        let mapped = std.bytes.load_u32_le(model, record)
+
+        if scalar < mapped { high = middle }
+        else if scalar > mapped { low = middle + 1 }
+        else { return push_replacement(model, record, mut word) }
+    }
+
+    push_utf8(scalar, mut word)
+}
+
+fn push_replacement(model: [u8], record: u64, mut word: std.bytes.Bytes) {
+    let length = std.num.min(model[record + 4].to_u64(), LONGEST_REPLACEMENT_IN_BYTES)
+
+    word.push_bytes(model[record + 5..record + 5 + length])
+}
+
+fn push_utf8(scalar: u32, mut word: std.bytes.Bytes) {
+    let text = ""
+    text.push_scalar(scalar)
+
+    word.push_str(text)
+}

@@ -1,0 +1,7 @@
+namespace etch.meaning
+
+const FIXTURE_MODEL: str = "packages/meaning/tests/fixtures/model.bin"
+
+fn read_fixture_model() -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.read(FIXTURE_MODEL)?
+}

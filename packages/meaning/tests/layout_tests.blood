@@ -1,0 +1,78 @@
+namespace etch.meaning
+
+const PROBE_TEXT: str = "Always use pnpm: la conexión falló at src/a_b.rs:42 🚀 [PAD]"
+
+fn is_rejected(model: [u8]) -> bool {
+    match (try parse_layout(model)) {
+        .Ok(_) => false
+        .Err(_) => true
+    }
+}
+
+fn with_byte(model: Vec<u8>, at: u64, byte: u8) -> Vec<u8> {
+    let damaged = model.clone()
+    damaged[at] = byte
+
+    damaged
+}
+
+// whatever still parses must also survive being used
+fn use_if_accepted(model: [u8]) {
+    let parsed = try parse_layout(model)
+    let .Ok(layout) = parsed else { return }
+
+    let _ = embed_text(model, layout, PROBE_TEXT)
+}
+
+test "accepts the model it was built with" {
+    provide { std.sys.Host } {
+        let model = read_fixture_model()?
+
+        assert !is_rejected(model.view_of())
+    }
+}
+
+test "rejects a truncated file at every length of its header and at its end" {
+    provide { std.sys.Host } {
+        let model = read_fixture_model()?
+
+        for length in 0..80 {
+            assert is_rejected(model.view_of()[0..length])
+        }
+        assert is_rejected(model.view_of()[0..model.len() - 1])
+        assert is_rejected(model.view_of()[0..model.len() / 2])
+    }
+}
+
+test "rejects another format" {
+    provide { std.sys.Host } {
+        let model = read_fixture_model()?
+
+        assert is_rejected(with_byte(model, 0, 'X').view_of())
+        assert is_rejected(with_byte(model, 8, 2).view_of())
+    }
+}
+
+test "never crashes on a damaged header" {
+    provide { std.sys.Host } {
+        let model = read_fixture_model()?
+
+        for at in 0..64 {
+            for byte in [0u8, 1, 127, 255] {
+                use_if_accepted(with_byte(model, at, byte).view_of())
+            }
+        }
+    }
+}
+
+test "never crashes on damaged sections" {
+    provide { std.sys.Host } {
+        let model = read_fixture_model()?
+
+        loop (at: u64 = 64) {
+            if at >= model.len() { break }
+            use_if_accepted(with_byte(model, at, 255).view_of())
+            continue(at + 97)
+        }
+    }
+}
