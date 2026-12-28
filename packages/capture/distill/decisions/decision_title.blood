@@ -49,9 +49,16 @@ fn drop_complaint(clause: str) -> str {
 // a title like "use that" says nothing on its own
 fn is_vague(subject: str) -> bool {
     let lowered = std.text.lower(subject)
-    let first_word = lowered.split(" ").get_cloned(0) ?? ""
-    let pointers: Vec<str> = ["it", "it.", "that", "that.", "this", "this.", "those", "them", "eso", "eso.", "esto", "lo", "ese", "esa"]
+    let first_word = without_usage_verb(lowered).split(" ").get_cloned(0) ?? ""
+    let pointers: Vec<str> = ["it", "it.", "that", "that.", "this", "this.", "those", "them", "eso", "eso.", "esto", "lo", "ese", "esa", "esta", "este", "estas", "estos"]
     let references: Vec<str> = ["option ", "opción", "opcion", "that one", "the first", "the second", "the next", "siguiente", "próximo", "calma"]
 
     pointers.contains(first_word) || contains_any(lowered, references)
+}
+
+// "usar esta función" points at something as much as "esta función" does
+fn without_usage_verb(subject: str) -> str {
+    if !subject.starts_with("usar ") { return subject.clone() }
+
+    subject[5..subject.len()].clone()
 }

@@ -34,7 +34,7 @@ fn is_explanation_request(lowered: str) -> bool {
 }
 
 fn has_doubt(lowered: str) -> bool {
-    let doubts: Vec<str> = ["maybe", "perhaps", "not sure", "no sé", "quizás", "quizas", "tal vez", "haven't decided"]
+    let doubts: Vec<str> = ["maybe", "perhaps", "not sure", "no sé", "quizás", "quizas", "tal vez", "haven't decided", "não sei", "talvez"]
 
     contains_any(lowered, doubts)
 }
@@ -42,7 +42,7 @@ fn has_doubt(lowered: str) -> bool {
 // hypotheticals, proposals and reported speech come before the marker
 fn is_stated_by_user(preamble: str) -> bool {
     let padded: str = " $preamble"
-    let others: Vec<str> = [" if ", "should ", "what if", "could ", "might ", "whether", "suggest", " you ", " says", " said", " si ", "capaz", "deberíamos", "deberiamos", "podríamos", "podriamos", "qué tal", "que tal", " dice", " dijo", "don't think", " why ", " how ", "por qué", "cómo"]
+    let others: Vec<str> = [" if ", "should ", "what if", "could ", "might ", "whether", "suggest", " you ", " says", " said", " si ", "capaz", "deberíamos", "deberiamos", "podríamos", "podriamos", "qué tal", "que tal", " dice", " dijo", " diz ", " disse", "don't think", " why ", " how ", "por qué", "cómo"]
 
     !contains_any(padded, others) && !introduces_someone_else(preamble) && padded.split("\"").len() % 2 == 1
 }
@@ -57,6 +57,18 @@ fn introduces_someone_else(preamble: str) -> bool {
 fn contains_any(text: str, phrases: Vec<str>) -> bool {
     for phrase in phrases {
         if text.contains(phrase) { return true }
+    }
+
+    false
+}
+
+// "Error: connection refused" is output the user pasted
+fn is_log_line(lowered: str) -> bool {
+    let levels: Vec<str> = ["error", "warn", "info", "debug", "fatal", "["]
+    let line: str = lowered.trim().clone()
+
+    for level in levels {
+        if line.starts_with("$level:") || line.starts_with("$level ") || (level == "[" && line.starts_with(level)) { return true }
     }
 
     false

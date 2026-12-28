@@ -8,6 +8,7 @@ fn is_one_off(sentence: str) -> bool {
 
     let lasting: Vec<str> = ["always", "never", "from now on", "siempre", "nunca", "de ahora en"]
     if contains_any(lowered, lasting) { return false }
+    if is_about_the_moment(lowered) { return true }
     if is_narrowed_refusal(lowered) { return true }
 
     let requests = one_off_requests()
@@ -16,6 +17,16 @@ fn is_one_off(sentence: str) -> bool {
     }
 
     false
+}
+
+// "don't commit yet", "run it now", "show me the code"
+fn is_about_the_moment(lowered: str) -> bool {
+    let padded: str = " ${lowered.replace(",", " ")} "
+    let moments: Vec<str> = [
+        " yet ", " run it now ", " right now ", " that now ", " todavía ", " ainda ", " me the ", " until ", " hasta que ", " até que ", " i only ", " i just ",
+    ]
+
+    contains_any(padded, moments)
 }
 
 // "just list the files, don't edit them"
