@@ -13,8 +13,7 @@ pub fn run_mcp(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, st
 fn serve_requests(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, std.sys.IoError } {
     let workspace = open_workspace(parse_command(arguments, [])?)?
     let pending = std.bytes.Bytes.new()
-    // a client that never says who it is counts as Claude Code, like a hook without --agent
-    let agent: etch.memory.Agent = .ClaudeCode
+    let agent: etch.memory.Agent = .Unknown
 
     while std.sys.Stdio.read_in(mut pending)? > 0 {
         pending = answer_complete_lines(workspace, mut agent, move pending)?
@@ -53,5 +52,5 @@ fn answer_line(workspace: Workspace, mut agent: etch.memory.Agent, line: str) ne
 
 fn remember_client_agent(request: etch.mcp.Request, mut agent: etch.memory.Agent) {
     let .Initialize { client_name, .. } = request else { return }
-    if etch.mcp.identify_client_agent(client_name) is .Some(known) { agent = known }
+    agent = etch.mcp.identify_client_agent(client_name)
 }

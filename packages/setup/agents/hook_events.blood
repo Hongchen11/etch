@@ -11,7 +11,7 @@ fn hook_events(agent: etch.memory.Agent) -> Vec<HookEvent> {
         .Codex => [every("SessionStart"), every("UserPromptSubmit"), every("PostToolUse"), every("Stop"), every("SessionEnd")]
         .Cursor => cursor_events()
         .Gemini => gemini_events()
-        .Opencode | .Copilot | .Windsurf | .Zed | .Amp => []
+        .Opencode | .Copilot | .Windsurf | .Zed | .Amp | .Unknown => []
     }
 }
 

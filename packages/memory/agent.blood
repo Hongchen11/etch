@@ -11,6 +11,7 @@ pub enum Agent {
     Windsurf
     Zed
     Amp
+    Unknown
 }
 
 pub fn agent_name(agent: Agent) -> str {
@@ -24,6 +25,7 @@ pub fn agent_name(agent: Agent) -> str {
         .Windsurf => "windsurf"
         .Zed => "zed"
         .Amp => "amp"
+        .Unknown => "unknown"
     }
 }
 
@@ -37,6 +39,7 @@ pub fn parse_agent(name: str) -> Option<Agent> {
     if name == "windsurf" { return .Some(.Windsurf) }
     if name == "zed" { return .Some(.Zed) }
     if name == "amp" { return .Some(.Amp) }
+    if name == "unknown" { return .Some(.Unknown) }
 
     .None
 }

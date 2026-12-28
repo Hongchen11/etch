@@ -68,7 +68,7 @@ fn parse_init_options(arguments: Vec<str>) -> InitOptions fails { UsageError } {
 }
 
 fn require_agent(name: str) -> etch.memory.Agent fails { UsageError } {
-    let .Some(agent) = etch.memory.parse_agent(name) else {
+    let .Some(agent) = etch.memory.parse_agent(name).filter { known => etch.setup.supported_agents().contains(known) } else {
         fail UsageError { message: "unknown agent $name, use one of: ${agent_names()}" }
     }
 

@@ -29,6 +29,7 @@ pub fn agent_profile(agent: etch.memory.Agent) -> AgentProfile {
         .Windsurf => mcp_only("Devin Desktop (Windsurf)", ["devin"], ".config/devin", "mcp_config.json", ["mcpServers"])
         .Zed => mcp_only("Zed", ["zed", "zeditor"], ".config/zed", "settings.json", ["context_servers"])
         .Amp => with_preferred_file(mcp_only("Amp", ["amp"], ".config/amp", "settings.json", ["amp.mcpServers"]), "settings.jsonc")
+        .Unknown => mcp_only("an unknown agent", [], "", "", [])
     }
 }
 

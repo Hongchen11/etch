@@ -34,6 +34,6 @@ fn classify_hook(agent: etch.memory.Agent, event_name: str, tool_name: str) -> (
         .Cursor => (classify_cursor_step(event_name), classify_cursor_tool(tool_name))
         .Gemini => (classify_gemini_step(event_name), classify_gemini_tool(tool_name))
         .Opencode => (classify_opencode_step(event_name), classify_opencode_tool(tool_name))
-        .Copilot | .Windsurf | .Zed | .Amp => (.Unknown, .Other)
+        .Copilot | .Windsurf | .Zed | .Amp | .Unknown => (.Unknown, .Other)
     }
 }

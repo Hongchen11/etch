@@ -8,6 +8,7 @@ pub fn plan_agent_setup(agent: etch.memory.Agent, scope: Scope) -> Vec<Configura
         .Gemini => [json_file(".gemini/settings.json", true, true)]
         .Opencode => plan_opencode(scope)
         .Copilot | .Windsurf | .Zed | .Amp => plan_server_only(agent_profile(agent), scope)
+        .Unknown => []
     }
 }
 
