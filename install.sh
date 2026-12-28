@@ -128,17 +128,12 @@ configure_path() {
     add_to_shell_profile
 }
 
-offer_connect() {
+connect_agents() {
     if ! (: < /dev/tty) 2> /dev/null; then
         printf 'connect your agents with:\n  etch init\n'
         return
     fi
-    printf 'Connect your agents now? [Y/n] ' > /dev/tty
-    read -r answer < /dev/tty || answer=n
-    case "$answer" in
-        '' | y | Y | yes | Yes | YES) "$install_directory/etch" init < /dev/tty ;;
-        *) printf 'connect your agents later with:\n  etch init\n' ;;
-    esac
+    "$install_directory/etch" init < /dev/tty
 }
 
 main() {
@@ -156,7 +151,7 @@ main() {
     printf 'installed %s/etch\n' "$install_directory"
     install_model
     configure_path
-    offer_connect
+    connect_agents
 }
 
 main
