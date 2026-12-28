@@ -2,7 +2,8 @@ namespace etch.store
 
 // a reader never checkpoints on close, so it never waits for the disk
 pub fn open_store_for_reading(path: str) -> bsqlite.Database needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    keep_log_index(path)
+    // without a kept index a reader only closes slower
+    let _ = keep_log_index(path)
 
     match (try open_current_reader(path)) {
         .Ok(database) => database
@@ -23,15 +24,16 @@ fn open_current_reader(path: str) -> bsqlite.Database needs { std.sys.Fs } fails
 }
 
 // closing a reader deletes an index it created, and that waits for the file system journal
-fn keep_log_index(path: str) needs { std.sys.Fs } {
+fn keep_log_index(path: str) -> bool needs { std.sys.Fs } {
     let found: Option<std.sys.Stat> = try std.sys.Fs.stat(path)
-    if found.is_none() { return }
+    if found.is_none() { return false }
 
-    // the index usually exists already, and without it a reader only closes slower
-    let _ = try create_log_index("$path-shm")
+    create_log_index("$path-shm") catch { std.sys.IoError { kind } => kind is .Exists }
 }
 
-fn create_log_index(path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+fn create_log_index(path: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
     let file = open_private_file(path, .CreateNew)?
     std.sys.Fs.close(move file)?
+
+    true
 }

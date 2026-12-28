@@ -23,9 +23,7 @@ fn add_term_matches(mut database: bsqlite.Database, term: str, mut tallies: Vec<
 
     for row in 0..rows.len() {
         let id = integer_at(rows, row, 0).to_u64()
-        while id >= tallies.len() {
-            tallies.push(0)
-        }
+        if id >= tallies.len() { grow_to(mut tallies, id + 1) }
         tallies[id] += 1
     }
 }
@@ -42,6 +40,13 @@ fn list_live_ids(mut database: bsqlite.Database, project: str, limit: u64) -> Ve
     ids
 }
 
+fn grow_to(mut tallies: Vec<u64>, length: u64) {
+    tallies.reserve(length - tallies.len())
+    for _ in tallies.len()..length {
+        tallies.push(0)
+    }
+}
+
 fn keep_listed(tallies: Vec<u64>, ids: Vec<i64>) -> Vec<u64> {
     let kept = Vec.filled(tallies.len(), 0)
     for id in ids {
@@ -55,13 +60,14 @@ fn keep_listed(tallies: Vec<u64>, ids: Vec<i64>) -> Vec<u64> {
 // most matched terms first, then newest, read off the tallies without a sort
 fn order_by_relevance(tallies: Vec<u64>) -> Vec<TermMatch> {
     let groups: Vec<Vec<TermMatch>> = []
+    for _ in 0..largest(tallies) {
+        groups.push([])
+    }
+
     for position in 0..tallies.len() {
         let id = tallies.len() - 1 - position
         let matched_terms = tallies[id]
         if matched_terms == 0 { continue }
-        while matched_terms > groups.len() {
-            groups.push([])
-        }
         groups[matched_terms - 1].push(TermMatch { id: id.to_i64(), matched_terms: matched_terms })
     }
 
@@ -73,4 +79,13 @@ fn order_by_relevance(tallies: Vec<u64>) -> Vec<TermMatch> {
     }
 
     matches
+}
+
+fn largest(tallies: Vec<u64>) -> u64 {
+    let most: u64 = 0
+    for tally in tallies {
+        most = std.num.max(most, tally)
+    }
+
+    most
 }

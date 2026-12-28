@@ -72,10 +72,10 @@ test "the prefix terms the search package builds match the stored words" {
     }
 }
 
-fn seed_crowded(mut database: bsqlite.Database, project: str, title_start: str, count: u64) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+fn seed_crowded(mut database: bsqlite.Database, project: str, title_start: str, count: u64) needs { std.sys.Fs } fails { bsqlite.Error } {
     let _ = database.exec("BEGIN IMMEDIATE")?
     for number in 0..count {
-        let _ = insert_and_replace(mut database, project, goal("$title_start $number", "s1"), 100)?
+        let _ = keep_distilled_draft(mut database, project, goal("$title_start $number", "s1"), 100)?
     }
     let _ = database.exec("COMMIT")?
 }
