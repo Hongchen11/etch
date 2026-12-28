@@ -13,13 +13,13 @@ pub fn describe_saved_memory(id: i64, is_new: bool, replaced: Vec<etch.memory.Me
     let text: str = if is_new { "saved #$id" } else { "already saved as #$id" }
 
     for memory in replaced {
-        text.push(", replaced #${memory.id}: ${memory.draft.title}")
+        text.push(", replaced #${memory.id}: ${shown_title(memory)}")
     }
     if related.is_empty() { return text }
 
     text.push("\nolder, same subject. If outdated: ${describe_replacement(id, related, hint)}")
     for memory in related {
-        text.push("\n#${memory.id} ${cut_at_word(memory.draft.title, LONGEST_SHOWN_TITLE_IN_BYTES)}")
+        text.push("\n#${memory.id} ${etch.memory.cut_at_word(shown_title(memory), LONGEST_SHOWN_TITLE_IN_BYTES)}")
     }
 
     text

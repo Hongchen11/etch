@@ -7,10 +7,11 @@ struct Turn {
     prompts: Vec<str>
     changed_files: Vec<str>
     answer: str
+    is_failing: bool
 }
 
 fn empty_turn() -> Turn {
-    Turn { prompts: [], changed_files: [], answer: "" }
+    Turn { prompts: [], changed_files: [], answer: "", is_failing: false }
 }
 
 fn collect_goals(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Draft>) {
@@ -21,6 +22,7 @@ fn collect_goals(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Dra
     for event in events {
         if event.kind == .Prompt { add_unique(mut turn.prompts, event.body) }
         if is_project_change(event) { add_unique(mut turn.changed_files, relative_path(event)) }
+        note_command_outcome(mut turn, event)
         if event.kind == .Answer {
             turn.answer = event.body.clone()
             add_goal(turn, event, mut drafts)
@@ -29,6 +31,14 @@ fn collect_goals(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Dra
     }
 
     if events.len() > 0 { add_goal(turn, events[events.len() - 1], mut drafts) }
+}
+
+// a failing run followed only by looking around is still failing
+fn note_command_outcome(mut turn: Turn, event: etch.memory.Event) {
+    if event.kind != .Command && event.kind != .FailedCommand { return }
+    if !does_real_work(event.body.split("\n").get_cloned(0).unwrap_or("")) { return }
+
+    turn.is_failing = event.kind == .FailedCommand
 }
 
 // a session that only asked questions would store its answers as facts
@@ -52,7 +62,8 @@ fn is_project_change(event: etch.memory.Event) -> bool {
 fn add_goal(turn: Turn, source: etch.memory.Event, mut drafts: Vec<etch.memory.Draft>) {
     if !is_useful_turn(turn) { return }
 
-    let title = summarize_title("", pick_goal_subject(turn))
+    let prefix: str = if turn.is_failing { etch.memory.UNVERIFIED_PREFIX.clone() } else { "" }
+    let title = summarize_title(prefix, pick_goal_subject(turn))
     push_draft(mut drafts, build_draft(.Goal, title, describe_turn(turn), source))
 }
 
