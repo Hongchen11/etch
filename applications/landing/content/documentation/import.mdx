@@ -1,0 +1,32 @@
+---
+title: Import
+description: Bring your history from claude-mem or engram. Their databases are only read.
+---
+
+## claude-mem
+
+Reads `~/.claude-mem/claude-mem.db`, or the folder in `CLAUDE_MEM_DATA_DIR`.
+
+```sh
+etch import claude-mem --dry-run
+etch import claude-mem
+```
+
+## engram
+
+Reads `~/.engram/engram.db`, or the folder in `ENGRAM_DATA_DIR`.
+
+```sh
+etch import engram --dry-run
+etch import engram
+```
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `--dry-run` | Show what would be imported and write nothing. |
+| `--path <file>` | Read another database. |
+| `--project <folder>` | Bring in a project whose folder Etch cannot tell. |
+
+Running an import twice does not duplicate memories.

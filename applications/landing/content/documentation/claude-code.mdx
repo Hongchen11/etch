@@ -1,0 +1,27 @@
+---
+title: Claude Code
+description: Hooks record the session and an MCP server lets Claude search it.
+---
+
+```sh
+etch init --agent claude-code
+```
+
+Then start a new session.
+
+## What changes
+
+| File | What goes in it |
+| --- | --- |
+| `~/.claude/settings.json` | Hooks for session start and end, prompts, tool calls and stop. |
+| `~/.claude.json` | The Etch MCP server. |
+
+The first change of a file saves `<file>.etch-backup` beside it. Running `init` twice changes nothing.
+
+## One project only
+
+`--project` writes `.claude/settings.json` and `.mcp.json` in the project instead.
+
+```sh
+etch init --agent claude-code --project
+```

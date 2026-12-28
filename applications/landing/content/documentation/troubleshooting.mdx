@@ -1,0 +1,24 @@
+---
+title: Troubleshooting
+description: Start with the doctor. Each problem it finds comes with a command.
+---
+
+```sh
+etch doctor
+```
+
+## No memories appear
+
+Start a new session after `init` and let it finish. Memories are made when the session stops.
+
+## Codex records nothing
+
+Run `/hooks` in Codex and approve the Etch hooks.
+
+## Hook errors
+
+Hooks stay silent. Their errors go to `~/.etch/errors.log`.
+
+## init left a file alone
+
+When it cannot edit a file safely it says why and prints what to add by hand.

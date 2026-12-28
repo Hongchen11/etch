@@ -1,0 +1,21 @@
+---
+title: Copilot, Devin, Zed, Amp
+description: Search and save through MCP. Nothing is captured automatically.
+---
+
+```sh
+etch init
+```
+
+These agents find and save memories when they call the Etch tools. They record nothing by themselves.
+
+## What changes
+
+| Agent | File |
+| --- | --- |
+| GitHub Copilot | `~/.copilot/mcp-config.json`, read by Copilot CLI and the Copilot agent of VS Code. |
+| Devin Desktop (Windsurf) | `~/.config/devin/mcp_config.json` |
+| Zed | `~/.config/zed/settings.json`, under `context_servers`. |
+| Amp | `~/.config/amp/settings.json`, under `amp.mcpServers`. |
+
+Comments and formatting are kept. These are user settings only, so `--project` skips them.

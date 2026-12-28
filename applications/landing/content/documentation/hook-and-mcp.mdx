@@ -1,0 +1,20 @@
+---
+title: Hook and MCP
+description: Your agent runs these. You rarely will.
+---
+
+## hook
+
+```sh
+etch hook <event> --agent claude-code
+```
+
+Reads one event from standard input and records it. It always succeeds, so a broken memory never blocks the agent.
+
+## mcp
+
+```sh
+etch mcp
+```
+
+Serves `etch_search`, `etch_save` and `etch_context` over standard input and output, and tells the agent when to save.
