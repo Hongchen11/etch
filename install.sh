@@ -104,9 +104,40 @@ install_model() {
 }
 
 print_path_hint() {
-    case ":$PATH:" in
-        *":$install_directory:"*) ;;
-        *) printf 'add etch to your PATH:\n  export PATH="$HOME/.etch/bin:$PATH"\n' ;;
+    printf 'add etch to your PATH:\n  export PATH="$HOME/.etch/bin:$PATH"\n'
+}
+
+add_to_shell_profile() {
+    case "$(basename "${SHELL:-}")" in
+        zsh) profile="$HOME/.zshrc"; line='export PATH="$HOME/.etch/bin:$PATH"' ;;
+        bash) profile="$HOME/.bashrc"; line='export PATH="$HOME/.etch/bin:$PATH"' ;;
+        fish) profile="$HOME/.config/fish/config.fish"; line='fish_add_path "$HOME/.etch/bin"' ;;
+        *) print_path_hint; return ;;
+    esac
+    if [ -f "$profile" ] && grep -qF '.etch/bin' "$profile"; then return; fi
+    mkdir -p "$(dirname "$profile")"
+    printf '\n%s\n' "$line" >> "$profile"
+    printf 'added etch to your PATH in %s, open a new shell to use it\n' "$profile"
+}
+
+configure_path() {
+    if [ "${ETCH_NO_MODIFY_PATH:-}" = 1 ]; then
+        print_path_hint
+        return
+    fi
+    add_to_shell_profile
+}
+
+offer_connect() {
+    if ! (: < /dev/tty) 2> /dev/null; then
+        printf 'connect your agents with:\n  etch init\n'
+        return
+    fi
+    printf 'Connect your agents now? [Y/n] ' > /dev/tty
+    read -r answer < /dev/tty || answer=n
+    case "$answer" in
+        '' | y | Y | yes | Yes | YES) "$install_directory/etch" init < /dev/tty ;;
+        *) printf 'connect your agents later with:\n  etch init\n' ;;
     esac
 }
 
@@ -124,8 +155,8 @@ main() {
     install_binary "$work/$asset" "$work/extracted" "$asset"
     printf 'installed %s/etch\n' "$install_directory"
     install_model
-    print_path_hint
-    printf 'connect your agents with:\n  etch init\n'
+    configure_path
+    offer_connect
 }
 
 main
