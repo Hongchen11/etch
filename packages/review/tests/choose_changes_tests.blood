@@ -46,3 +46,11 @@ test "a replacement of a memory that was not shown is ignored" {
 
     assert choose_changes(ReviewOutput { drop: [], add: [], replace: moved }, [], [], DraftOrigin { session_id: "s1", agent: .ClaudeCode }).replacements.is_empty()
 }
+
+test "a preference is dropped only when the review writes something" {
+    let automatic = [stored(1, .Preference, "always bun, never npm", "it breaks the lockfile")]
+    let clearer: Vec<ReviewedMemory> = [added("preference", "Install with bun", "npm breaks the lockfile")]
+
+    assert choose_changes(ReviewOutput { drop: [1], add: [], replace: [] }, automatic, [], DraftOrigin { session_id: "s1", agent: .ClaudeCode }).drops.is_empty()
+    assert choose_changes(ReviewOutput { drop: [1], add: clearer, replace: [] }, automatic, [], DraftOrigin { session_id: "s1", agent: .ClaudeCode }).drops == [1]
+}

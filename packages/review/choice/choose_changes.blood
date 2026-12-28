@@ -25,11 +25,6 @@ pub struct DraftOrigin {
 pub fn choose_changes(output: ReviewOutput, automatic: [etch.memory.Memory], decisions: [etch.memory.Memory], origin: DraftOrigin) -> ReviewChanges {
     let changes = ReviewChanges { drops: [], adds: [], replacements: [] }
 
-    for index in 0..std.num.min(output.drop.len(), MAXIMUM_DROPS) {
-        let id = output.drop[index]
-        if contains_memory(automatic, id) && !changes.drops.contains(id) { changes.drops.push(id) }
-    }
-
     for index in 0..std.num.min(output.add.len(), MAXIMUM_ADDS) {
         let item = output.add[index]
         if make_draft(item.kind, item.title, item.body, origin) is .Some(draft) && draft.kind != .Goal {
@@ -46,7 +41,20 @@ pub fn choose_changes(output: ReviewOutput, automatic: [etch.memory.Memory], dec
         }
     }
 
+    let keeps_something = !changes.adds.is_empty() || !changes.replacements.is_empty()
+    for index in 0..std.num.min(output.drop.len(), MAXIMUM_DROPS) {
+        let id = output.drop[index]
+        if can_drop(automatic, id, keeps_something) && !changes.drops.contains(id) { changes.drops.push(id) }
+    }
+
     changes
+}
+
+// a preference is the user's own words, it only leaves when the review writes something in its place
+fn can_drop(automatic: [etch.memory.Memory], id: i64, keeps_something: bool) -> bool {
+    let .Some(memory) = find_memory(automatic, id) else { return false }
+
+    memory.draft.kind != .Preference || keeps_something
 }
 
 fn make_draft(kind_name: str, title: str, body: str, origin: DraftOrigin) -> Option<etch.memory.Draft> {
