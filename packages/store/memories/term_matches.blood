@@ -1,0 +1,76 @@
+namespace etch.store
+
+@derive(Copy)
+struct TermMatch {
+    pub id: i64
+    pub matched_terms: u64
+}
+
+// bsqlite has no OR inside MATCH, so every term is searched on its own
+fn count_matched_terms(mut database: bsqlite.Database, match_expression: str) -> Vec<u64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    // indexed by id, which is a small row number
+    let tallies: Vec<u64> = []
+    for term in match_expression.split(" OR ") {
+        add_term_matches(mut database, term, mut tallies)?
+    }
+
+    tallies
+}
+
+fn add_term_matches(mut database: bsqlite.Database, term: str, mut tallies: Vec<u64>) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(term)]
+    let rows = database.query_params("SELECT rowid FROM memories_search WHERE memories_search MATCH ?", parameters.view_of())?
+
+    for row in 0..rows.len() {
+        let id = integer_at(rows, row, 0).to_u64()
+        while id >= tallies.len() {
+            tallies.push(0)
+        }
+        tallies[id] += 1
+    }
+}
+
+fn list_live_ids(mut database: bsqlite.Database, project: str, limit: u64) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), .Int(limit.to_i64())]
+    let rows = database.query_params("SELECT id FROM memories WHERE project = ? AND superseded_by IS NULL LIMIT ?", parameters.view_of())?
+    let ids: Vec<i64> = []
+
+    for row in 0..rows.len() {
+        ids.push(integer_at(rows, row, 0))
+    }
+
+    ids
+}
+
+fn keep_listed(tallies: Vec<u64>, ids: Vec<i64>) -> Vec<u64> {
+    let kept = Vec.filled(tallies.len(), 0)
+    for id in ids {
+        let position = id.to_u64()
+        if position < tallies.len() { kept[position] = tallies[position] }
+    }
+
+    kept
+}
+
+// most matched terms first, then newest, read off the tallies without a sort
+fn order_by_relevance(tallies: Vec<u64>) -> Vec<TermMatch> {
+    let groups: Vec<Vec<TermMatch>> = []
+    for position in 0..tallies.len() {
+        let id = tallies.len() - 1 - position
+        let matched_terms = tallies[id]
+        if matched_terms == 0 { continue }
+        while matched_terms > groups.len() {
+            groups.push([])
+        }
+        groups[matched_terms - 1].push(TermMatch { id: id.to_i64(), matched_terms: matched_terms })
+    }
+
+    let matches: Vec<TermMatch> = []
+    for position in 0..groups.len() {
+        for found in groups[groups.len() - 1 - position] {
+            matches.push(found)
+        }
+    }
+
+    matches
+}
