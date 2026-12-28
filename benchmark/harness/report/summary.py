@@ -24,13 +24,17 @@ def timing_bar(result, read, text, is_dry_run):
     return bar(result, read, text, "No hook" if result.get("latency") and read(result) is None else None)
 
 
+def is_measured(result):
+    return "failed" not in result and "memory_after_idle" in result
+
+
 def build_metric(definition, bars):
     identifier, title, description = definition[:3]
     return {"id": identifier, "title": title, "description": description, "bars": bars}
 
 
 def describe_measurement(results, is_dry_run):
-    measured = [result for result in results.values() if "failed" not in result]
+    measured = [result for result in results.values() if is_measured(result)]
     machine = measured[0]["machine"]
     note = "Dry run of the harness on a busy machine: timings are not published." if is_dry_run else "Release binary, quiet machine, tools interleaved."
     return {
@@ -47,13 +51,13 @@ def describe_measurement(results, is_dry_run):
 
 def list_tools(results):
     strengths = read_json(os.path.join(REPORT_FOLDER, "strengths.json"))
-    measured = [{"id": result["id"], "label": result["tool"], "measured": "failed" not in result, "reason": result.get("failed"), "beatsEtch": strengths[result["id"]]} for result in results.values()]
+    measured = [{"id": result["id"], "label": result["tool"], "measured": is_measured(result), "reason": result.get("failed") or (None if is_measured(result) else "No timings yet"), "beatsEtch": strengths[result["id"]]} for result in results.values()]
     skipped = [{"id": entry["id"], "label": entry["tool"], "measured": False, "reason": entry["reason"], "beatsEtch": []} for entry in read_json(os.path.join(REPORT_FOLDER, "unmeasured.json"))]
     return measured + skipped
 
 
 def write_summary(folder, results, is_dry_run):
-    measured = [result for result in results.values() if "failed" not in result]
+    measured = [result for result in results.values() if is_measured(result)]
     if not measured:
         return
     metrics = [build_metric(definition, [timing_bar(result, definition[3], definition[4], is_dry_run) for result in measured]) for definition in TIMING_METRICS]

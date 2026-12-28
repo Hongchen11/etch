@@ -12,7 +12,7 @@ One command, on a quiet machine, from the repository root. It builds Etch, insta
 uv run --python /usr/bin/python3 --with tiktoken==0.12.0 benchmark/harness/run.py
 ```
 
-It needs Blood, Node 22 or newer, Bun, uv, jq, curl and about 4 GB of free disk. It refuses to start when the one minute load average is above 1.5 (`--max-load`), and a tool whose latency rounds ran on a busy machine gets no timing in the summary. `--dry-run` skips both checks, writes to `results/dry-run/` and publishes no timing.
+It needs Blood, Node 22 or newer, Bun, uv, jq, curl and about 4 GB of free disk. It refuses to start when the one minute load average is above 1.5 (`--max-load`), and a tool whose latency rounds ran on a busy machine gets no timing in the summary. `--dry-run` skips both checks, writes to `results/dry-run/` and publishes no timing. A tool that fails does not stop the others. Run the same command again and only the tools that did not finish are measured; `--fresh` measures all of them again. Changing a dataset file makes every tool unfinished, and a new Etch commit makes Etch unfinished.
 
 ### Method
 
@@ -26,41 +26,73 @@ It needs Blood, Node 22 or newer, Bun, uv, jq, curl and about 4 GB of free disk.
 | Tokens | Counted with `o200k_base` from tiktoken, the same for every tool. It is not Claude's tokenizer. |
 | Recall | 42 memories (`dataset/seed_memories.json`) saved through each tool, then 36 questions. A question is answered when all its keywords are in the top 5. |
 | Captured recall | 12 sessions replayed through the tool's hooks, without a model, then the same questions. |
-| Changed decisions | 24 pairs in `dataset/changes/decisions.json`, written before any result was seen. Saved, then changed the way the tool documents, then saved again without saying what it replaces. |
+| Changed decisions | 24 pairs in `dataset/changes/decisions.json`. Each title states its value, as Etch's instructions ask of an agent. 11 new texts mention the old value, 13 do not. Two trials, below. |
 | Control pairs | 8 pairs of look alike decisions that must both survive. |
 | Isolation | 5 facts saved in one project and asked from another. |
 
-A changed decision is judged by text: the current value comes first, the old value is returned at all, and the old value can still be read through some call.
+The two trials differ in what the agent knows:
+
+- **Saved again** (the headline): the new decision is saved under its own title and nothing says what it replaces. This is an agent that changed its mind and does not remember the old memory.
+- **Updated**: the decision is changed the way the tool documents. It measures the case where the agent already knows which memory is outdated.
+
+Both are judged on the top 5 for one question: is the new memory returned, does it come before the old one, and is the old one returned at all. The old memory is its old title or old text. A line that only names what was replaced (Etch prints `replaces #1: <old title>`) is not counted as the old memory. That happens in 22 updated pairs and 1 saved again pair for Etch, and no other tool prints such a line.
+
+The pairs were rewritten once, on 28 December 2026. In the first version both sides had the same neutral title, and Etch replaces any memory with the same title, so it scored 24 of 24 there. That variant was dropped. The new titles were written before any run of them and without reading Etch's replacement rules.
 
 ### Dry run
 
-Run on 27 December 2026 on an AMD Ryzen 5 5600X with other work on the machine (load 6 to 11), so **its timings are not results** and are left out here. The other figures do not depend on load. Versions are in `results/dry-run/summary.json`.
+Run on 28 December 2026 at commit 525cf6e on an AMD Ryzen 5 5600X with other work on the machine (load 6 to 12), so **its timings are not results** and are left out here. The other figures do not depend on load. Versions are in `results/dry-run/summary.json`.
 
-| Tool | Recall | Current first, updated | Old returned, updated | Current first, saved again | Old returned, saved again | Old readable |
+Saved again, without saying what is replaced:
+
+| Tool | New returned | New first | Old still returned |
+|---|---|---|---|
+| Etch | 21/24 | 4/24 | 23 |
+| engram 3.9.0 | 18/24 | 2/24 | 24 |
+| claude-mem 17.20.9 | 22/24 | 4/24 | 24 |
+| agentmemory 0.9.40 | 21/24 | 2/24 | 24 |
+| Basic Memory 1.1.0 | 24/24 | 1/24 | 24 |
+| MCP memory server 2.2.4 | 16/24 | 2/24 | 24 |
+| mcp-memory-service 14.1.0 | 23/24 | 4/24 | 24 |
+| mem0 2.2.1, no model | 24/24 | 3/24 | 24 |
+| grep over a notes file | 17/24 | 2/24 | 24 |
+
+No tool handles this. The old title usually shares more words with the question than the new one, so it ranks first. Etch replaced one old memory, c17, on its own. Its misses:
+
+- Old still returned: every pair except c17.
+- New not first: c01, c03, c04, c05, c07, c08, c09, c10, c11, c12, c14, c15, c16, c18, c19, c20, c21, c22, c23, c24.
+
+Updated by an agent that knows which memory is outdated:
+
+| Tool | New returned and first | Old still returned | Old readable |
+|---|---|---|---|
+| Etch | 22/24 | 0 | 24 |
+| engram 3.9.0 | 21/24 | 0 | 24 |
+| claude-mem 17.20.9 | 4/24 | 24 | 24 |
+| agentmemory 0.9.40 | 2/24 | 24 | 24 |
+| Basic Memory 1.1.0 | 24/24 | 0 | 0 |
+| MCP memory server 2.2.4 | 19/24 | 0 | 0 |
+| mcp-memory-service 14.1.0 | 24/24 | 0 | 24 |
+| mem0 2.2.1, no model | 24/24 | 0 | 24 |
+| grep over a notes file | 19/24 | 0 | 0 |
+
+Where the old memory is gone and the new one is not first, the search did not find the new one: Etch misses c08 and c24 that way. claude-mem and agentmemory have no update call, so their row is a second saved again.
+
+All 8 control pairs survived everywhere. Only the MCP memory server leaked between projects (5 of 5): it has one file for everything.
+
+| Tool | Recall | Memory in use | Installed | Tool and instruction tokens | Session start tokens | Tokens per search |
 |---|---|---|---|---|---|---|
-| Etch | 32/36 | 24/24 | 0 | 24/24 | 0 | 24 |
-| engram 3.9.0 | 32/36 | 23/24 | 0 | 7/24 | 23 | 24 |
-| claude-mem 17.20.9 | 34/36 | 13/24 | 24 | 13/24 | 24 | 24 |
-| agentmemory 0.9.40 | 34/36 | 20/24 | 5 | 20/24 | 5 | 5 |
-| Basic Memory 1.1.0 | 32/36 | 24/24 | 0 | 0/24 | 24 | 0 |
-| MCP memory server 2.2.4 | 30/36 | 23/24 | 0 | 0/24 | 23 | 0 |
-| mcp-memory-service 14.1.0 | 34/36 | 24/24 | 0 | 8/24 | 24 | 24 |
-| mem0 2.2.1, no model | 32/36 | 24/24 | 0 | 11/24 | 24 | 24 |
-| grep over a notes file | 31/36 | 23/24 | 0 | 0/24 | 23 | 0 |
+| Etch | 32/36 | 7 MB | 7 MB | 234 | 480 | 382 |
+| engram | 32/36 | 36 MB | 23 MB | 7,599 | 1,213 | 1,067 |
+| claude-mem | 34/36 | 432 MB | 1,250 MB | 6,151 | 676 | 710 |
+| agentmemory | 34/36 | 389 MB | 1,310 MB | 7,473 | 0 | 1,570 |
+| Basic Memory | 32/36 | 622 MB | 570 MB | 8,145 | 0 | 1,647 |
+| MCP memory server | 30/36 | 35 MB | 26 MB | 3,460 | 0 | 3,117 |
+| mcp-memory-service | 34/36 | 254 MB | 444 MB | 6,787 | 0 | 764 |
+| mem0 | 32/36 | 312 MB | 274 MB | none, library | 0 | 374 |
+| grep | 31/36 | 0 | 0 | none | 0 | 362 |
 
-"Old readable" is for the updated trial. All 8 control pairs survived everywhere. Only the MCP memory server leaked between projects (5 of 5): it has one file for everything.
-
-| Tool | Memory in use | Installed | Tool and instruction tokens | Session start tokens | Tokens per search |
-|---|---|---|---|---|---|
-| Etch | 7 MB | 7 MB | 229 | 483 | 382 |
-| engram | 37 MB | 23 MB | 7,599 | 1,213 | 1,069 |
-| claude-mem | 574 MB | 1,250 MB | 6,151 | 676 | 710 |
-| agentmemory | 285 MB | 1,295 MB | 7,473 | 0 | 1,577 |
-| Basic Memory | 605 MB | 569 MB | 8,145 | 0 | 1,655 |
-| MCP memory server | 59 MB | 26 MB | 3,460 | 0 | 3,117 |
-| mcp-memory-service | 236 MB | 443 MB | 6,787 | 0 | 764 |
-| mem0 | 322 MB | 274 MB | none, library | 0 | 374 |
-| grep | 0 | 0 | none | 0 | 362 |
+Memory in use changed between dry runs by up to 140 MB (claude-mem 574 MB, then 432 MB), so read it as a size class.
 
 Captured recall without a model: Etch 35/36, agentmemory 20/36, engram 0/36 (its hooks keep prompts, which its memory search does not return). claude-mem needs its observer model. The other tools have no hooks.
 
@@ -80,9 +112,11 @@ q05 and q21 are search misses that tools with embeddings answer.
 
 ### Where others beat Etch
 
+- **Updated decisions.** Basic Memory, mcp-memory-service and mem0 returned the new memory first for all 24, Etch for 22.
+- **Saved again, new returned.** Basic Memory and mem0 returned the new decision for all 24, mcp-memory-service for 23, claude-mem for 22, Etch for 21. None of them put it first much more often.
 - **engram.** The agent can read earlier versions of a memory with an MCP call, Etch shows them on the command line. It keeps every prompt, and it has a terminal UI and sync.
 - **claude-mem.** Found 34 of 36 answers in the same saved memories, Etch found 32. A second model can write memories from a whole session (not measured here). It has a web viewer.
-- **agentmemory.** Found 34 of 36 answers in the same saved memories, Etch found 32. Replaced most similar decisions without being told which one is outdated.
+- **agentmemory.** Found 34 of 36 answers in the same saved memories, Etch found 32.
 - **Basic Memory.** Memories are markdown files a person can read and edit.
 - **MCP memory server.** Stores relations between entities. Injects nothing at session start.
 - **mcp-memory-service.** Found 34 of 36 answers and put the right memory first 29 times, Etch 26. Keeps versions the agent can read through MCP.
@@ -91,9 +125,9 @@ q05 and q21 are search misses that tools with embeddings answer.
 
 ### How each tool was run
 
-- A changed decision is updated with `replaces` in Etch, `topic_key` in engram, `bm_edit` in Basic Memory, deleting and adding observations in the MCP memory server, `memory_update` with `versioned` in mcp-memory-service and `update` in mem0. claude-mem and agentmemory document no update call, so it is saved again.
+- An updated decision uses `replaces` in Etch, the same `topic_key` in engram, `bm_delete` and `bm_write` in Basic Memory, `delete_entities` and `create_entities` in the MCP memory server, `memory_update` with `versioned` in mcp-memory-service and `update` in mem0. claude-mem and agentmemory document no update call, so it is saved again. In grep the old line is removed.
 - The MCP memory server matches the whole query as one substring, so the harness also searches each word. Its tokens per search count all those calls.
-- mcp-memory-service refused 12 changed decisions saved again as duplicates. It also refuses text it already holds under another project, so that trial uses its own database.
+- mcp-memory-service refuses text it already holds under another project, so the saved again trial uses its own database.
 - mem0 runs with `infer=False` and a local embedder, because its default extraction needs a model.
 - agentmemory runs without a model provider, its default without an API key.
 
@@ -108,11 +142,11 @@ q05 and q21 are search misses that tools with embeddings answer.
 
 ## Etch alone
 
-The sections below are older runs.
+The sections below are older runs, of older binaries. They are kept because they are the only published timings until the quiet run.
 
 ## The binary
 
-Measured on 27 December 2026 on an AMD Ryzen 5 5600X (12 threads), Ubuntu 24.04, ext4, Blood 0.0.23, release build of 7.1 MB. Each time is a whole process from start to exit, 500 runs after 100 warm up runs.
+Measured at commit 2de00d2 or before, on 27 December 2026 on an AMD Ryzen 5 5600X (12 threads), Ubuntu 24.04, ext4, Blood 0.0.23, release build of 7.1 MB. Commits 6e0a870 (#67) and 0cc7f4a (#66) changed since what a session end writes and what Etch captures: `Stop` and `SessionEnd` no longer wait for the disk (see `documentation/architecture.md`), so the three rows about them are out of date. Each time is a whole process from start to exit, 500 runs after 100 warm up runs.
 
 | What | p50 | p95 |
 |---|---|---|
