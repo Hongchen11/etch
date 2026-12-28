@@ -19,6 +19,8 @@ blood pkg fetch
 | `blood check` | Type and ownership check of every package |
 | `blood lint` | Style and soundness lints, must report zero findings |
 | `blood build etch.main -o build/etch` | Builds the binary |
+| `uv run tools/meaning/build_model.py --output <path>` | Builds the meaning model file and prints its SHA-256 |
+| `uv run tools/meaning/build_fixtures.py` | Rebuilds the small model and golden cases of the meaning tests |
 | `bun run dev` | Starts the landing page |
 | `bun run build` | Builds the landing page |
 | `bun run check:types` | Type checks the landing page |

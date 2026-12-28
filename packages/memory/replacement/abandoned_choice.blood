@@ -23,6 +23,8 @@ fn list_dropped_names(text: str) -> Vec<str> {
         }
     }
 
+    if read_move(text) is .Some(found) { names.push(found.origin.clone()) }
+
     names
 }
 

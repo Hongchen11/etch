@@ -1,0 +1,8 @@
+namespace etch.meaning
+
+// quantised to one byte per dimension, the inverse of its length gives cosine similarity
+@derive(Eq)
+pub struct Vector {
+    pub components: Vec<u8>
+    pub inverse_length: f32
+}

@@ -1,0 +1,48 @@
+namespace etch.meaning
+
+const LARGEST_TOKEN_COUNT_PER_TEXT: u64 = 512
+const PADDING_TOKEN: str = "[PAD]"
+const UNKNOWN_TOKEN: str = "[UNK]"
+
+pub fn tokenize(model: [u8], layout: Layout, text: str) -> Vec<u64> {
+    let splitter = WordSplitter { word: std.bytes.Bytes.new(), character_count: 0, tokens: [] }
+    add_text_tokens(model, layout, text, mut splitter)
+    splitter.tokens.truncate(LARGEST_TOKEN_COUNT_PER_TEXT)
+
+    splitter.tokens
+}
+
+pub fn token_text(model: [u8], layout: Layout, token: u64) -> str {
+    if token >= layout.token_count { return "" }
+
+    let start = read_u32(model, layout.token_offsets_at + token * 4)
+    let end = read_u32(model, layout.token_offsets_at + token * 4 + 4)
+    if end < start || end > layout.string_bytes { return "" }
+
+    std.text.from_utf8_lossy(model[layout.strings_at + start..layout.strings_at + end])
+}
+
+// the original tokenizer matches its special tokens on the raw text
+fn add_text_tokens(model: [u8], layout: Layout, text: str, mut splitter: WordSplitter) {
+    let after_unknown = text.split(UNKNOWN_TOKEN)
+
+    for segment in after_unknown {
+        add_padded_segment(model, layout, segment, mut splitter)
+    }
+}
+
+fn add_padded_segment(model: [u8], layout: Layout, segment: str, mut splitter: WordSplitter) {
+    let parts = segment.split(PADDING_TOKEN)
+
+    for position in 0..parts.len() {
+        if position > 0 { add_padding_token(model, layout, mut splitter.tokens) }
+        split_into_tokens(model, layout, parts[position], mut splitter)
+    }
+}
+
+fn add_padding_token(model: [u8], layout: Layout, mut tokens: Vec<u64>) {
+    let padding = std.bytes.of_str(PADDING_TOKEN)
+    let nothing = std.bytes.of_str("")
+
+    if find_token(model, layout, nothing.view_of(), padding.view_of()) is .Some(token) { tokens.push(token) }
+}

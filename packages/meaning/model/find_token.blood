@@ -1,0 +1,42 @@
+namespace etch.meaning
+
+const FNV_OFFSET: u32 = 0x811C9DC5
+const FNV_PRIME: u32 = 0x01000193
+
+// looks up prefix followed by piece without joining them into a new string
+fn find_token(model: [u8], layout: Layout, prefix: [u8], piece: [u8]) -> Option<u64> {
+    let mask = layout.slot_count - 1
+    let slot = hash_bytes(hash_bytes(FNV_OFFSET, prefix), piece).to_u64() & mask
+
+    for _ in 0..layout.slot_count {
+        let entry = read_u32(model, layout.slots_at + slot * 4)
+        if entry == 0 || entry > layout.token_count { return .None }
+        if token_equals(model, layout, entry - 1, prefix, piece) { return .Some(entry - 1) }
+
+        slot = (slot + 1) & mask
+    }
+
+    .None
+}
+
+@overflow(wrap)
+fn hash_bytes(seed: u32, bytes: [u8]) -> u32 {
+    let digest = seed
+
+    for position in 0..bytes.len() {
+        digest = (digest ^ bytes[position].to_u32()) * FNV_PRIME
+    }
+
+    digest
+}
+
+fn token_equals(model: [u8], layout: Layout, token: u64, prefix: [u8], piece: [u8]) -> bool {
+    let start = read_u32(model, layout.token_offsets_at + token * 4)
+    let end = read_u32(model, layout.token_offsets_at + token * 4 + 4)
+    if end < start || end > layout.string_bytes { return false }
+    if end - start != prefix.len() + piece.len() { return false }
+
+    let stored = model[layout.strings_at + start..layout.strings_at + end]
+
+    std.slice.eq(stored[0..prefix.len()], prefix) && std.slice.eq(stored[prefix.len()..stored.len()], piece)
+}

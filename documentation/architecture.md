@@ -1,13 +1,13 @@
 # Architecture
 
-Etch gives coding agents a memory that survives between sessions. It is one Blood workspace: the `etch` binary in `applications/etch`, seven libraries and a package of store checks in `packages/`, and a Next.js landing page in `applications/landing`.
+Etch gives coding agents a memory that survives between sessions. It is one Blood workspace: the `etch` binary in `applications/etch`, eight libraries and a package of store checks in `packages/`, and a Next.js landing page in `applications/landing`.
 
 ## How a session becomes memory
 
 1. **Capture.** Claude Code, Codex and other agents run a command on every hook. Etch registers `etch hook <event>` for `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop`. Each call reads the hook JSON from stdin, keeps a compact event (the prompt, the command and whether it failed, the file that changed) and exits. There is no background process.
 2. **Distill.** When the session stops, rules turn its events into memories without calling a model: the goal and the agent's final answer, a fix (a command that failed and later passed, with the files edited in between), and a preference (a correction the user typed, like "no, never round before tax").
 3. **Store.** Events are appended to one journal file per session in `~/.etch/journal`. Memories go into one SQLite file, `~/.etch/etch.db`, through Blood's own SQLite engine.
-4. **Recall.** On the next session start, Etch prints the newest memories of the project. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25, `etch_save` stores a decision, `etch_context` lists the newest ones. Only current memories are ever served, older versions stay as history.
+4. **Recall.** On the next session start, Etch prints a short index of the project's memories. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25, `etch_save` stores a decision, `etch_context` lists the newest ones or reads one by id. Only current memories are ever served, older versions stay as history.
 
 ### Capture
 
@@ -40,7 +40,7 @@ Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not cov
 
 - **Goal:** one for each final answer, holding the prompts that led to it, the answer and the files changed. Turns with nothing useful are dropped. The title leaves out the correcting sentences. A session stores no goal unless it changed a file of the project or ran a command that does more than read (`grep`, `find`, `head`, `git log` and the like do not count), so questions never become facts.
 - **Fix:** a command that failed and later passed, when files were edited in between. A chain such as `cd x; cat test.js; node test.js` is matched by its last command that does real work (`cd`, `ls`, `cat`, `echo`, `printf` and `pwd` are ignored), and a later run that includes that command counts as passing. The title is that command and the error line. The body holds only that command, up to three error lines, what the agent said it did and a last line `files: a, b`. The error lines start at the first line with a known failure marker. Without one, the error is the last line of the output, after anything the chain printed first.
-- **Preference:** only the sentences of a prompt that correct the agent, in English or Spanish. The title holds them whole, and the session index does not shorten it. In a session that did no work, a prompt that asks a question yields none. A request about this turn only, such as "just acknowledge", "do not write code" or "for now", is not a preference unless it says always or never.
+- **Preference:** only the sentences of a prompt that correct the agent, in English or Spanish. The title holds them whole, and the session index gives it more room than other titles. In a session that did no work, a prompt that asks a question yields none. A request about this turn only, such as "just acknowledge", "do not write code" or "for now", is not a preference unless it says always or never.
 - **Decision:** a sentence where the user states one ("we decided to", "let's go with", "change of plan", "we will use", "decidimos", "vamos a usar", "cambio de planes", "mejor usemos"). The title is what follows, without the reason. This is the safety net for an agent that did not call `etch_save`.
 
 A decision is never taken from a question, a doubt or a hypothetical, reported speech, a quotation, a code block, pasted content, a prompt over 1500 bytes or the agent's answer. Precision comes first, so many ways of stating a decision are missed. A prompt whose turn called `etch_save` yields no decision or preference, the agent already stored it.
@@ -76,7 +76,7 @@ The database path is the first of these that is set:
 4. `scope = project` in the same file, which gives `<project>/.etch/etch.db`;
 5. `~/.etch/etch.db`.
 
-The journal folder is `journal/` beside the database. The same file takes `context_budget` (500 tokens) and `retention_days` (7). The project of a folder is the folder that holds `.git`, a linked worktree belongs to its main repository, and a folder outside any repository is its own project. Links are resolved first, so a folder opened through a link is the same project.
+The journal folder is `journal/` beside the database. The same file takes `context_budget` (400 tokens) and `retention_days` (7). The project of a folder is the folder that holds `.git`, a linked worktree belongs to its main repository, and a folder outside any repository is its own project. Links are resolved first, so a folder opened through a link is the same project.
 
 ### The hook path
 
@@ -101,6 +101,7 @@ Blood checks at compile time which host services each package may use. Etch uses
 | `packages/memory` | `etch.memory` | none | Event, draft and memory types |
 | `packages/capture` | `etch.capture` | none | Hook payload parsing and distill rules |
 | `packages/search` | `etch.search` | none | Tokens and BM25 |
+| `packages/meaning` | `etch.meaning` | none | Model file, tokenizer, text vectors and their similarity |
 | `packages/mcp` | `etch.mcp` | none | JSON-RPC protocol and tool definitions |
 | `packages/setup` | `etch.setup` | none | The edits `etch init` and `etch uninstall` make to agent configuration text |
 | `packages/import` | `etch.import` | Clock, Fs, Stdio | Reads claude-mem and engram databases, read only, into Etch drafts |
@@ -165,7 +166,7 @@ Journals, the database, `-wal` and `-shm` are `0600`. bsqlite creates the last t
 
 ### Replaced memories
 
-A memory is never edited. A new version is inserted and the old row points to it with `superseded_by`. Search, context, the session index and `etch list` read only current rows. `etch show <id>` prints every older version with its date and agent, and a search hit that replaced something ends with `replaces #<id>: <title>`.
+A memory is never edited. A new version is inserted and the old row points to it with `superseded_by`. Search, context, the session index and `etch list` read only current rows. `etch show <id>` prints every older version with its date and agent, `etch_context` with an id returns the same history to the agent, and a search hit that replaced something is marked `(replaces #<id>)`.
 
 What replaces what:
 
@@ -183,7 +184,11 @@ What this does not do: a value told in a goal or a fix is history and is never r
 
 ### MCP server
 
-`initialize` answers with short `instructions` that tell the agent when to save, and the three tool definitions. A test keeps both under 300 tokens at four characters per token, about 260 today. A save is attributed to the agent named by `clientInfo.name`, matched against `claude`, `codex`, `cursor`, `gemini` and `opencode`. A client that names none of them, and `etch save` in a terminal, count as Claude Code.
+`etch_search` and `etch_context` without an id reply within 2400 bytes, at most about 600 tokens of memories, and short memories do not grow to fill it. Each hit is its id, its kind, its title and the sentences of its body that share the words of the query, best hit first with the most room. A title the body already opens with is printed once, and a sentence an earlier hit printed is not repeated. Every place where text was left out is marked with `…`, so sentences that were apart never read as one. `etch_context` with an id returns the whole memory, then every version it replaced with its date and agent. It only reads memories of the current project.
+
+The session index lists standing preferences and decisions first, then at most five fixes and goals, which keep a quarter of the budget. It leaves out titles that say the same words in the same order, and goals such as "continue" that mean nothing without their session. The budget counts three bytes per token, so a real tokenizer stays under it.
+
+`initialize` answers with short `instructions` that tell the agent when to save, and the three tool definitions. A test keeps both under 260 tokens at four characters per token, about 220 today with `o200k_base`. A save is attributed to the agent named by `clientInfo.name`, matched against `claude`, `codex`, `cursor`, `gemini` and `opencode`. A client that names none of them, and `etch save` in a terminal, count as Claude Code.
 
 ### Measurements
 
@@ -209,6 +214,14 @@ Ryzen 5 5600X, ext4, release build.
 
 The project key is resolved from the folder the source stored (`sdk_sessions.cwd`, `sessions.directory`), the same way a hook resolves its own. A memory without a folder is reported and left out, until `--project <folder>` matches it by the name of that folder. History is inserted as it was, one transaction per project and without marking replacements. A title already stored in the project, current or replaced, is skipped, so running an import twice adds nothing. 5,000 claude-mem observations in 10 projects take 0.6 to 0.7 s (Ryzen 5 5600X, release build).
 
+## Meaning engine
+
+`etch.meaning` turns text into a vector with a static model: a table from token to vector, with no neural network. `tools/meaning/build_model.py` builds the model file from `minishlab/blink-multilingual-64M` (MIT) at a pinned revision. It keeps the vectors of the 93,748 tokens written in characters up to U+024F, as one int8 per dimension and one scale per token, about 27 MB. The same input gives the same bytes.
+
+The package works on the bytes of that file and needs no capability, so the caller can map it read only. The file holds a header, the character classes and lowercase forms of the original tokenizer, a hash table of tokens and the vectors. `parse_layout` rejects a wrong magic or version, counts out of range and any length that does not add up. Every later read is bounded, so damaged bytes give wrong results, never a crash. Damage inside a section is not detected: the download is verified by its SHA-256.
+
+`tokenize` follows the original BERT tokenizer: the tables are generated by asking it about every Unicode character. Tokens without a vector are kept as text where they can split a word that mixes scripts. The builder also lengthens long vectors a little more (length to the power 1.5), so rare words weigh more. `embed_text` averages the vectors of at most 512 tokens, leaving out punctuation, and quantises the mean to one byte per dimension. `similarity_to_packed` is the cosine between a vector and a stored one, 16 dimensions per SIMD step.
+
 ## Setup commands
 
 `etch init`, `etch uninstall` and `etch doctor` are the only commands that touch agent files. `applications/etch/agents/` finds the installed agents, `wiring/` reads and writes their files and `doctor/` holds the checks.
@@ -221,4 +234,4 @@ The project key is resolved from the folder the source stored (`sdk_sessions.cwd
 
 ## Planned
 
-- Meaning search with static model2vec embeddings next to BM25.
+- Meaning search in `etch search` and `etch_search`, fused with BM25.

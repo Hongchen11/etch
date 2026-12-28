@@ -20,7 +20,7 @@ engram has no observer. The agent decides what to remember and calls `mem_save` 
 
 Etch captures like claude-mem and stays light like engram. Hooks record every session automatically, but there is no worker and no observer: each hook is the `etch` binary reading the event from stdin, writing to SQLite and exiting in about 4 ms. When the session ends, deterministic rules keep what matters, the goal and the outcome, a command that failed and then passed with the files changed in between, and the corrections the user typed. A model summary per session is optional and off by default.
 
-The agent sees three MCP tools and a short instruction, about 260 tokens, instead of more than 25. Search starts with BM25 and adds static model2vec embeddings written in Blood, with no ONNX and no Python. Blood's capabilities let the compiler prove that capture, search and the MCP protocol cannot open a network connection, so memory stays on the machine unless the user turns sync on in a separate binary.
+The agent sees three MCP tools and a short instruction, about 220 tokens, instead of more than 25. Search starts with BM25 and adds static model2vec embeddings written in Blood, with no ONNX and no Python. Blood's capabilities let the compiler prove that capture, search and the MCP protocol cannot open a network connection, so memory stays on the machine unless the user turns sync on in a separate binary.
 
 Migration has to be painless, so Etch will import both claude-mem and engram databases, since both are SQLite with open schemas.
 

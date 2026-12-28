@@ -1,0 +1,33 @@
+GOLDEN_TEXTS = [
+    "",
+    "   ",
+    "Always use pnpm in this repository",
+    "La migración falló: la conexión a Postgres está en el puerto 5433.",
+    "Não use npm, use sempre o pnpm neste repositório. Ação imediata!",
+    "Ärger über Öl, naïve café, ÇA VA, İstanbul, ǅ Ǳ ẞ",
+    "fn open_store(path: str) -> bsqlite.Database needs { std.sys.Fs }",
+    "const userIdToName = new Map<string, number>(); // TODO",
+    "packages/store/memories/memory_writes.blood:42:7",
+    "https://example.com/a_b?x=1&y=%20#frag",
+    "Error: connect ECONNREFUSED 127.0.0.1:5432",
+    "!!!...,,,;;;:::???---___+++===~~~^^^|||\\\\\\",
+    "“curly” quotes, «guillemets», ellipsis… and a non breaking space",
+    "tabs\tand\nnewlines\r\nand\u200bzero\u00adwidth\x00\ufffd marks\u2028here",
+    "Привет мир, γειά σου, مرحبا, שלום",
+    "中文内容 mixed with 日本語テキスト and 한국어",
+    "Δt is 5µs and λ=2π radians",
+    "ship it 🚀🎉 👩‍💻 ✅ €100 £5 ½ ² Ⅳ",
+    "supercalifragilisticexpialidocious antidisestablishmentarianism",
+    "a" * 99,
+    "b" * 100,
+    "c" * 250,
+    "[PAD] literal [UNK] specials [CLS] [SEP]",
+    "0123456789012345678901234567890123456789 deadbeefcafebabe0f1e2d3c4b5a",
+    " ".join(["the deployment pipeline runs the database migrations before the server starts."] * 60),
+]
+
+SIMILARITY_PAIRS = [
+    ("Always use pnpm in this repository", "Não use npm, use sempre o pnpm neste repositório. Ação imediata!"),
+    ("Error: connect ECONNREFUSED 127.0.0.1:5432", "La migración falló: la conexión a Postgres está en el puerto 5433."),
+    ("ship it 🚀🎉 👩‍💻 ✅ €100 £5 ½ ² Ⅳ", "Ärger über Öl, naïve café, ÇA VA, İstanbul, ǅ Ǳ ẞ"),
+]

@@ -1,0 +1,92 @@
+namespace etch.meaning
+
+@derive(std.Json)
+struct Tokenization {
+    text: str
+    tokens: Vec<str>
+}
+
+@derive(std.Json)
+struct Similarity {
+    left: str
+    right: str
+    similarity: f64
+}
+
+@derive(std.Json)
+struct Golden {
+    tokenizations: Vec<Tokenization>
+    similarities: Vec<Similarity>
+}
+
+const GOLDEN_CASES: str = "packages/meaning/tests/fixtures/golden.json"
+
+fn read_golden() -> Golden needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    std.json.decode<Golden>(std.sys.Fs.read_text(GOLDEN_CASES)?)?
+}
+
+fn tokens_with_vectors(model: [u8], layout: Layout, text: str) -> Vec<str> {
+    let texts: Vec<str> = []
+
+    for token in tokenize(model, layout, text) {
+        if token < layout.vector_count { texts.push(token_text(model, layout, token)) }
+    }
+
+    texts
+}
+
+test "tokenizes every golden text like the original tokenizer" {
+    provide { std.sys.Host } {
+        let model = read_fixture_model()?
+        let layout = parse_layout(model)?
+
+        for case in read_golden()?.tokenizations {
+        assert tokens_with_vectors(model, layout, case.text) == case.tokens
+        }
+    }
+}
+
+test "embeddings are as similar as the original ones" {
+    provide { std.sys.Host } {
+        let model = read_fixture_model()?
+        let layout = parse_layout(model)?
+
+        for case in read_golden()?.similarities {
+            let .Some(left) = embed_text(model, layout, case.left) else { assert false; return }
+            let .Some(right) = embed_text(model, layout, case.right) else { assert false; return }
+            let similarity = similarity_to_packed(left, pack_vector(right).view_of()).to_f64()
+
+        assert (similarity - case.similarity).abs() < 0.02
+        }
+    }
+}
+
+test "a text is closest to itself" {
+    provide { std.sys.Host } {
+        let model = read_fixture_model()?
+        let layout = parse_layout(model)?
+        let .Some(vector) = embed_text(model, layout, "Always use pnpm in this repository") else { assert false; return }
+
+        assert (similarity_to_packed(vector, pack_vector(vector).view_of()) - 1.0).abs() < 0.001
+    }
+}
+
+test "a text the model knows nothing about has no vector" {
+    provide { std.sys.Host } {
+        let model = read_fixture_model()?
+        let layout = parse_layout(model)?
+
+        assert embed_text(model, layout, "") is .None
+        assert embed_text(model, layout, "Привет") is .None
+    }
+}
+
+test "stored bytes of another size are not similar to anything" {
+    provide { std.sys.Host } {
+        let model = read_fixture_model()?
+        let layout = parse_layout(model)?
+        let .Some(vector) = embed_text(model, layout, "Always use pnpm") else { assert false; return }
+
+        assert similarity_to_packed(vector, pack_vector(vector).view_of()[0..8]) == 0.0
+    }
+}

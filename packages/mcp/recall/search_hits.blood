@@ -1,0 +1,94 @@
+namespace etch.mcp
+
+// a ceiling of about 600 tokens, short memories stay short
+pub const REPLY_BUDGET_IN_BYTES: u64 = 2400
+
+const LONGEST_HIT_TITLE_IN_BYTES: u64 = 120
+
+struct CompactHit {
+    head: str
+    fallback: str
+    fragments: Vec<str>
+}
+
+// hits come best first, each one gets twice the room of an even share of what is left
+pub fn describe_hits(memories: Vec<etch.memory.Memory>, replaced: Vec<etch.memory.Memory>, query: str, budget_in_bytes: u64) -> str {
+    if memories.is_empty() { return "no memories found" }
+
+    let query_terms = etch.search.distinct_terms(query)
+    let text = ""
+    let printed: Set<str> = Set.new()
+    for position in 0..memories.len() {
+        let hit = compact_hit(memories[position], replaced)
+        let room_in_bytes = std.num.max(budget_in_bytes, text.len()) - text.len()
+        if position > 0 && hit.head.len() + 1 > room_in_bytes { break }
+
+        let share_in_bytes = room_in_bytes * 2 / (memories.len() - position + 1)
+        add_hit(mut text, mut printed, hit, query_terms, share_in_bytes)
+    }
+
+    text
+}
+
+fn add_hit(mut text: str, mut printed: Set<str>, hit: CompactHit, query_terms: Vec<str>, share_in_bytes: u64) {
+    let room_in_bytes = std.num.max(share_in_bytes, hit.head.len() + 1) - hit.head.len() - 1
+    let excerpt = pick_excerpt(hit.fragments, printed, query_terms, room_in_bytes)
+    note_printed(mut printed, hit.fragments, excerpt)
+
+    if !text.is_empty() { text.push("\n") }
+    text.push(hit.head)
+    if excerpt.is_empty() {
+        text.push(hit.fallback)
+        if has_more_to_read(hit) { mark_cut(mut text) }
+        return
+    }
+
+    text.push(if hit.head.ends_with(" ") { "" } else { "\n" })
+    text.push(excerpt)
+}
+
+fn note_printed(mut printed: Set<str>, fragments: Vec<str>, excerpt: str) {
+    for fragment in fragments {
+        if excerpt.contains(fragment) { let _ = printed.insert(without_label(fragment)) }
+    }
+}
+
+// a title the body opens with says all there is when the body holds nothing else
+fn has_more_to_read(hit: CompactHit) -> bool {
+    !hit.fragments.is_empty() && std.text.join(hit.fragments, " ") != hit.fallback
+}
+
+fn compact_hit(memory: etch.memory.Memory, replaced: Vec<etch.memory.Memory>) -> CompactHit {
+    let head = "#${memory.id} ${etch.memory.kind_name(memory.draft.kind)}"
+    if find_replaced_by(replaced, memory.id) is .Some(older) { head.push(" (replaces #${older})") }
+    head.push(" ")
+
+    let title = plain_title(memory.draft.title, memory.draft.kind)
+    // a distilled body often opens with its own title, which is then not printed twice
+    if std.text.lower(memory.draft.body).starts_with(std.text.lower(title)) {
+        return CompactHit { head: head, fallback: cut_at_word(title, LONGEST_HIT_TITLE_IN_BYTES), fragments: split_fragments(memory.draft.body) }
+    }
+
+    head.push(cut_at_word(title, LONGEST_HIT_TITLE_IN_BYTES))
+    CompactHit { head: head, fallback: "", fragments: drop_repeated(split_fragments(memory.draft.body), title) }
+}
+
+fn drop_repeated(fragments: Vec<str>, title: str) -> Vec<str> {
+    let lowered_title = std.text.lower(title)
+    let kept: Vec<str> = []
+
+    for fragment in fragments {
+        let said = std.text.lower(fragment.replace("command: ", ""))
+        if !lowered_title.contains(said) { kept.push(fragment.clone()) }
+    }
+
+    kept
+}
+
+fn find_replaced_by(replaced: Vec<etch.memory.Memory>, id: i64) -> Option<i64> {
+    for memory in replaced {
+        if memory.superseded_by == .Some(id) { return .Some(memory.id) }
+    }
+
+    .None
+}

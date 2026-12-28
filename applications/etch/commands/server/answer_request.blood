@@ -8,7 +8,10 @@ fn answer_request(workspace: Workspace, agent: etch.memory.Agent, request: etch.
         .ListTools { id } => etch.mcp.render_tool_list(id)
         .Search { id, query, limit } => answer_tool(id, try run_search_tool(workspace, query, limit))
         .Save { id, title, body, kind, replaces } => answer_tool(id, try run_save_tool(workspace, written_draft(title, body, kind, agent), replaces))
-        .Context { id } => answer_tool(id, try run_context_tool(workspace))
+        .Context { id, memory_id } => {
+            if memory_id is .Some(wanted) { return answer_tool(id, try run_history_tool(workspace, wanted)) }
+            answer_tool(id, try run_context_tool(workspace))
+        }
         .Ping { id } => etch.mcp.render_pong(id)
         .Notification => ""
         .Invalid { id, code, message } => etch.mcp.render_error(id, code, message)
@@ -28,7 +31,7 @@ fn run_search_tool(workspace: Workspace, query: str, limit: u64) -> str needs { 
     let memories = search_memories(mut database, workspace.project, query, limit)?
     note_used_memories(workspace.configuration.journal_folder, memories)
 
-    describe_search(mut database, workspace.project, memories)?
+    describe_search(mut database, workspace.project, query, memories)?
 }
 
 fn run_save_tool(workspace: Workspace, draft: etch.memory.Draft, replaces: Option<i64>) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
@@ -47,5 +50,20 @@ fn run_context_tool(workspace: Workspace) -> str needs { std.sys.Clock, std.sys.
     defer bsqlite.Database.close(move database)
     let memories = etch.store.list_memories(mut database, .Some(workspace.project.clone()), .None, CONTEXT_MEMORY_LIMIT)?
 
-    etch.mcp.describe_memories(memories, current_time_in_seconds())
+    etch.mcp.describe_hits(memories, [], "", etch.mcp.REPLY_BUDGET_IN_BYTES)
+}
+
+fn run_history_tool(workspace: Workspace, memory_id: i64) -> str needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+    let database = open_database_for_reading(workspace)?
+    defer bsqlite.Database.close(move database)
+    let found = etch.store.read_memory(mut database, memory_id)?
+    let .Some(memory) = found else { return describe_missing(memory_id) }
+    if memory.project != workspace.project { return describe_missing(memory_id) }
+    note_used_memories(workspace.configuration.journal_folder, [memory.clone()])
+
+    etch.mcp.describe_history(memory, etch.store.list_older_versions(mut database, memory_id)?)
+}
+
+fn describe_missing(memory_id: i64) -> str {
+    "this project has no memory #$memory_id"
 }

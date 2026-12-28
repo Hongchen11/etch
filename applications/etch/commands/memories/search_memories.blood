@@ -4,15 +4,15 @@ const CANDIDATE_LIMIT: u64 = 100
 const UNMATCHED_INDEX_LIMIT: u64 = 10
 
 // a question in other words still shows the agent what there is to search for
-fn describe_search(mut database: bsqlite.Database, project: str, memories: Vec<etch.memory.Memory>) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    if !memories.is_empty() { return etch.mcp.describe_search_hits(memories, list_newest_replaced(mut database, memories)?, current_time_in_seconds()) }
+fn describe_search(mut database: bsqlite.Database, project: str, query: str, memories: Vec<etch.memory.Memory>) -> str needs { std.sys.Fs } fails { bsqlite.Error } {
+    if !memories.is_empty() { return etch.mcp.describe_hits(memories, list_newest_replaced(mut database, memories)?, query, etch.mcp.REPLY_BUDGET_IN_BYTES) }
 
     let newest = etch.store.list_newest_entries(mut database, project, UNMATCHED_INDEX_LIMIT)?
-    if newest.is_empty() { return etch.mcp.describe_memories(memories, current_time_in_seconds()) }
+    if newest.is_empty() { return "no memories found" }
 
     let text = "nothing matched. Newest memories of this project:\n"
     for entry in newest {
-        text.push(format_index_line(entry))
+        text.push(format_listed_line(entry))
     }
 
     text

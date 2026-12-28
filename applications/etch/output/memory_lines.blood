@@ -6,7 +6,7 @@ fn format_memory_line(memory: etch.memory.Memory, now_in_seconds: i64) -> str {
     let kind = etch.memory.kind_name(memory.draft.kind)
     let age = etch.mcp.describe_age(now_in_seconds - memory.created_at_in_seconds)
     let head = "${pad(std.text.show(memory.id), 6)} ${pad(kind, 10)} ${pad(age, 8)} "
-    let title = plain_title(memory.draft.title, kind).replace("\n", " ")
+    let title = etch.mcp.plain_title(memory.draft.title, memory.draft.kind)
 
     "$head${shorten_text(title, TERMINAL_WIDTH_IN_COLUMNS - head.len())}"
 }

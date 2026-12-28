@@ -10,7 +10,7 @@ Etch gives your coding agent a memory that survives between sessions. It remembe
 
 The memories people use today are either heavy or forgetful. claude-mem records everything, but it keeps a worker running in the background, sends every tool call to a second model, and adds more than 130 ms to each step of your agent. engram is a light binary, but it only remembers what the agent decides to save, and its 27 tools cost about 8,600 tokens in every session before any work starts.
 
-Etch records every session like claude-mem and stays as light as a single binary. In our benchmark its hook took about 4 ms per tool call, it ran no background process, and its three tools cost about 171 tokens. Today the tools and the instructions that tell the agent when to save cost about 260.
+Etch records every session like claude-mem and stays as light as a single binary. In our benchmark its hook took about 4 ms per tool call, it ran no background process, and its three tools cost about 171 tokens. Today the tools and the instructions that tell the agent when to save cost about 220.
 
 <p align="center">
   <img src="branding/readme/hook-latency.jpg" alt="Hook latency per prompt: etch 4 ms, engram 58 ms, claude-mem 140 ms">

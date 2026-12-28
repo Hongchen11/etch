@@ -1,0 +1,6 @@
+Package {
+    name: "etch.meaning"
+    src: "."
+    caps: []
+    test_caps: [.Fs]
+}
