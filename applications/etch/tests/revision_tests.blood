@@ -1,0 +1,15 @@
+namespace etch
+
+fn saved_rule(id: i64, title: str) -> etch.memory.Memory {
+    let draft = etch.memory.Draft { kind: .Decision, title: title.clone(), body: "", session_id: "", agent: .ClaudeCode }
+
+    etch.memory.store_draft(id, "project", move draft, id)
+}
+
+test "a later rule about the same subject revises the earlier one" {
+    let memories: Vec<etch.memory.Memory> = [saved_rule(2, "payments go through Stripe"), saved_rule(1, "payments go through Paddle"), saved_rule(3, "cache the feed")]
+
+    let revisions = find_revisions(memories, [.None, .None, .None])
+
+    assert revisions == [etch.search.Revision { older_id: 1, newer_id: 2 }]
+}

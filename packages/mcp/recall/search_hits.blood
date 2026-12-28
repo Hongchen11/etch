@@ -12,14 +12,14 @@ struct CompactHit {
 }
 
 // hits come best first, each one gets twice the room of an even share of what is left
-pub fn describe_hits(memories: Vec<etch.memory.Memory>, replaced: Vec<etch.memory.Memory>, query: str, budget_in_bytes: u64) -> str {
+pub fn describe_hits(memories: Vec<etch.memory.Memory>, replaced: Vec<etch.memory.Memory>, revisions: Vec<etch.search.Revision>, query: str, budget_in_bytes: u64) -> str {
     if memories.is_empty() { return "no memories found" }
 
     let query_terms = etch.search.distinct_terms(query)
     let text = ""
     let printed: Set<str> = Set.new()
     for position in 0..memories.len() {
-        let hit = compact_hit(memories[position], replaced)
+        let hit = compact_hit(memories[position], replaced, find_newer_hit(memories, revisions, memories[position].id))
         let room_in_bytes = std.num.max(budget_in_bytes, text.len()) - text.len()
         if position > 0 && hit.head.len() + 1 > room_in_bytes { break }
 
@@ -58,9 +58,10 @@ fn has_more_to_read(hit: CompactHit) -> bool {
     !hit.fragments.is_empty() && std.text.join(hit.fragments, " ") != hit.fallback
 }
 
-fn compact_hit(memory: etch.memory.Memory, replaced: Vec<etch.memory.Memory>) -> CompactHit {
+fn compact_hit(memory: etch.memory.Memory, replaced: Vec<etch.memory.Memory>, newer: Option<i64>) -> CompactHit {
     let head = "#${memory.id} ${etch.memory.kind_name(memory.draft.kind)}"
     if find_replaced_by(replaced, memory.id) is .Some(older) { head.push(" (replaces #${older})") }
+    if newer is .Some(newer_id) { head.push(" (older than #${newer_id})") }
     head.push(" ")
 
     let title = plain_title(memory.draft.title, memory.draft.kind)
@@ -91,4 +92,24 @@ fn find_replaced_by(replaced: Vec<etch.memory.Memory>, id: i64) -> Option<i64> {
     }
 
     .None
+}
+
+// revisions come oldest first, so the last one found is the newest the reply holds
+fn find_newer_hit(memories: Vec<etch.memory.Memory>, revisions: Vec<etch.search.Revision>, id: i64) -> Option<i64> {
+    let newer: Option<i64> = .None
+
+    for revision in revisions {
+        if revision.older_id != id { continue }
+        if holds_memory(memories, revision.newer_id) { newer = .Some(revision.newer_id) }
+    }
+
+    newer
+}
+
+fn holds_memory(memories: Vec<etch.memory.Memory>, id: i64) -> bool {
+    for memory in memories {
+        if memory.id == id { return true }
+    }
+
+    false
 }

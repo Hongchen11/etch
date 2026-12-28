@@ -1,0 +1,75 @@
+namespace etch
+
+struct Comparison {
+    subjects: Vec<etch.search.Subject>
+    similarities: Vec<Option<f64>>
+    closeness: Vec<f64>
+}
+
+// oldest first, each pair is two current rules about one subject
+fn find_revisions(memories: Vec<etch.memory.Memory>, vectors: Vec<Option<etch.meaning.Vector>>) -> Vec<etch.search.Revision> {
+    let rules = order_rules_by_age(memories)
+    let comparison = compare_all(memories, vectors, rules)
+    let revisions: Vec<etch.search.Revision> = []
+
+    for older in 0..rules.len() {
+        for newer in older + 1..rules.len() {
+            if !is_revision(comparison, older, newer) { continue }
+            revisions.push(etch.search.Revision { older_id: memories[rules[older]].id, newer_id: memories[rules[newer]].id })
+        }
+    }
+
+    revisions
+}
+
+// every pair once, in a square table read by row and column
+fn compare_all(memories: Vec<etch.memory.Memory>, vectors: Vec<Option<etch.meaning.Vector>>, positions: Vec<u64>) -> Comparison {
+    let subjects: Vec<etch.search.Subject> = []
+    for position in positions {
+        subjects.push(etch.search.describe_subject(memories[position].draft.title, memories[position].draft.body))
+    }
+
+    let similarities: Vec<Option<f64>> = []
+    let closeness: Vec<f64> = []
+    for first in 0..positions.len() {
+        for second in 0..positions.len() {
+            let similarity = measure_similarity(vectors[positions[first]], vectors[positions[second]])
+            similarities.push(similarity)
+            // by meaning, and by the words they share without a model
+            closeness.push(similarity ?? etch.search.measure_overlap(subjects[first], subjects[second]))
+        }
+    }
+
+    Comparison { subjects: subjects, similarities: similarities, closeness: closeness }
+}
+
+// memories of one project are all alike, a revision is also the closest one of the other
+fn is_revision(comparison: Comparison, older: u64, newer: u64) -> bool {
+    let count = comparison.subjects.len()
+    let between = older * count + newer
+
+    for other in 0..count {
+        if other == older || other == newer { continue }
+        if comparison.closeness[older * count + other] > comparison.closeness[between] { return false }
+        if comparison.closeness[newer * count + other] > comparison.closeness[between] { return false }
+    }
+
+    etch.search.is_same_subject(comparison.subjects[older], comparison.subjects[newer], comparison.similarities[between])
+}
+
+// only standing rules replace each other, a later log of work outranks nothing for being later
+fn order_rules_by_age(memories: Vec<etch.memory.Memory>) -> Vec<u64> {
+    let positions: Vec<u64> = []
+    for position in 0..memories.len() {
+        if is_standing_rule(memories[position].draft.kind) { positions.push(position) }
+    }
+    positions.sort_by { left, right => compare_ages(memories[left], memories[right]) }
+
+    positions
+}
+
+fn compare_ages(left: etch.memory.Memory, right: etch.memory.Memory) -> Ordering {
+    if left.created_at_in_seconds == right.created_at_in_seconds { return left.id.cmp(right.id) }
+
+    left.created_at_in_seconds.cmp(right.created_at_in_seconds)
+}

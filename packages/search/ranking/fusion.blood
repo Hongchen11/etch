@@ -6,7 +6,6 @@ const HALF_WEIGHT_RELEVANCE: f64 = 3.0
 const CLOSE_ENOUGH_SIMILARITY: f64 = 0.23
 const COVERED_ENOUGH: f64 = 0.15
 const LOWEST_SIMILARITY: f64 = 0.2
-const LARGEST_GAP_TO_BEST: f64 = 0.3
 
 @derive(Copy)
 pub struct MeaningScore {
@@ -14,26 +13,14 @@ pub struct MeaningScore {
     pub similarity: f64
 }
 
-@derive(Copy)
-struct FusedScore {
-    id: i64
-    total: f64
-}
+// nothing when neither words nor meaning come close, otherwise every memory that counts
+pub fn rank_by_words_and_meaning(words: Vec<WordScore>, meaning: Vec<MeaningScore>) -> Ranking {
+    if !is_anything_close(words, meaning) { return Ranking { scale: .Fused, entries: [] } }
 
-// nothing when neither words nor meaning come close, otherwise the best and what is near it
-pub fn fuse_scores(words: Vec<WordScore>, meaning: Vec<MeaningScore>, limit: u64) -> Vec<i64> {
-    if !is_anything_close(words, meaning) { return [] }
+    let entries = add_scores(words, meaning)
+    entries.sort_by { left, right => compare_ranked(left, right) }
 
-    let fused = add_scores(words, meaning)
-    fused.sort_by { left, right => compare_fused(left, right) }
-
-    let ids: Vec<i64> = []
-    for score in fused {
-        if ids.len() == limit || score.total < fused[0].total - LARGEST_GAP_TO_BEST { break }
-        ids.push(score.id)
-    }
-
-    ids
+    Ranking { scale: .Fused, entries: entries }
 }
 
 fn is_anything_close(words: Vec<WordScore>, meaning: Vec<MeaningScore>) -> bool {
@@ -48,24 +35,24 @@ fn is_anything_close(words: Vec<WordScore>, meaning: Vec<MeaningScore>) -> bool 
 }
 
 // a memory counts when its words cover enough of the query or its meaning is near
-fn add_scores(words: Vec<WordScore>, meaning: Vec<MeaningScore>) -> Vec<FusedScore> {
+fn add_scores(words: Vec<WordScore>, meaning: Vec<MeaningScore>) -> Vec<Ranked> {
     let positions: Map<i64, u64> = Map.new()
     for position in 0..words.len() {
         positions.insert(words[position].id, position)
     }
 
-    let fused: Vec<FusedScore> = []
+    let fused: Vec<Ranked> = []
     let scored: Set<i64> = Set.new()
     for near in meaning {
         let word = word_score(words, positions, near.id)
         if near.similarity < LOWEST_SIMILARITY && word.coverage < COVERED_ENOUGH { continue }
         let _ = scored.insert(near.id)
-        fused.push(FusedScore { id: near.id, total: near.similarity + weigh_words(word.relevance) })
+        fused.push(Ranked { id: near.id, score: near.similarity + weigh_words(word.relevance) })
     }
 
     for word in words {
         if word.coverage < COVERED_ENOUGH || scored.contains(word.id) { continue }
-        fused.push(FusedScore { id: word.id, total: weigh_words(word.relevance) })
+        fused.push(Ranked { id: word.id, score: weigh_words(word.relevance) })
     }
 
     fused
@@ -80,11 +67,4 @@ fn word_score(words: Vec<WordScore>, positions: Map<i64, u64>, id: i64) -> WordS
 // saturates, so a long run of matched words cannot drown a much closer meaning
 fn weigh_words(relevance: f64) -> f64 {
     WORD_WEIGHT * relevance / (relevance + HALF_WEIGHT_RELEVANCE)
-}
-
-fn compare_fused(left: FusedScore, right: FusedScore) -> Ordering {
-    if left.total > right.total { return .Less }
-    if left.total < right.total { return .Greater }
-
-    right.id.cmp(left.id)
 }

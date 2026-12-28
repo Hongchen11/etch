@@ -28,10 +28,10 @@ fn answer_tool(id: str, outcome: Result<str, bsqlite.Error>) -> str {
 fn run_search_tool(workspace: Workspace, query: str, limit: u64) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
     let database = open_database_for_reading(workspace)?
     defer bsqlite.Database.close(move database)
-    let memories = search_memories(mut database, workspace, query, limit)?
-    note_used_memories(workspace.configuration.journal_folder, memories)
+    let hits = search_memories(mut database, workspace, query, limit)?
+    note_used_memories(workspace.configuration.journal_folder, hits.memories)
 
-    describe_search(mut database, workspace.project, query, memories)?
+    describe_search(mut database, workspace.project, query, hits)?
 }
 
 fn run_save_tool(workspace: Workspace, draft: etch.memory.Draft, replaces: Option<i64>) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
@@ -51,7 +51,7 @@ fn run_context_tool(workspace: Workspace) -> str needs { std.sys.Clock, std.sys.
     defer bsqlite.Database.close(move database)
     let memories = etch.store.list_memories(mut database, .Some(workspace.project.clone()), .None, CONTEXT_MEMORY_LIMIT)?
 
-    etch.mcp.describe_hits(memories, [], "", etch.mcp.REPLY_BUDGET_IN_BYTES)
+    etch.mcp.describe_hits(memories, [], [], "", etch.mcp.REPLY_BUDGET_IN_BYTES)
 }
 
 fn run_history_tool(workspace: Workspace, memory_id: i64) -> str needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {

@@ -1,0 +1,61 @@
+namespace etch
+
+// two months covers a holiday or a paused feature, a memory wanted later is still searched
+const DAYS_AN_UNUSED_AUTOMATIC_MEMORY_STAYS: i64 = 60
+// rules keep a wrong memory about one time in four, so theirs count as a week older
+const DAYS_AN_AUTOMATIC_MEMORY_YIELDS: i64 = 7
+
+@derive(Copy)
+struct AgedEntry {
+    position: u64
+    age_rank: i64
+}
+
+// measured from the newest memory, so a project left alone for a season keeps its index
+fn find_newest_time(rules: Vec<etch.store.IndexEntry>, work: Vec<etch.store.IndexEntry>) -> i64 {
+    let newest: i64 = 0
+
+    for entry in rules {
+        newest = std.num.max(newest, entry.created_at_in_seconds)
+    }
+    for entry in work {
+        newest = std.num.max(newest, entry.created_at_in_seconds)
+    }
+
+    newest
+}
+
+fn drop_unused(entries: Vec<etch.store.IndexEntry>, newest_time: i64) -> Vec<etch.store.IndexEntry> {
+    let oldest_kept = newest_time - DAYS_AN_UNUSED_AUTOMATIC_MEMORY_STAYS * SECONDS_PER_DAY
+    let kept: Vec<etch.store.IndexEntry> = []
+
+    for position in 0..entries.len() {
+        let is_unused = entries[position].is_automatic && entries[position].use_count == 0
+        if !is_unused || entries[position].created_at_in_seconds >= oldest_kept { kept.push(entries[position].clone()) }
+    }
+
+    kept
+}
+
+// newest first, ties keep the order they came in
+fn rank_by_age(entries: Vec<etch.store.IndexEntry>) -> Vec<etch.store.IndexEntry> {
+    let aged: Vec<AgedEntry> = []
+    for position in 0..entries.len() {
+        let handicap = if entries[position].is_automatic { DAYS_AN_AUTOMATIC_MEMORY_YIELDS * SECONDS_PER_DAY } else { 0 }
+        aged.push(AgedEntry { position: position, age_rank: entries[position].created_at_in_seconds - handicap })
+    }
+    aged.sort_by { left, right => compare_aged(left, right) }
+
+    let ranked: Vec<etch.store.IndexEntry> = []
+    for entry in aged {
+        ranked.push(entries[entry.position].clone())
+    }
+
+    ranked
+}
+
+fn compare_aged(left: AgedEntry, right: AgedEntry) -> Ordering {
+    if left.age_rank == right.age_rank { return left.position.cmp(right.position) }
+
+    right.age_rank.cmp(left.age_rank)
+}

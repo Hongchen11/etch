@@ -4,7 +4,7 @@ fn rules(first_id: i64, count: i64) -> Vec<etch.store.IndexEntry> {
     let listed: Vec<etch.store.IndexEntry> = []
 
     for number in first_id..first_id + count {
-        listed.push(etch.store.IndexEntry { id: number, kind: .Decision, title: "decision: stripe webhooks of shop number $number are verified with the raw body" })
+        listed.push(etch.store.IndexEntry { id: number, kind: .Decision, title: "decision: stripe webhooks of shop number $number are verified with the raw body", created_at_in_seconds: 0, use_count: 0, is_automatic: false })
     }
 
     listed
@@ -14,14 +14,14 @@ fn entries(first_id: i64, count: i64) -> Vec<etch.store.IndexEntry> {
     let listed: Vec<etch.store.IndexEntry> = []
 
     for number in first_id..first_id + count {
-        listed.push(etch.store.IndexEntry { id: number, kind: .Fix, title: "fix: the checkout webhook rejected every signed request from stripe, note $number" })
+        listed.push(etch.store.IndexEntry { id: number, kind: .Fix, title: "fix: the checkout webhook rejected every signed request from stripe, note $number", created_at_in_seconds: 0, use_count: 0, is_automatic: false })
     }
 
     listed
 }
 
 fn entry(id: i64, kind: etch.memory.Kind, title: str) -> etch.store.IndexEntry {
-    etch.store.IndexEntry { id: id, kind: kind, title: title.clone() }
+    etch.store.IndexEntry { id: id, kind: kind, title: title.clone(), created_at_in_seconds: 0, use_count: 0, is_automatic: false }
 }
 
 test "the session index never passes its budget and keeps room for recent work" {
@@ -86,4 +86,24 @@ test "replies follow what each agent reads" {
     assert format_hook_reply(.Cursor, .SessionStart, "index") == "{\"additional_context\":\"index\"}"
     assert format_hook_reply(.Gemini, .SessionStart, "index") == "{\"hookSpecificOutput\":{\"additionalContext\":\"index\"}}"
     assert format_hook_reply(.Gemini, .Answer, "") == "{}"
+}
+
+fn dated_entry(id: i64, title: str, day: i64, is_automatic: bool) -> etch.store.IndexEntry {
+    etch.store.IndexEntry { id: id, kind: .Decision, title: title.clone(), created_at_in_seconds: day * 86_400, use_count: 0, is_automatic: is_automatic }
+}
+
+test "an automatic memory nobody used for two months leaves the index" {
+    let listed_rules: Vec<etch.store.IndexEntry> = [dated_entry(3, "cache the feed", 100, false), dated_entry(2, "queue is pg-boss", 10, true), dated_entry(1, "payments go through stripe", 10, false)]
+
+    let index = format_session_index(listed_rules, [], [], 400)
+
+    assert index.ends_with("Decisions:\n#3 cache the feed\n#1 payments go through stripe\n")
+}
+
+test "an automatic memory is listed after one saved on purpose a few days earlier" {
+    let listed_rules: Vec<etch.store.IndexEntry> = [dated_entry(2, "queue is pg-boss", 10, true), dated_entry(1, "payments go through stripe", 8, false)]
+
+    let index = format_session_index(listed_rules, [], [], 400)
+
+    assert index.ends_with("Decisions:\n#1 payments go through stripe\n#2 queue is pg-boss\n")
 }
