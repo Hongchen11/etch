@@ -1,0 +1,25 @@
+namespace etch
+
+// none for every memory without a model, subjects are then compared by their words
+fn embed_memories(configuration: Configuration, memories: Vec<etch.memory.Memory>) -> Vec<Option<etch.meaning.Vector>> needs { std.sys.Fs, std.sys.Stdio } {
+    let map = map_model(model_path(configuration))
+    defer unmap_model(move map)
+    let layout = read_layout(map.view_of())
+    let vectors: Vec<Option<etch.meaning.Vector>> = []
+
+    for memory in memories {
+        let vector: Option<etch.meaning.Vector> = .None
+        if layout is .Some(found) && is_standing_rule(memory.draft.kind) { vector = etch.meaning.embed_text(map.view_of(), found, "${memory.draft.title}\n${memory.draft.body}") }
+        vectors.push(move vector)
+    }
+
+    vectors
+}
+
+fn measure_similarity(left: Option<etch.meaning.Vector>, right: Option<etch.meaning.Vector>) -> Option<f64> {
+    let .Some(first) = left else { return .None }
+    let .Some(second) = right else { return .None }
+    let similarity = etch.meaning.similarity_to_packed(first, etch.meaning.pack_vector(second).view_of())
+
+    .Some(similarity.to_f64())
+}

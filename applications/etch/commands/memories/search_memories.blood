@@ -1,11 +1,13 @@
 namespace etch
 
 const CANDIDATE_LIMIT: u64 = 100
+// only the first ones can change places, twice the reply leaves room for that
+const FEWEST_CONTENDERS: u64 = 10
 const UNMATCHED_INDEX_LIMIT: u64 = 10
 
 // a question in other words still shows the agent what there is to search for
-fn describe_search(mut database: bsqlite.Database, project: str, query: str, memories: Vec<etch.memory.Memory>) -> str needs { std.sys.Fs } fails { bsqlite.Error } {
-    if !memories.is_empty() { return etch.mcp.describe_hits(memories, list_newest_replaced(mut database, memories)?, query, etch.mcp.REPLY_BUDGET_IN_BYTES) }
+fn describe_search(mut database: bsqlite.Database, project: str, query: str, hits: SearchHits) -> str needs { std.sys.Fs } fails { bsqlite.Error } {
+    if !hits.memories.is_empty() { return etch.mcp.describe_hits(hits.memories, list_newest_replaced(mut database, hits.memories)?, hits.revisions, query, etch.mcp.REPLY_BUDGET_IN_BYTES) }
 
     let newest = etch.store.list_newest_entries(mut database, project, UNMATCHED_INDEX_LIMIT)?
     if newest.is_empty() { return "no memories found" }
@@ -19,22 +21,27 @@ fn describe_search(mut database: bsqlite.Database, project: str, query: str, mem
 }
 
 // the CLI and the MCP server answer a search with the same code
-fn search_memories(mut database: bsqlite.Database, workspace: Workspace, query: str, limit: u64) -> Vec<etch.memory.Memory> needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+fn search_memories(mut database: bsqlite.Database, workspace: Workspace, query: str, limit: u64) -> SearchHits needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
     let expression = etch.search.build_match_expression(query)
     let found = etch.store.find_candidates(mut database, workspace.project, expression, CANDIDATE_LIMIT)?
     let meaning = score_by_meaning(mut database, workspace, found, query)?
-    if meaning.is_empty() { return pick_in_order(found, etch.search.rank_candidates(query, to_candidates(found), limit)) }
+    let ranking = rank_found(query, found, meaning)
+    let contenders = read_in_order(mut database, workspace.project, found, etch.search.list_contenders(ranking, std.num.max(limit * 2, FEWEST_CONTENDERS)))?
 
-    let words = etch.search.score_candidates(query, to_candidates(found))
+    order_hits(workspace.configuration, mut ranking, contenders, limit)
+}
 
-    read_in_order(mut database, workspace.project, found, etch.search.fuse_scores(words, meaning, limit))?
+fn rank_found(query: str, found: Vec<etch.memory.Memory>, meaning: Vec<etch.search.MeaningScore>) -> etch.search.Ranking {
+    if meaning.is_empty() { return etch.search.rank_by_words(query, to_candidates(found)) }
+
+    etch.search.rank_by_words_and_meaning(etch.search.score_candidates(query, to_candidates(found)), meaning)
 }
 
 // meaning can rank a memory that no word found, so it is read here
 fn read_in_order(mut database: bsqlite.Database, project: str, found: Vec<etch.memory.Memory>, ids: Vec<i64>) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let memories = found.clone()
+    let memories = pick_in_order(found, ids)
     let listed: Set<i64> = Set.new()
-    for memory in found {
+    for memory in memories {
         let _ = listed.insert(memory.id)
     }
 
@@ -43,7 +50,7 @@ fn read_in_order(mut database: bsqlite.Database, project: str, found: Vec<etch.m
         if etch.store.read_current_memory(mut database, project, id)? is .Some(memory) { memories.push(move memory) }
     }
 
-    pick_in_order(memories, ids)
+    memories
 }
 
 // a use that cannot be noted never fails a search that worked
