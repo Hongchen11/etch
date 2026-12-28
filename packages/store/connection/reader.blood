@@ -1,0 +1,21 @@
+namespace etch.store
+
+// a reader never checkpoints on close, so it never waits for the disk
+pub fn open_store_for_reading(path: str) -> bsqlite.Database needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    match (try open_current_reader(path)) {
+        .Ok(database) => database
+        // a missing, older or interrupted database needs a writer to create, migrate or recover it
+        .Err(_) => open_store(path)?
+    }
+}
+
+fn open_current_reader(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { bsqlite.Error } {
+    let database = bsqlite.Database.open(path)?
+    database.set_busy_timeout(std.time.millis(BUSY_TIMEOUT_IN_MILLISECONDS))
+
+    let version = try read_schema_version(mut database)
+    if version is .Ok(applied) && applied.to_u64() >= schema_migrations().len() { return database }
+
+    bsqlite.Database.close(move database)
+    fail bsqlite.Error.Busy
+}

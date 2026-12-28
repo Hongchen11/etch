@@ -1,0 +1,89 @@
+namespace etch.store
+
+fn file_state(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let details = std.sys.Fs.stat(path)?
+
+    "${details.len} ${details.modified.ns}"
+}
+
+fn save_and_count(path: str, title: str) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let writer = open_store(path)?
+    defer bsqlite.Database.close(move writer)
+    let _ = insert_memory(mut writer, PROJECT, decision(title, "it was slow"), 10)?
+
+    count_from_reader(path)?
+}
+
+fn count_from_reader(path: str) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let reader = open_store_for_reading(path)?
+    defer bsqlite.Database.close(move reader)
+
+    count_memories(mut reader)?
+}
+
+fn save_while_reading(path: str, title: str) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let reader = open_store_for_reading(path)?
+    defer bsqlite.Database.close(move reader)
+
+    assert save_and_count(path, title)? > 0
+}
+
+test "a reader creates a database that does not exist yet" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-reader")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+
+        assert count_from_reader("${directory.path()}/nested/etch.db")? == 0
+    }
+}
+
+test "a reader sees what a writer that is still open has committed" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-reader")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = "${directory.path()}/etch.db"
+
+        assert save_and_count(path, "tests run on vitest")? == 1
+        assert save_and_count(path, "queue is pg-boss")? == 2
+    }
+}
+
+test "reading leaves the database and the log a crashed writer left behind as they were" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-reader")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = "${directory.path()}/etch.db"
+        let crashed = "${directory.path()}/crashed.db"
+
+        let writer = open_store(path)?
+        let saved = try insert_memory(mut writer, PROJECT, decision("tests run on vitest", "jest was slow"), 10)
+        let copied = try {
+            std.sys.Fs.copy_file(path, crashed)?
+            std.sys.Fs.copy_file("$path-wal", "$crashed-wal")?
+        }
+        bsqlite.Database.close(move writer)
+        assert saved.is_ok() && copied.is_ok()
+
+        let database_before = file_state(crashed)?
+        let log_before = file_state("$crashed-wal")?
+
+        assert count_from_reader(crashed)? == 1
+        assert file_state(crashed)? == database_before
+        assert file_state("$crashed-wal")? == log_before
+    }
+}
+
+test "writes with a reader open between them leave no growing log" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-reader")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = "${directory.path()}/etch.db"
+        assert count_from_reader(path)? == 0
+
+        save_while_reading(path, "tests run on vitest")?
+
+        // the next writer to close alone moves the log into the database and removes it
+        assert save_and_count(path, "queue is pg-boss")? == 2
+        assert !std.sys.Fs.exists("$path-wal")?
+    }
+}

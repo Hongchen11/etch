@@ -23,7 +23,7 @@ fn answer_tool(id: str, outcome: Result<str, bsqlite.Error>) -> str {
 }
 
 fn run_search_tool(workspace: Workspace, query: str, limit: u64) -> str needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
-    let database = open_database(workspace)?
+    let database = open_database_for_reading(workspace)?
     defer bsqlite.Database.close(move database)
     let memories = search_memories(mut database, workspace.project, query, limit)?
     note_used_memories(workspace.configuration.journal_folder, memories)
@@ -40,7 +40,7 @@ fn run_save_tool(workspace: Workspace, title: str, body: str, kind: etch.memory.
 }
 
 fn run_context_tool(workspace: Workspace) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    let database = open_database(workspace)?
+    let database = open_database_for_reading(workspace)?
     defer bsqlite.Database.close(move database)
     let memories = etch.store.list_memories(mut database, .Some(workspace.project.clone()), .None, CONTEXT_MEMORY_LIMIT)?
 

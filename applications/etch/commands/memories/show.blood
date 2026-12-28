@@ -13,7 +13,7 @@ fn show_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys
     let .Some(text) = options.positionals.get_view(0) else { fail UsageError { message: "show needs an id, see etch list" } }
     let id = parse_id(text)?
 
-    let database = open_database(open_workspace(options)?)?
+    let database = open_database_for_reading(open_workspace(options)?)?
 
     defer bsqlite.Database.close(move database)
     let .Some(memory) = etch.store.read_memory(mut database, id)? else { return report_failure("there is no memory #$id, see etch list") }

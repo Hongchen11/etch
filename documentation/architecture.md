@@ -74,11 +74,11 @@ The journal folder is `journal/` beside the database. The same file takes `conte
 
 ### The hook path
 
-`etch hook` reads at most 4 MB, appends one line to the journal and exits without opening SQLite. `Stop` and `SessionEnd` distill the session's journal and store the drafts. `SessionStart` prints the index of the project, newest and most used memories in turns within the budget, and deletes old journals at most once a day.
+`etch hook` reads at most 4 MB, appends one line to the journal and exits without opening SQLite. `Stop` and `SessionEnd` distill the session's journal and store the drafts. `SessionStart` prints the index of the project, newest and most used memories in turns within the budget, and then deletes old journals at most once a day.
 
 When nothing matches, `etch_search` and `etch search` say so and print the newest memories of the project as index lines.
 
-A search does not write to the database, because the checkpoint on close costs an fsync. It appends the ids it returned to `journal/used-memories`, and the next distill adds them to the use counts.
+A search does not write to the database, because reading never waits for the disk (see Reading below). It appends the ids it returned to `journal/used-memories`, and the next distill adds them to the use counts.
 
 ## The shared types
 
@@ -123,6 +123,23 @@ The session id comes from an untrusted payload. An id of at most 100 bytes of `A
 `open_store` creates the folder and the file, opens it in WAL mode with `synchronous=NORMAL` and applies the numbered migrations recorded in `schema_version`. An up to date database costs one read of that table. A memory title is unique per project. `memories_search` is an FTS5 index over titles and bodies, kept in step by triggers. It uses the plain `unicode61` tokenizer: with `porter`, the quoted prefix terms of `etch.search` stopped matching stored words.
 
 The end of a session calls `insert_memories`, which stores every draft in one transaction. When the database is busy it reopens and tries again for up to a minute.
+
+### Reading
+
+`SessionStart`, `etch search`, `context`, `list`, `show`, `doctor` and the MCP search and context tools use `open_store_for_reading`, a read only connection. It never checkpoints, so it never calls fsync. Closing a writable connection, even one that only read, runs the whole close protocol and syncs the folder, which cost 90 to 580 ms when another process was writing. A database that is missing, older than the schema or unreadable as it is falls back to `open_store`.
+
+`etch hook UserPromptSubmit` and `PostToolUse` only append to the journal and never sync. `packages/store-checks/scripts/read_paths_never_sync.sh` runs the read paths under strace in CI.
+
+### Writing and what a power cut can lose
+
+`Stop` and `SessionEnd` with new memories or used ids, `etch_save` and the commands that change memories open a writer. A writer that closes last checkpoints the log and syncs it, and the agent waits for that: about five fsyncs for a session end that stores memories, none for one that stores nothing.
+
+A committed write is in the operating system's cache before it is reported, so a crash or kill of any process loses nothing. A power cut or kernel crash can lose:
+
+- the journal lines of the last seconds, which are never synced;
+- memories committed while another connection was open, so the writer could not checkpoint, until the system writes its cache back or a later writer closes alone. Readers never sync them.
+
+The database stays consistent in both cases. The log cannot grow without bound: a writer that closes alone removes it, and a commit that leaves it over 1,000 pages checkpoints it.
 
 ### Private files
 

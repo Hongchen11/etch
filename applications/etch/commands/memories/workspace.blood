@@ -18,6 +18,10 @@ fn open_database(workspace: Workspace) -> bsqlite.Database needs { std.sys.Clock
     etch.store.open_store(workspace.configuration.database_path)?
 }
 
+fn open_database_for_reading(workspace: Workspace) -> bsqlite.Database needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    etch.store.open_store_for_reading(workspace.configuration.database_path)?
+}
+
 fn parse_command(arguments: Vec<str>, value_names: Vec<str>) -> Options fails { UsageError } {
     let names = value_names.clone()
     names.push("--database")
