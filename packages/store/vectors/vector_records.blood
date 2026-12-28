@@ -11,9 +11,24 @@ struct VectorChunk {
     records: Vec<u8>
 }
 
+// only the newest chunk has room, so the others are not copied
+fn read_newest_chunk(mut database: bsqlite.Database, project: str) -> Vec<VectorChunk> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project)]
+    let ids = database.query_params("SELECT max(id) FROM vector_chunks WHERE project = ?", parameters.view_of())?
+    let row: Vec<bsqlite.OwnedVal> = [.Int(integer_at(ids, 0, 0))]
+    let rows = database.query_params("SELECT id, model, record_bytes, records FROM vector_chunks WHERE id = ?", row.view_of())?
+
+    read_chunks(rows)
+}
+
 fn read_vector_chunks(mut database: bsqlite.Database, project: str) -> Vec<VectorChunk> needs { std.sys.Fs } fails { bsqlite.Error } {
     let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project)]
     let rows = database.query_params("SELECT id, model, record_bytes, records FROM vector_chunks WHERE project = ? ORDER BY id", parameters.view_of())?
+
+    read_chunks(rows)
+}
+
+fn read_chunks(rows: bsqlite.RowSet) -> Vec<VectorChunk> {
     let chunks: Vec<VectorChunk> = []
 
     for row in 0..rows.len() {

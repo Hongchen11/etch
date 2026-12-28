@@ -1,0 +1,12 @@
+namespace etch.store
+
+const RULE_CANDIDATE_LIMIT: u64 = 500
+
+const STANDING_RULES: str = " AND kind IN ('preference', 'decision')"
+
+// rowid order stops at the limit, any other order sorts every row of the project first
+fn list_newest_written(mut database: bsqlite.Database, project: str, condition: str, limit: u64) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), .Int(limit.to_i64())]
+
+    query_memories(mut database, "SELECT $MEMORY_COLUMNS FROM memories WHERE project = ? AND superseded_by IS NULL$condition ORDER BY id DESC LIMIT ?", parameters.view_of())?
+}

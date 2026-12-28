@@ -75,8 +75,9 @@ test "a memory age uses its largest whole unit" {
 test "saving reports what it replaced and what looks similar" {
     let old = sample_memory()
 
-    assert describe_saved_memory(5, true, [], []) == "saved #5"
-    assert describe_saved_memory(5, false, [], []) == "already saved as #5"
-    assert describe_saved_memory(5, true, [old.clone()], []) == "saved #5, replaced #12: cart \"dupes\""
-    assert describe_saved_memory(5, true, [], [old.clone()]) == "saved #5\nsimilar: #12 cart \"dupes\";\nif one is outdated, save again with replaces: <its id>"
+    assert describe_saved_memory(5, true, [], [], .ToolCall) == "saved #5"
+    assert describe_saved_memory(5, false, [], [], .ToolCall) == "already saved as #5"
+    assert describe_saved_memory(5, true, [old.clone()], [], .ToolCall) == "saved #5, replaced #12: cart \"dupes\""
+    assert describe_saved_memory(5, true, [], [old.clone()], .ToolCall) == "saved #5\nolder, same subject. If outdated: etch_save {\"id\":5,\"replaces\":12}\n#12 cart \"dupes\""
+    assert describe_saved_memory(5, true, [], [old.clone(), old.clone()], .CommandFlag).contains("\nolder, same subject. If outdated: save again with --replaces <old id>\n")
 }

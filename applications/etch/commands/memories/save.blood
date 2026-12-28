@@ -21,9 +21,8 @@ fn save_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys
     let database = open_database(workspace)?
     defer bsqlite.Database.close(move database)
     etch.store.make_commits_durable(mut database)?
-    let outcome = save_memory(mut database, workspace.project, draft, replaces, current_time_in_seconds())?
-    print_line(describe_save(outcome))
-    fill_project_vectors(workspace.configuration, workspace.project, VECTORS_PER_CALL)
+    let outcome = save_memory(mut database, workspace.configuration, workspace.project, draft, replaces, current_time_in_seconds())?
+    print_line(describe_save(outcome, .CommandFlag))
 
     if outcome is .Saved { return EXIT_SUCCESS }
     EXIT_FAILURE

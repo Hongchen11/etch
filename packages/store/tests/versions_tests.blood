@@ -144,6 +144,6 @@ test "possible conflicts include what replaced a restated version" {
         let restated = decision("queue runs on bullmq", "redis")
         let written = save_written_memory(mut store.database, PROJECT, restated, .None, 20)?
 
-        assert titles(find_possible_conflicts(mut store.database, PROJECT, restated, written.id, 3)?) == ["pg-boss handles background work"]
+        assert titles(find_possible_conflicts(mut store.database, PROJECT, restated, written.id, [], 3)?) == ["pg-boss handles background work"]
     }
 }

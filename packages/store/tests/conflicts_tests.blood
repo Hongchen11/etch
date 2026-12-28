@@ -1,0 +1,39 @@
+namespace etch.store
+
+fn stored(mut database: bsqlite.Database, title: str) -> i64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    save_written_memory(mut database, PROJECT, decision(title, title), .None, 10)?.id
+}
+
+test "meaning names at most the closest candidates, closest first" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let email = stored(mut store.database, "SendGrid sends transactional email")?
+        let hosting = stored(mut store.database, "Heroku serves the website")?
+        let billing = stored(mut store.database, "Stripe charges cards")?
+        let written = stored(mut store.database, "Resend delivers order confirmations")?
+        let closeness: Vec<Closeness> = [Closeness { id: email, similarity: 0.45 }, Closeness { id: hosting, similarity: 0.5 }, Closeness { id: billing, similarity: 0.37 }]
+
+        let draft = decision("Resend delivers order confirmations", "Resend delivers order confirmations")
+        let found = find_possible_conflicts(mut store.database, PROJECT, draft, written, closeness, 3)?
+
+        assert titles(found) == ["Heroku serves the website", "SendGrid sends transactional email"]
+    }
+}
+
+test "two stored memories are linked without writing either again" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let old = stored(mut store.database, "Jest runs the tests")?
+        let new = stored(mut store.database, "Vitest runs the suite")?
+
+        assert replace_stored_memory(mut store.database, PROJECT, old, new)? is .Linked
+        assert read_current_memory(mut store.database, PROJECT, old)?.is_none()
+        assert count_memories(mut store.database)? == 2
+        assert replace_stored_memory(mut store.database, PROJECT, 99, new)? is .Unknown
+        assert replace_stored_memory(mut store.database, "/code/other", old, new)? is .Unknown
+    }
+}
