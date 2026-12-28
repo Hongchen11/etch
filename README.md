@@ -26,17 +26,26 @@ Check it with `etch doctor` and remove it with `etch uninstall`. The npm package
 
 The memories people use today are either heavy or forgetful. claude-mem records everything, but it keeps a worker running and can send every tool call to a second model. engram is a light binary, but it only remembers what the agent decides to save. Etch records every session and stays a single binary with no daemon.
 
-| | Etch | engram | claude-mem |
-|---|---|---|---|
-| Hook per tool call | 1.2 ms | no hook | 81 ms |
-| Hook per prompt | 1.4 ms | 59 ms | 99 ms |
-| Search | 2.9 ms | 5.0 ms | 17 ms |
-| Tools and instructions | 227 tokens | 7,599 tokens | 6,151 tokens |
-| Memory in use | 8 MB | 37 MB | 601 MB |
-| Installed | 20 MB | 24 MB | 1,251 MB |
-| Right memory in the top 5 | 32 of 36 | 32 of 36 | 34 of 36 |
+<p align="center">
+  <img src="branding/readme/comparison.jpg" alt="Etch compared with nine memory tools on hook latency, tool tokens, memory in use and installed size" width="540">
+</p>
 
-Ten setups were measured, and other tools beat Etch on some measures. Every figure, every loss and how to reproduce them are in the [benchmark](benchmark/README.md). How the other two work is in [documentation/comparison.md](documentation/comparison.md).
+| Tool | Hook per call | Tool tokens | Memory in use | Installed size | Top 5 | Right first |
+|---|---|---|---|---|---|---|
+| Etch | 1.2 ms | 227 | 7.6 MB | 19.7 MB | 32/36 | 26/36 |
+| Etch without the model | 1.2 ms | 227 | 7.3 MB | 6.5 MB | 31/36 | 25/36 |
+| engram | no hook | 7,599 | 37.1 MB | 23.5 MB | 32/36 | 26/36 |
+| claude-mem | 80.7 ms | 6,151 | 601 MB | 1.3 GB | 34/36 | 25/36 |
+| agentmemory | 87.7 ms | 7,473 | 398 MB | 1.3 GB | 34/36 | 26/36 |
+| Basic Memory | no hook | 8,145 | 612 MB | 561 MB | 32/36 | 20/36 |
+| MCP memory server | no hook | 3,460 | 53.2 MB | 26.8 MB | 30/36 | 20/36 |
+| mcp-memory-service | no hook | 6,787 | 229 MB | 444 MB | 34/36 | 29/36 |
+| mem0 (open source) | no hook | none | 318 MB | 275 MB | 32/36 | 26/36 |
+| grep over a notes file | no hook | none | 0.0 MB | 0.0 MB | 31/36 | 22/36 |
+
+Measured on 28 December 2026 on an AMD Ryzen 5 5600X, quiet machine. Hook per call is the wait on one Bash call. Top 5 is the right memory in the top five of 36 questions, right first is the right memory ranked first. Every run, method and reproduction step is in the [benchmark](benchmark/README.md). Not measured: supermemory, OpenMemory, Letta, Zep / Graphiti, cognee and Memro, each needs an account, an API key or a model provider to run.
+
+Etch does not find the most memories. claude-mem, agentmemory and mcp-memory-service find 34 of 36, Etch 32, and mcp-memory-service puts the right one first 29 times, Etch 26. Other losses: grep searches faster (1.3 ms, Etch 2.9 ms) and needs nothing installed, Etch without the model is smaller, and engram has a terminal UI and sync, claude-mem a web viewer. Etch has the lowest hook latency of the tools that hook into every call, and the tools marked no hook add nothing per call. Other tools' results are in [documentation/comparison.md](documentation/comparison.md).
 
 ## How it works
 
