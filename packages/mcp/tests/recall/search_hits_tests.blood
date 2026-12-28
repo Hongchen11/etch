@@ -51,7 +51,7 @@ test "a hit with no room for its body still says what it is" {
 
     let text = describe_hits(memories, [], "queue", 80)
 
-    assert text.ends_with("#2 preference never use floats for money, use Decimal with two places") || !text.contains("#2 ")
+    assert text.contains("#2 preference never use floats for money")
     assert describe_hits([memory_of(2, .Preference, "preference: $rule", rule)], [], "money", 30) == "#2 preference $rule"
 }
 
