@@ -40,6 +40,18 @@ test("hook and mcp never fetch the meaning model", { skip: !RELEASE_PLATFORM }, 
     }
 });
 
+test("init with help or a bad option never fetches the meaning model", { skip: !RELEASE_PLATFORM }, async () => {
+    for (const option of ["--help", "-h", "--bogus"]) {
+        const home = freshHome();
+        const modelRequestsBefore = modelRequests();
+
+        await runLauncher(home, ["init", option], release.goodUrl);
+
+        assert.equal(modelRequests(), modelRequestsBefore);
+        assert.equal(fs.existsSync(meaningModelFile(home)), false);
+    }
+});
+
 test("init keeps working by words when the model is missing from the release", { skip: !RELEASE_PLATFORM }, async () => {
     const home = freshHome();
     const result = await runLauncher(home, ["init"], release.missingModelUrl);
