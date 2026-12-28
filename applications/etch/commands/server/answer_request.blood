@@ -32,8 +32,11 @@ fn run_search_tool(workspace: Workspace, query: str, limit: u64) -> str needs { 
 }
 
 fn run_save_tool(workspace: Workspace, draft: etch.memory.Draft, replaces: Option<i64>) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let reader = open_database_for_reading(workspace)?
+    defer bsqlite.Database.close(move reader)
     let database = open_database(workspace)?
     defer bsqlite.Database.close(move database)
+    etch.store.make_commits_durable(mut database)?
     let outcome = save_memory(mut database, workspace.project, draft, replaces, current_time_in_seconds())?
 
     describe_save(outcome)

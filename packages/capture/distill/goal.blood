@@ -20,7 +20,7 @@ fn collect_goals(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Dra
 
     for event in events {
         if event.kind == .Prompt { add_unique(mut turn.prompts, event.body) }
-        if event.kind == .FileChange { add_unique(mut turn.changed_files, relative_path(event)) }
+        if is_project_change(event) { add_unique(mut turn.changed_files, relative_path(event)) }
         if event.kind == .Answer {
             turn.answer = event.body.clone()
             add_goal(turn, event, mut drafts)
@@ -34,12 +34,19 @@ fn collect_goals(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Dra
 // a session that only asked questions would store its answers as facts
 fn has_done_work(events: Vec<etch.memory.Event>) -> bool {
     for event in events {
-        if event.kind == .FileChange { return true }
+        if is_project_change(event) { return true }
         let is_command = event.kind == .Command || event.kind == .FailedCommand
-        if is_command && !list_command_segments(event.body.split("\n").get_cloned(0).unwrap_or("")).is_empty() { return true }
+        if is_command && does_real_work(event.body.split("\n").get_cloned(0).unwrap_or("")) { return true }
     }
 
     false
+}
+
+// agents write their own notes outside the project, which is not work on it
+fn is_project_change(event: etch.memory.Event) -> bool {
+    if event.kind != .FileChange { return false }
+
+    !event.body.starts_with("/") || event.body.starts_with("${event.project}/")
 }
 
 fn add_goal(turn: Turn, source: etch.memory.Event, mut drafts: Vec<etch.memory.Draft>) {

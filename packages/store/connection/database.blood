@@ -59,6 +59,11 @@ fn make_private_database(path: str) needs { std.sys.Fs } fails { std.sys.IoError
     std.sys.Fs.close(move file)?
 }
 
+// a memory someone asked for is synced when it is committed, whoever else has the database open
+pub fn make_commits_durable(mut database: bsqlite.Database) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = database.exec("PRAGMA synchronous=FULL")?
+}
+
 pub fn compact_store(mut database: bsqlite.Database) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
     execute(mut database, "VACUUM")?
 }

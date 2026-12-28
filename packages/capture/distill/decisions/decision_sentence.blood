@@ -1,0 +1,46 @@
+namespace etch.capture
+
+// precision first, any doubt that the user settled it stores nothing
+fn read_decision(sentence: str) -> Option<str> {
+    let lowered = std.text.lower(sentence)
+    if lowered.contains("?") || has_doubt(lowered) || is_one_off(sentence) { return .None }
+
+    let .Some(found) = find_decision_marker(lowered) else { return .None }
+    let preamble: str = lowered[0..found.start].clone()
+    if !is_stated_by_user(preamble) { return .None }
+
+    // lowering keeps every length in English and Spanish, so the user's casing survives
+    let source = if lowered.len() == sentence.len() { sentence.clone() } else { lowered.clone() }
+    let clause: str = source[found.end..source.len()].clone()
+
+    state_decision(found.verb, clause)
+}
+
+fn has_doubt(lowered: str) -> bool {
+    let doubts: Vec<str> = ["maybe", "perhaps", "not sure", "no sé", "quizás", "quizas", "tal vez", "haven't decided"]
+
+    contains_any(lowered, doubts)
+}
+
+// hypotheticals, proposals and reported speech come before the marker
+fn is_stated_by_user(preamble: str) -> bool {
+    let padded: str = " $preamble"
+    let others: Vec<str> = [" if ", "should ", "what if", "could ", "might ", "whether", "suggest", " you ", " says", " said", " si ", "capaz", "deberíamos", "deberiamos", "podríamos", "podriamos", "qué tal", "que tal", " dice", " dijo", "don't think"]
+
+    !contains_any(padded, others) && !introduces_someone_else(preamble) && padded.split("\"").len() % 2 == 1
+}
+
+// "ok:" introduces the user, "our competitor announced:" introduces someone else
+fn introduces_someone_else(preamble: str) -> bool {
+    let trimmed: str = preamble.trim().clone()
+
+    trimmed.ends_with(":") && trimmed.split(" ").len() > 2
+}
+
+fn contains_any(text: str, phrases: Vec<str>) -> bool {
+    for phrase in phrases {
+        if text.contains(phrase) { return true }
+    }
+
+    false
+}

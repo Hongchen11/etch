@@ -34,6 +34,18 @@ check_hook() {
   check "hook $1" "$etch" hook "$1" <"$work/payload.json"
 }
 
+# a session end that stores memories, on a database that already exists
+hook UserPromptSubmit s3 ',"prompt":"never deploy on fridays, always wait"'
+payload_of() { echo "{\"session_id\":\"$1\",\"cwd\":\"$work/project\"$2}" >"$work/payload.json"; }
+# the first write to a new log syncs its name, so one save comes first
+"$etch" save "queue is pg-boss" "we dropped redis" >/dev/null
+payload_of s3 ',"last_assistant_message":"Understood, never on fridays."'
+check "hook Stop that stores memories" "$etch" hook Stop <"$work/payload.json"
+"$etch" list | grep -q fridays || { echo "the Stop stored nothing"; syncs=1; }
+
+strace -f -o "$work/trace" -e trace=fsync,fdatasync "$etch" save "queue is sidekiq" "moved back" >/dev/null
+grep -qE '(fsync|fdatasync)\(' "$work/trace" || { echo "a save did not reach the disk"; syncs=1; }
+
 check_hook SessionStart ''
 check_hook UserPromptSubmit ',"prompt":"add pagination"'
 check_hook PostToolUse ',"tool_name":"Edit","tool_input":{"file_path":"a.ts"}'
@@ -45,4 +57,4 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"e
   '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"etch_context","arguments":{}}}' >"$work/requests.jsonl"
 check mcp "$etch" mcp <"$work/requests.jsonl"
 
-[ "$syncs" -eq 0 ] && echo "no read path waits for the disk"
+[ "$syncs" -eq 0 ] && echo "reads and session ends never wait for the disk, a save does"
