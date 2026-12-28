@@ -3,17 +3,34 @@ namespace etch.capture
 // precision first, any doubt that the user settled it stores nothing
 fn read_decision(sentence: str) -> Option<str> {
     let lowered = std.text.lower(sentence)
-    if lowered.contains("?") || has_doubt(lowered) || is_one_off(sentence) { return .None }
+    if lowered.contains("?") || has_doubt(lowered) || is_one_off(sentence) || is_explanation_request(lowered) { return .None }
 
     let .Some(found) = find_decision_marker(lowered) else { return .None }
     let preamble: str = lowered[0..found.start].clone()
     if !is_stated_by_user(preamble) { return .None }
+    if !found.evidence.is_empty() && !contains_any(lowered, found.evidence) { return .None }
 
     // lowering keeps every length in English and Spanish, so the user's casing survives
     let source = if lowered.len() == sentence.len() { sentence.clone() } else { lowered.clone() }
     let clause: str = source[found.end..source.len()].clone()
 
     state_decision(found.verb, clause)
+}
+
+// asking to have a decision explained is a question without a question mark
+fn is_explanation_request(lowered: str) -> bool {
+    let request: str = lowered.trim().clone()
+    let openings: Vec<str> = ["please ", "can you ", "could you ", "por favor ", "ok ", "ok, "]
+    for opening in openings {
+        if request.starts_with(opening) { request = request[opening.len()..request.len()].clone() }
+    }
+
+    let requests: Vec<str> = ["explain", "tell me", "remind me", "explica", "explicá", "explíca", "contame", "cuéntame", "cuentame", "recordame", "recordáme", "recuérdame", "dime", "decime"]
+    for opening in requests {
+        if request.starts_with(opening) { return true }
+    }
+
+    false
 }
 
 fn has_doubt(lowered: str) -> bool {
@@ -25,7 +42,7 @@ fn has_doubt(lowered: str) -> bool {
 // hypotheticals, proposals and reported speech come before the marker
 fn is_stated_by_user(preamble: str) -> bool {
     let padded: str = " $preamble"
-    let others: Vec<str> = [" if ", "should ", "what if", "could ", "might ", "whether", "suggest", " you ", " says", " said", " si ", "capaz", "deberíamos", "deberiamos", "podríamos", "podriamos", "qué tal", "que tal", " dice", " dijo", "don't think"]
+    let others: Vec<str> = [" if ", "should ", "what if", "could ", "might ", "whether", "suggest", " you ", " says", " said", " si ", "capaz", "deberíamos", "deberiamos", "podríamos", "podriamos", "qué tal", "que tal", " dice", " dijo", "don't think", " why ", " how ", "por qué", "cómo"]
 
     !contains_any(padded, others) && !introduces_someone_else(preamble) && padded.split("\"").len() % 2 == 1
 }
