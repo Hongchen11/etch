@@ -33,6 +33,12 @@ blood pkg fetch
 - Lefthook checks the branch, the commit message, file length and the em dash on every commit.
 - Open the pull request when the branch is green and reviewed. The maintainer merges.
 
+## Issues and security
+
+- Bugs and feature requests use the templates in `.github/ISSUE_TEMPLATE/`. Issues are public: never paste keys, tokens or real session contents.
+- Pull requests fill `.github/pull_request_template.md` and say what was not verified.
+- Report vulnerabilities privately, see [SECURITY.md](../SECURITY.md).
+
 ## Install
 
 - `install.sh` downloads the release, checks its SHA-256 and installs `~/.etch/bin/etch` and, when the release has one, the meaning model.

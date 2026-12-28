@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Your agent and its version, how Etch is installed, and what you did. Remove keys and never paste real session contents.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Etch doctor output
+      description: Run etch doctor. Remove paths, project names or anything else you do not want public.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Remove keys, tokens and private paths before you paste.
+      render: text
+  - type: markdown
+    attributes:
+      value: For security issues use private vulnerability reporting, not this form.
