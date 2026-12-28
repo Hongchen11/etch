@@ -2,6 +2,7 @@ import importlib
 
 TOOL_MODULES = {
     "etch": "tools.hooked.etch",
+    "etch_words": "tools.hooked.etch_words",
     "engram": "tools.hooked.engram",
     "claude_mem": "tools.hooked.claude_mem",
     "agentmemory": "tools.hooked.agentmemory",

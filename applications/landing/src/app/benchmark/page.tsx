@@ -31,8 +31,7 @@ export default function BenchmarkPage(): ReactNode {
           ))}
         </ul>
         <p>
-          <TextLink href={`${REPOSITORY_URL}/tree/main/benchmark`}>Method and raw results</TextLink>. Hook timings for claude-mem and engram were taken by
-          hand.
+          <TextLink href={`${REPOSITORY_URL}/tree/main/benchmark`}>Method, raw results and where others beat Etch</TextLink>.
         </p>
       </Entrance>
 

@@ -1,0 +1,103 @@
+{
+  "id": "mcp_memory",
+  "tool": "MCP memory server",
+  "version": "2.2.4 from npm",
+  "capture_method": "the agent decides what to save",
+  "date": "2026-12-28",
+  "inputs": "8fc26062d720",
+  "dry_run": false,
+  "tokenizer": "o200k_base (tiktoken)",
+  "machine": {
+    "processor": "AMD Ryzen 5 5600X 6-Core Processor",
+    "threads": 12,
+    "memory_gigabytes": 16,
+    "system": "Ubuntu 24.04.4 LTS",
+    "kernel": "7.0.0-44-generic"
+  },
+  "mcp": {
+    "tool_count": 9,
+    "definition_tokens": 3460,
+    "instruction_tokens": 0
+  },
+  "recall": {
+    "questions": 36,
+    "hits_in_top_5": 30,
+    "recall_at_5": 0.833,
+    "right_memory_first": 20,
+    "tokens_per_search": 3117,
+    "misses": ["q05", "q09", "q20", "q21", "q29", "q35"],
+    "rows": [{"id": "q01", "hit": true, "rank": 1, "tokens": 7261}, {"id": "q02", "hit": true, "rank": 4, "tokens": 1849}, {"id": "q03", "hit": true, "rank": 3, "tokens": 2875}, {"id": "q04", "hit": true, "rank": 2, "tokens": 393}, {"id": "q05", "hit": false, "rank": null, "tokens": 1262}, {"id": "q06", "hit": true, "rank": 1, "tokens": 3064}, {"id": "q07", "hit": true, "rank": 1, "tokens": 5073}, {"id": "q08", "hit": true, "rank": 1, "tokens": 1750}, {"id": "q09", "hit": false, "rank": null, "tokens": 2591}, {"id": "q10", "hit": true, "rank": 5, "tokens": 3606}, {"id": "q11", "hit": true, "rank": 1, "tokens": 2236}, {"id": "q12", "hit": true, "rank": 1, "tokens": 8625}, {"id": "q13", "hit": true, "rank": 2, "tokens": 1059}, {"id": "q14", "hit": true, "rank": 1, "tokens": 819}, {"id": "q15", "hit": true, "rank": 5, "tokens": 2852}, {"id": "q16", "hit": true, "rank": 1, "tokens": 3864}, {"id": "q17", "hit": true, "rank": 2, "tokens": 6443}, {"id": "q18", "hit": true, "rank": 1, "tokens": 2694}, {"id": "q19", "hit": true, "rank": 1, "tokens": 5390}, {"id": "q20", "hit": false, "rank": null, "tokens": 970}, {"id": "q21", "hit": false, "rank": null, "tokens": 2164}, {"id": "q22", "hit": true, "rank": 1, "tokens": 6995}, {"id": "q23", "hit": true, "rank": 1, "tokens": 4365}, {"id": "q24", "hit": true, "rank": 1, "tokens": 2212}, {"id": "q25", "hit": true, "rank": 1, "tokens": 1942}, {"id": "q26", "hit": true, "rank": 1, "tokens": 3552}, {"id": "q27", "hit": true, "rank": 4, "tokens": 2461}, {"id": "q28", "hit": true, "rank": 1, "tokens": 1874}, {"id": "q29", "hit": false, "rank": null, "tokens": 746}, {"id": "q30", "hit": true, "rank": 3, "tokens": 2272}, {"id": "q31", "hit": true, "rank": 1, "tokens": 3162}, {"id": "q32", "hit": true, "rank": 1, "tokens": 4832}, {"id": "q33", "hit": true, "rank": 1, "tokens": 2864}, {"id": "q34", "hit": true, "rank": 1, "tokens": 369}, {"id": "q35", "hit": false, "rank": null, "tokens": 7506}, {"id": "q36", "hit": true, "rank": 2, "tokens": 230}]
+  },
+  "session_start": {
+    "hooks": 0,
+    "injected_tokens": 0
+  },
+  "changes_documented_update": {
+    "pairs": 24,
+    "current_first": 19,
+    "current_returned": 19,
+    "outdated_returned": 0,
+    "history_readable": 0,
+    "not_current_first": ["c08", "c11", "c16", "c21", "c24"],
+    "outdated_pairs": [],
+    "save_errors": 0,
+    "rows": [{"id": "c01", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c02", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c03", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c04", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c05", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c06", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c07", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c08", "current_first": false, "current_returned": false, "outdated_returned": false, "history_readable": false}, {"id": "c09", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c10", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c11", "current_first": false, "current_returned": false, "outdated_returned": false, "history_readable": false}, {"id": "c12", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c13", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c14", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c15", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c16", "current_first": false, "current_returned": false, "outdated_returned": false, "history_readable": false}, {"id": "c17", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c18", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c19", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c20", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c21", "current_first": false, "current_returned": false, "outdated_returned": false, "history_readable": false}, {"id": "c22", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c23", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c24", "current_first": false, "current_returned": false, "outdated_returned": false, "history_readable": false}]
+  },
+  "changes_saved_again": {
+    "pairs": 24,
+    "current_first": 2,
+    "current_returned": 16,
+    "outdated_returned": 24,
+    "history_readable": 24,
+    "not_current_first": ["c01", "c03", "c04", "c05", "c07", "c08", "c09", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c23", "c24"],
+    "outdated_pairs": ["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c23", "c24"],
+    "save_errors": 0,
+    "rows": [{"id": "c01", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c02", "current_first": true, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c03", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c04", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c05", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c06", "current_first": true, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c07", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c08", "current_first": false, "current_returned": false, "outdated_returned": true, "history_readable": true}, {"id": "c09", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c10", "current_first": false, "current_returned": false, "outdated_returned": true, "history_readable": true}, {"id": "c11", "current_first": false, "current_returned": false, "outdated_returned": true, "history_readable": true}, {"id": "c12", "current_first": false, "current_returned": false, "outdated_returned": true, "history_readable": true}, {"id": "c13", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c14", "current_first": false, "current_returned": false, "outdated_returned": true, "history_readable": true}, {"id": "c15", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c16", "current_first": false, "current_returned": false, "outdated_returned": true, "history_readable": true}, {"id": "c17", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c18", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c19", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c20", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c21", "current_first": false, "current_returned": false, "outdated_returned": true, "history_readable": true}, {"id": "c22", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c23", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c24", "current_first": false, "current_returned": false, "outdated_returned": true, "history_readable": true}]
+  },
+  "controls": {
+    "pairs": 8,
+    "both_survived": 8,
+    "lost": []
+  },
+  "isolation": {
+    "facts": 5,
+    "found_in_own_project": 5,
+    "leaked_to_other_project": 5
+  },
+  "capture": {
+    "recall_at_5": null,
+    "reason": "the tool registers no hooks, so nothing is captured unless the agent saves"
+  },
+  "notes": [
+    "It has no notion of projects: one graph file holds everything.",
+    "Its search matches the whole query as one substring, so the harness also searches each content word and ranks by matches. Tokens per search count all those calls."
+  ],
+  "complete": true,
+  "latency": {
+    "search": {"agent_waits": {"p50_ms": 2.93, "p95_ms": 4.74, "runs": 200}, "all_processes": {"p50_ms": 2.93, "p95_ms": 4.74, "runs": 200}}
+  },
+  "activity": {
+    "load": {"median": 2.21, "highest": 3.23},
+    "read_mb_per_s": {"median": 0.01, "highest": 1.45},
+    "written_mb_per_s": {"median": 1.76, "highest": 7.34}
+  },
+  "quiet": true,
+  "memory_while_used": {
+    "megabytes": 50.4,
+    "processes": [{"command": "node index.js", "megabytes": 50.4}]
+  },
+  "memory_after_idle": {
+    "megabytes": 50.4,
+    "processes": [{"command": "node index.js", "megabytes": 50.4}],
+    "idle_seconds": 300
+  },
+  "installed_bytes": 26812416,
+  "disk_breakdown": {
+    "prefix/package.json": 4096,
+    "prefix/node_modules": 26771456,
+    "prefix/package-lock.json": 4096,
+    "home/controls.jsonl": 4096,
+    "home/ledger-saved.jsonl": 12288,
+    "home/ledger-documented.jsonl": 8192
+  }
+}

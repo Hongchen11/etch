@@ -5,6 +5,7 @@ from core.results_file import write_json
 from core.tokens import TOKENIZER
 from report.metrics import PLAIN_METRICS, QUALITY_METRICS, TIMING_METRICS
 
+SHORT_VERSION_TOOLS = ("etch", "engram", "claude_mem")
 REPORT_FOLDER = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -41,7 +42,7 @@ def describe_measurement(results, is_dry_run):
         "date": measured[0]["date"],
         "machine": f"{machine['processor']}, {machine['threads']} threads, {machine['memory_gigabytes']} GB, {machine['system']}",
         "source": "benchmark/README.md",
-        "shortVersions": ", ".join(f"{result['tool']} {result['version'].split(',')[0]}" for result in measured[:3]),
+        "shortVersions": ", ".join(f"{result['tool']} {result['version'].split(',')[0]}" for result in measured if result["id"] in SHORT_VERSION_TOOLS),
         "note": note,
         "dryRun": is_dry_run,
         "tokenizer": TOKENIZER,

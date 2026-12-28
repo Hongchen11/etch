@@ -16,7 +16,7 @@ type RootLayoutProperties = {
 
 const TITLE = "Etch, the fastest memory for coding agents";
 
-const DESCRIPTION = `A hook captures every session in ${readBarText("promptHook", "Etch")}, rules keep only what matters and three MCP tools search it. One binary, no daemon, no network access.`;
+const DESCRIPTION = `A hook captures every session in ${readBarText("promptHook", "Etch")}, rules keep only what matters and three MCP tools search it. One binary, no daemon, and nothing leaves your machine while the session review is off.`;
 
 export const metadata: Metadata = {
   title: { default: TITLE, template: "%s | Etch" },

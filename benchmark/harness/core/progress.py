@@ -19,5 +19,5 @@ def read_saved_results(folder):
 
 def is_finished(result, is_dry_run, etch_commit):
     same_run = result.get("inputs") == inputs_fingerprint() and result.get("dry_run") == is_dry_run
-    same_binary = result.get("id") != "etch" or result.get("version", "").endswith(etch_commit)
+    same_binary = result.get("id") not in ("etch", "etch_words") or result.get("version", "").endswith(etch_commit)
     return bool(result.get("complete")) and same_run and same_binary

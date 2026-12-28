@@ -6,7 +6,7 @@ export const INTRODUCTION_PAGE: DocumentationPage = {
   title: "Introduction",
   lead: "Etch is a memory for coding agents. It records each session and keeps what matters for the next one.",
   blocks: [
-    paragraph("One small binary. No daemon and no network access."),
+    paragraph("One small binary and no daemon. With the session review off, nothing leaves your machine."),
     heading("First memory"),
     code("npx etch-memory init"),
     paragraph("Start a new agent session, work, and let it finish. Then ask what was kept."),
