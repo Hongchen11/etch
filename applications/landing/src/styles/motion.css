@@ -94,6 +94,15 @@
   .ripple {
     animation: ripple 700ms ease-out;
   }
+
+  .grow-bar {
+    transform-origin: left;
+    animation: grow linear backwards;
+  }
+
+  .arrive {
+    animation: appear 250ms ease-out backwards;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -131,5 +140,29 @@
   to {
     opacity: 0;
     transform: scale(1.8);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .drift {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(-6%) scale(1.14);
+  }
+  to {
+    transform: translateY(6%) scale(1.14);
   }
 }

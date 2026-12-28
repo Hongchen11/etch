@@ -1,11 +1,11 @@
 @import "tailwindcss";
-@import "./loops.css";
 @import "./motion.css";
 
 @theme {
   --color-night: #0b0809;
   --color-surface: #120d0f;
   --color-blood: #e0243b;
+  --color-blood-bright: #ff5a6e;
   --color-clot: #8e1226;
   --color-bone: #f3eee9;
   --color-ash: #a69c98;

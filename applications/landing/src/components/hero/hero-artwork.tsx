@@ -6,7 +6,7 @@ import { HERO_ARTWORK_ALT } from "@/content/hero";
 
 export function HeroArtwork(): ReactNode {
   return (
-    <div className="dissolve relative h-60 overflow-clip sm:h-96 lg:h-[28rem]">
+    <div className="dissolve relative h-56 overflow-clip sm:h-80">
       <Image
         src={islandOfTheDead}
         alt={HERO_ARTWORK_ALT}

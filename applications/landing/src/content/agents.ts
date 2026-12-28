@@ -11,9 +11,7 @@ export type Agent = {
   logo: ComponentType;
 };
 
-export const AGENTS_TITLE = "One memory, any agent";
 
-export const AGENTS_CORE_LABEL = "one memory";
 
 export const AGENTS: Agent[] = [
   { name: "Claude Code", logo: ClaudeLogo },
