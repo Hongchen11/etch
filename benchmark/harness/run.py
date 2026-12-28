@@ -48,6 +48,10 @@ def main():
     folder = os.path.join(RESULTS, "dry-run") if options.dry_run else RESULTS
     results = read_saved_results(folder)
     finished = set() if options.fresh else {name for name, result in results.items() if is_finished(result, options.dry_run, os.environ["ETCH_COMMIT"])}
+    # an unfinished result is measured from the start, Etch included when it is only the reference
+    for name in set(results) - finished:
+        if name in wanted or name == "etch":
+            del results[name]
     for group in GROUPS:
         pending = [name for name in group if name in wanted and name not in finished]
         if not pending:
