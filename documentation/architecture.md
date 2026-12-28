@@ -36,11 +36,16 @@ Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not cov
 
 ### Distill
 
-`distill_session_events` applies three rules and drops repeated titles.
+`distill_session_events` applies four rules and drops repeated titles.
 
-- **Goal:** one for each final answer, holding the prompts that led to it, the answer and the files changed. Turns with nothing useful are dropped. The title leaves out the correcting sentences. A session that changed no file and ran no command doing real work stores no goal, so questions about memory never become facts.
+- **Goal:** one for each final answer, holding the prompts that led to it, the answer and the files changed. Turns with nothing useful are dropped. The title leaves out the correcting sentences. A session stores no goal unless it changed a file of the project or ran a command that does more than read (`grep`, `find`, `head`, `git log` and the like do not count), so questions never become facts.
 - **Fix:** a command that failed and later passed, when files were edited in between. A chain such as `cd x; cat test.js; node test.js` is matched by its last command that does real work (`cd`, `ls`, `cat`, `echo`, `printf` and `pwd` are ignored), and a later run that includes that command counts as passing. The title is that command and the error line. The body holds only that command, up to three error lines, what the agent said it did and a last line `files: a, b`. The error lines start at the first line with a known failure marker. Without one, the error is the last line of the output, after anything the chain printed first.
-- **Preference:** only the sentences of a prompt that correct the agent, in English or Spanish. The title holds them whole, and the session index does not shorten it. In a session that did no work, a prompt that asks a question yields none.
+- **Preference:** only the sentences of a prompt that correct the agent, in English or Spanish. The title holds them whole, and the session index does not shorten it. In a session that did no work, a prompt that asks a question yields none. A request about this turn only, such as "just acknowledge", "do not write code" or "for now", is not a preference unless it says always or never.
+- **Decision:** a sentence where the user states one ("we decided to", "let's go with", "change of plan", "we will use", "decidimos", "vamos a usar", "cambio de planes", "mejor usemos"). The title is what follows, without the reason. This is the safety net for an agent that did not call `etch_save`.
+
+A decision is never taken from a question, a doubt or a hypothetical, reported speech, a quotation, a code block, pasted content, a prompt over 1500 bytes or the agent's answer. Precision comes first, so many ways of stating a decision are missed. A prompt whose turn called `etch_save` yields no decision or preference, the agent already stored it.
+
+Two distilled decisions worded differently, such as "store sessions in Postgres" and "sessions will live in Redis", both stay current: see the limits of replacement below.
 
 ## Agent setup
 

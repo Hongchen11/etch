@@ -3,11 +3,12 @@ namespace etch.capture
 fn collect_preferences(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory.Draft>) {
     let did_work = has_done_work(events)
 
-    for event in events {
-        if event.kind != .Prompt { continue }
+    for index in 0..events.len() {
+        let event = events[index].clone()
+        if event.kind != .Prompt || was_saved_by_agent(events, index) { continue }
         // "do not change anything" next to a lone question is not a lasting rule
         if !did_work && event.body.contains("?") { continue }
-        let rules = join_corrections(event.body)
+        let rules = join_corrections(remove_pasted_text(event.body))
         if rules.is_empty() { continue }
 
         let title: str = "preference: $rules"
@@ -19,10 +20,15 @@ fn join_corrections(prompt: str) -> str {
     let rules: Vec<str> = []
 
     for sentence in split_sentences(prompt) {
-        if is_correction(sentence) { rules.push(sentence.clone()) }
+        if is_lasting_rule(sentence) { rules.push(sentence.clone()) }
     }
 
     std.text.join(rules, " ")
+}
+
+// a stated decision is stored on its own, and a one-off request is not stored
+fn is_lasting_rule(sentence: str) -> bool {
+    is_correction(sentence) && !is_one_off(sentence) && read_decision(sentence).is_none()
 }
 
 // the goal leaves out the rules that are already stored as preferences
@@ -42,7 +48,7 @@ fn is_correction(prompt: str) -> bool {
     let words = normalize_words(prompt)
     if words.starts_with(" no ") || words.starts_with(" no, ") || words.starts_with(" stop ") { return true }
 
-    let markers: Vec<str> = [" always ", " never ", " from now on ", " instead of ", " i prefer ", " stop using ", " stop doing ", " do not ", " siempre ", " nunca ", " no uses ", " no usar ", " nada de ", " de ahora en ", " en vez de ", " en lugar de ", " prefiero ", " dejá de ", " deja de "]
+    let markers: Vec<str> = [" always ", " never ", " from now on ", " from now on, ", " going forward ", " instead of ", " i prefer ", " stop using ", " stop doing ", " do not ", " siempre ", " nunca ", " no uses ", " no usar ", " nada de ", " de ahora en ", " en vez de ", " en lugar de ", " prefiero ", " dejá de ", " deja de "]
     for marker in markers {
         if words.contains(marker) { return true }
     }

@@ -1,0 +1,51 @@
+namespace etch.capture
+
+// "do not write code" is about this turn, "never write code" is a rule
+fn is_one_off(sentence: str) -> bool {
+    let lowered = std.text.lower(sentence).replace(".", "").replace("!", "")
+    let present_only: Vec<str> = ["this time", "for now", "esta vez", "por ahora"]
+    if contains_any(lowered, present_only) { return true }
+
+    let lasting: Vec<str> = ["always", "never", "from now on", "siempre", "nunca", "de ahora en"]
+    if contains_any(lowered, lasting) { return false }
+    if is_narrowed_refusal(lowered) { return true }
+
+    let requests = one_off_requests()
+    for clause in lowered.replace(" and ", ",").replace(" y ", ",").split(",") {
+        if requests.contains(strip_politeness(clause)) { return true }
+    }
+
+    false
+}
+
+// "just list the files, don't edit them"
+fn is_narrowed_refusal(lowered: str) -> bool {
+    let narrows = lowered.starts_with("just ") || lowered.starts_with("only ") || lowered.starts_with("solo ")
+
+    narrows && contains_any(lowered, ["don't ", "do not ", " no "])
+}
+
+fn one_off_requests() -> Vec<str> {
+    [
+        "acknowledge", "acknowledge it", "confirm", "answer", "answer briefly", "be brief", "do not write code", "don't write code",
+        "do not write any code", "don't write any code", "do not run anything", "don't run anything", "do not change anything", "don't change anything",
+        "do not change any file", "don't change any file", "do not touch anything", "don't touch anything",
+        "confirma", "confirmá", "responde", "respondé", "responde breve", "respondé breve", "no escribas código", "no escribas codigo",
+        "no ejecutes nada", "no cambies nada", "no toques nada",
+    ]
+}
+
+fn strip_politeness(clause: str) -> str {
+    let request: str = clause.trim().clone()
+    let openings: Vec<str> = ["ok ", "please ", "just ", "only ", "solo ", "sólo "]
+    for opening in openings {
+        if request.starts_with(opening) { request = request[opening.len()..request.len()].clone() }
+    }
+
+    let endings: Vec<str> = [" yet", " please", " todavía"]
+    for ending in endings {
+        if request.ends_with(ending) { request = request[0..request.len() - ending.len()].clone() }
+    }
+
+    request
+}
