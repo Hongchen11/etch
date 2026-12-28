@@ -1,0 +1,7 @@
+namespace etch.import
+
+test "a long imported title keeps its byte cut, so importing again finds it" {
+    let kept: str = "a".repeat(120)
+
+    assert clean_title("$kept and more", "") == kept
+}

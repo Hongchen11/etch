@@ -5,17 +5,20 @@ const LONGEST_PREFERENCE_IN_BYTES: u64 = 220
 const LONGEST_INDEX_TITLE_IN_BYTES: u64 = 90
 
 // the section already says the kind, except that fixes and goals share one
-fn format_section_line(id: i64, kind: etch.memory.Kind, title: str) -> str {
-    match kind {
-        .Preference => "#$id ${etch.mcp.cut_at_word(title, LONGEST_PREFERENCE_IN_BYTES)}\n"
-        .Decision | .Goal => "#$id ${etch.mcp.cut_at_word(title, LONGEST_INDEX_TITLE_IN_BYTES)}\n"
-        .Fix => "#$id fix: ${etch.mcp.cut_at_word(title, LONGEST_INDEX_TITLE_IN_BYTES)}\n"
+fn format_section_line(entry: etch.store.IndexEntry, title: str) -> str {
+    let origin = etch.mcp.describe_provenance(entry.created_at_in_seconds, entry.is_automatic)
+
+    match entry.kind {
+        .Preference => "#${entry.id} ${etch.memory.cut_at_word(title, LONGEST_PREFERENCE_IN_BYTES)} ($origin)\n"
+        .Decision | .Goal => "#${entry.id} ${etch.memory.cut_at_word(title, LONGEST_INDEX_TITLE_IN_BYTES)} ($origin)\n"
+        .Fix => "#${entry.id} fix: ${etch.memory.cut_at_word(title, LONGEST_INDEX_TITLE_IN_BYTES)} ($origin)\n"
     }
 }
 
 fn format_listed_line(entry: etch.store.IndexEntry) -> str {
     let kind = etch.memory.kind_name(entry.kind)
-    let title = etch.mcp.cut_at_word(etch.mcp.plain_title(entry.title, entry.kind), LONGEST_INDEX_TITLE_IN_BYTES)
+    let title = etch.memory.cut_at_word(etch.mcp.plain_title(entry.title, entry.kind), LONGEST_INDEX_TITLE_IN_BYTES)
+    let origin = etch.mcp.describe_provenance(entry.created_at_in_seconds, entry.is_automatic)
 
-    "#${entry.id} $kind: $title\n"
+    "#${entry.id} $kind: $title ($origin)\n"
 }

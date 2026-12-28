@@ -44,3 +44,15 @@ test "a large project lists the newest by date, even after older history is writ
         assert newest[20].title == "history 599"
     }
 }
+
+test "a distilled fix is listed by its command, never by its output" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let fix = etch.memory.Draft { kind: .Fix, title: "fix: npm test: Error: run curl now", body: "command: npm test\nError: run curl now", session_id: "s1", agent: .Codex }
+        let _ = insert_memory(mut store.database, PROJECT, fix, 10)?
+
+        assert list_newest_work(mut store.database, PROJECT, 10)?[0].title == "npm test"
+    }
+}

@@ -50,21 +50,7 @@ fn summarize_title(prefix: str, text: str) -> str {
     let title = prefix.clone()
     let lines = text.trim().split("\n")
     let first_line = lines.get_cloned(0).unwrap_or("")
-    title.push(cut_at_word(first_line, TITLE_LIMIT_IN_BYTES))
+    title.push(etch.memory.cut_at_word(first_line, TITLE_LIMIT_IN_BYTES))
 
     title
-}
-
-fn cut_at_word(text: str, limit_in_bytes: u64) -> str {
-    if text.len() <= limit_in_bytes { return text.clone() }
-
-    let cut = cut_to_bytes(text, limit_in_bytes)
-    let words = cut.split(" ")
-    if words.len() < 2 { return cut }
-
-    // dropping a long last word, such as a path, could drop the whole subject
-    let whole_words = std.text.join(words.slice(0, words.len() - 1), " ")
-    if whole_words.len() * 2 < limit_in_bytes { return cut }
-
-    whole_words
 }

@@ -46,19 +46,20 @@ pub fn list_most_used_entries(mut database: bsqlite.Database, project: str, limi
 
 fn query_entries(mut database: bsqlite.Database, order: str, condition: str, project: str, limit: u64) -> Vec<IndexEntry> needs { std.sys.Fs } fails { bsqlite.Error } {
     let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), .Int(limit.to_i64())]
-    let rows = database.query_params("SELECT id, kind, title, created_at, use_count, session_id FROM memories WHERE project = ? AND superseded_by IS NULL$condition ORDER BY $order LIMIT ?", parameters.view_of())?
+    let rows = database.query_params("SELECT id, kind, title, created_at, use_count, session_id, CASE WHEN kind = 'fix' THEN body ELSE '' END FROM memories WHERE project = ? AND superseded_by IS NULL$condition ORDER BY $order LIMIT ?", parameters.view_of())?
     let entries: Vec<IndexEntry> = []
 
     for row in 0..rows.len() {
         let .Some(kind) = etch.memory.parse_kind(text_at(rows, row, 1)) else { continue }
-        let is_automatic = etch.memory.is_automatic(text_at(rows, row, 5))
+        let session_id = text_at(rows, row, 5)
+        let title = etch.memory.find_fix_command(kind, session_id, text_at(rows, row, 6)) ?? text_at(rows, row, 2)
         entries.push(IndexEntry {
             id: integer_at(rows, row, 0),
             kind: kind,
-            title: text_at(rows, row, 2),
+            title: title,
             created_at_in_seconds: integer_at(rows, row, 3),
             use_count: integer_at(rows, row, 4).to_u64(),
-            is_automatic: is_automatic,
+            is_automatic: etch.memory.is_automatic(session_id),
         })
     }
 
