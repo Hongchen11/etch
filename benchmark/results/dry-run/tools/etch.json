@@ -1,0 +1,107 @@
+{
+  "id": "etch",
+  "tool": "Etch",
+  "version": "etch 0.1.0, commit 235f50c",
+  "capture_method": "hooks record every event, rules keep what matters, no model",
+  "date": "2026-12-27",
+  "dry_run": true,
+  "tokenizer": "o200k_base (tiktoken)",
+  "machine": {
+    "processor": "AMD Ryzen 5 5600X 6-Core Processor",
+    "threads": 12,
+    "memory_gigabytes": 16,
+    "system": "Ubuntu 24.04.4 LTS",
+    "kernel": "7.0.0-44-generic"
+  },
+  "mcp": {
+    "tool_count": 3,
+    "definition_tokens": 161,
+    "instruction_tokens": 68
+  },
+  "recall": {
+    "questions": 36,
+    "hits_in_top_5": 32,
+    "recall_at_5": 0.889,
+    "right_memory_first": 26,
+    "tokens_per_search": 382,
+    "misses": ["q05", "q09", "q21", "q35"],
+    "rows": [{"id": "q01", "hit": true, "rank": 1, "tokens": 400}, {"id": "q02", "hit": true, "rank": 4, "tokens": 404}, {"id": "q03", "hit": true, "rank": 1, "tokens": 363}, {"id": "q04", "hit": true, "rank": 1, "tokens": 423}, {"id": "q05", "hit": false, "rank": null, "tokens": 404}, {"id": "q06", "hit": true, "rank": 1, "tokens": 371}, {"id": "q07", "hit": true, "rank": 1, "tokens": 323}, {"id": "q08", "hit": true, "rank": 1, "tokens": 319}, {"id": "q09", "hit": false, "rank": null, "tokens": 388}, {"id": "q10", "hit": true, "rank": 2, "tokens": 428}, {"id": "q11", "hit": true, "rank": 1, "tokens": 365}, {"id": "q12", "hit": true, "rank": 1, "tokens": 377}, {"id": "q13", "hit": true, "rank": 1, "tokens": 452}, {"id": "q14", "hit": true, "rank": 1, "tokens": 441}, {"id": "q15", "hit": true, "rank": 1, "tokens": 447}, {"id": "q16", "hit": true, "rank": 1, "tokens": 396}, {"id": "q17", "hit": true, "rank": 1, "tokens": 419}, {"id": "q18", "hit": true, "rank": 2, "tokens": 420}, {"id": "q19", "hit": true, "rank": 1, "tokens": 342}, {"id": "q20", "hit": true, "rank": 3, "tokens": 356}, {"id": "q21", "hit": false, "rank": null, "tokens": 443}, {"id": "q22", "hit": true, "rank": 1, "tokens": 414}, {"id": "q23", "hit": true, "rank": 1, "tokens": 354}, {"id": "q24", "hit": true, "rank": 1, "tokens": 448}, {"id": "q25", "hit": true, "rank": 1, "tokens": 384}, {"id": "q26", "hit": true, "rank": 1, "tokens": 401}, {"id": "q27", "hit": true, "rank": 5, "tokens": 443}, {"id": "q28", "hit": true, "rank": 1, "tokens": 430}, {"id": "q29", "hit": true, "rank": 1, "tokens": 394}, {"id": "q30", "hit": true, "rank": 2, "tokens": 413}, {"id": "q31", "hit": true, "rank": 1, "tokens": 386}, {"id": "q32", "hit": true, "rank": 1, "tokens": 372}, {"id": "q33", "hit": true, "rank": 1, "tokens": 360}, {"id": "q34", "hit": true, "rank": 1, "tokens": 147}, {"id": "q35", "hit": false, "rank": null, "tokens": 400}, {"id": "q36", "hit": true, "rank": 1, "tokens": 124}]
+  },
+  "session_start": {
+    "hooks": 1,
+    "injected_tokens": 483,
+    "injected_characters": 1972
+  },
+  "changes_documented_update": {
+    "pairs": 24,
+    "current_first": 24,
+    "current_returned": 24,
+    "outdated_returned": 0,
+    "history_readable": 24,
+    "save_errors": 0,
+    "rows": [{"id": "c01", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c02", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c03", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c04", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c05", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c06", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c07", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c08", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c09", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c10", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c11", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c12", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c13", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c14", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c15", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c16", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c17", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c18", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c19", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c20", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c21", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c22", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c23", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c24", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}]
+  },
+  "changes_saved_again": {
+    "pairs": 24,
+    "current_first": 24,
+    "current_returned": 24,
+    "outdated_returned": 0,
+    "history_readable": 24,
+    "save_errors": 0,
+    "rows": [{"id": "c01", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c02", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c03", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c04", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c05", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c06", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c07", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c08", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c09", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c10", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c11", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c12", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c13", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c14", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c15", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c16", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c17", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c18", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c19", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c20", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c21", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c22", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c23", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}, {"id": "c24", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": true}]
+  },
+  "controls": {
+    "pairs": 8,
+    "both_survived": 8,
+    "lost": []
+  },
+  "isolation": {
+    "facts": 5,
+    "found_in_own_project": 5,
+    "leaked_to_other_project": 0
+  },
+  "capture": {
+    "events": 277,
+    "questions": 36,
+    "hits_in_top_5": 35,
+    "recall_at_5": 0.972,
+    "right_memory_first": 26,
+    "tokens_per_search": 1156,
+    "misses": ["q23"],
+    "rows": [{"id": "q01", "hit": true, "rank": 1, "tokens": 1283}, {"id": "q02", "hit": true, "rank": 1, "tokens": 1326}, {"id": "q03", "hit": true, "rank": 1, "tokens": 1129}, {"id": "q04", "hit": true, "rank": 1, "tokens": 958}, {"id": "q05", "hit": true, "rank": 2, "tokens": 1084}, {"id": "q06", "hit": true, "rank": 1, "tokens": 1203}, {"id": "q07", "hit": true, "rank": 1, "tokens": 568}, {"id": "q08", "hit": true, "rank": 4, "tokens": 1165}, {"id": "q09", "hit": true, "rank": 1, "tokens": 1267}, {"id": "q10", "hit": true, "rank": 2, "tokens": 1128}, {"id": "q11", "hit": true, "rank": 1, "tokens": 1340}, {"id": "q12", "hit": true, "rank": 1, "tokens": 1268}, {"id": "q13", "hit": true, "rank": 1, "tokens": 1112}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1128}, {"id": "q15", "hit": true, "rank": 3, "tokens": 1342}, {"id": "q16", "hit": true, "rank": 1, "tokens": 1269}, {"id": "q17", "hit": true, "rank": 1, "tokens": 1238}, {"id": "q18", "hit": true, "rank": 1, "tokens": 1081}, {"id": "q19", "hit": true, "rank": 1, "tokens": 1317}, {"id": "q20", "hit": true, "rank": 5, "tokens": 1340}, {"id": "q21", "hit": true, "rank": 2, "tokens": 1121}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1195}, {"id": "q23", "hit": false, "rank": null, "tokens": 847}, {"id": "q24", "hit": true, "rank": 1, "tokens": 1279}, {"id": "q25", "hit": true, "rank": 1, "tokens": 1307}, {"id": "q26", "hit": true, "rank": 1, "tokens": 1318}, {"id": "q27", "hit": true, "rank": 3, "tokens": 1249}, {"id": "q28", "hit": true, "rank": 1, "tokens": 1137}, {"id": "q29", "hit": true, "rank": 2, "tokens": 1077}, {"id": "q30", "hit": true, "rank": 1, "tokens": 1357}, {"id": "q31", "hit": true, "rank": 1, "tokens": 1072}, {"id": "q32", "hit": true, "rank": 1, "tokens": 1268}, {"id": "q33", "hit": true, "rank": 3, "tokens": 1248}, {"id": "q34", "hit": true, "rank": 1, "tokens": 748}, {"id": "q35", "hit": true, "rank": 1, "tokens": 1243}, {"id": "q36", "hit": true, "rank": 1, "tokens": 604}]
+  },
+  "notes": [],
+  "latency": {
+    "prompt": {"agent_waits": {"p50_ms": 1.61, "p95_ms": 2.05, "runs": 30}, "all_processes": {"p50_ms": 1.61, "p95_ms": 2.05, "runs": 30}},
+    "command": {"agent_waits": {"p50_ms": 1.3, "p95_ms": 1.55, "runs": 30}, "all_processes": {"p50_ms": 1.3, "p95_ms": 1.55, "runs": 30}},
+    "edit": {"agent_waits": {"p50_ms": 1.27, "p95_ms": 1.55, "runs": 30}, "all_processes": {"p50_ms": 1.27, "p95_ms": 1.55, "runs": 30}},
+    "session_start": {"agent_waits": {"p50_ms": 2.22, "p95_ms": 24.58, "runs": 30}, "all_processes": {"p50_ms": 2.22, "p95_ms": 24.59, "runs": 30}},
+    "search": {"agent_waits": {"p50_ms": 2.04, "p95_ms": 68.18, "runs": 30}, "all_processes": {"p50_ms": 2.04, "p95_ms": 68.18, "runs": 30}}
+  },
+  "activity": {
+    "load": {"median": 6.1, "highest": 7.12},
+    "read_mb_per_s": {"median": 2.1, "highest": 10.36},
+    "written_mb_per_s": {"median": 6.21, "highest": 41.13}
+  },
+  "quiet": false,
+  "memory_while_used": {
+    "megabytes": 7.2,
+    "processes": [{"command": "etch mcp", "megabytes": 7.2}]
+  },
+  "memory_after_idle": {
+    "megabytes": 7.2,
+    "processes": [{"command": "etch mcp", "megabytes": 7.2}],
+    "idle_seconds": 15
+  },
+  "installed_bytes": 7159808,
+  "disk_breakdown": {
+    "prefix/bin": 7139328,
+    "home/.claude.json": 4096,
+    "home/.etch": 663552,
+    "home/.claude": 8192
+  },
+  "latency_in_other_groups": [
+    {"latency": {"prompt": {"agent_waits": {"p50_ms": 1.74, "p95_ms": 2.26, "runs": 30}, "all_processes": {"p50_ms": 1.74, "p95_ms": 2.26, "runs": 30}}, "command": {"agent_waits": {"p50_ms": 1.47, "p95_ms": 1.74, "runs": 30}, "all_processes": {"p50_ms": 1.47, "p95_ms": 1.74, "runs": 30}}, "edit": {"agent_waits": {"p50_ms": 1.43, "p95_ms": 1.62, "runs": 30}, "all_processes": {"p50_ms": 1.43, "p95_ms": 1.62, "runs": 30}}, "session_start": {"agent_waits": {"p50_ms": 11.31, "p95_ms": 832.08, "runs": 30}, "all_processes": {"p50_ms": 11.31, "p95_ms": 832.09, "runs": 30}}, "search": {"agent_waits": {"p50_ms": 51.51, "p95_ms": 462.43, "runs": 30}, "all_processes": {"p50_ms": 51.51, "p95_ms": 462.43, "runs": 30}}}, "activity": {"load": {"median": 11.24, "highest": 11.43}, "read_mb_per_s": {"median": 0.66, "highest": 0.79}, "written_mb_per_s": {"median": 94.41, "highest": 169.08}}, "quiet": false},
+    {"latency": {"prompt": {"agent_waits": {"p50_ms": 1.81, "p95_ms": 33.12, "runs": 30}, "all_processes": {"p50_ms": 1.81, "p95_ms": 33.12, "runs": 30}}, "command": {"agent_waits": {"p50_ms": 1.48, "p95_ms": 1.81, "runs": 30}, "all_processes": {"p50_ms": 1.48, "p95_ms": 1.81, "runs": 30}}, "edit": {"agent_waits": {"p50_ms": 1.42, "p95_ms": 1.82, "runs": 30}, "all_processes": {"p50_ms": 1.42, "p95_ms": 1.82, "runs": 30}}, "session_start": {"agent_waits": {"p50_ms": 2.61, "p95_ms": 410.77, "runs": 30}, "all_processes": {"p50_ms": 2.61, "p95_ms": 410.77, "runs": 30}}, "search": {"agent_waits": {"p50_ms": 8.27, "p95_ms": 224.16, "runs": 30}, "all_processes": {"p50_ms": 8.27, "p95_ms": 224.16, "runs": 30}}}, "activity": {"load": {"median": 10.14, "highest": 10.45}, "read_mb_per_s": {"median": 0.1, "highest": 1.58}, "written_mb_per_s": {"median": 346.32, "highest": 381.89}}, "quiet": false}
+  ]
+}

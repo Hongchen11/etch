@@ -1,0 +1,11 @@
+{
+  "etch": [],
+  "engram": ["The agent can read earlier versions of a memory with an MCP call, Etch shows them on the command line.", "It keeps every prompt, and it has a terminal UI and sync."],
+  "claude_mem": ["Found 34 of 36 answers in the same saved memories, Etch found 32.", "A second model can write memories from a whole session (not measured here). It has a web viewer."],
+  "agentmemory": ["Found 34 of 36 answers in the same saved memories, Etch found 32.", "Replaced most similar decisions without being told which one is outdated."],
+  "basic_memory": ["Memories are markdown files a person can read and edit."],
+  "mcp_memory": ["Stores relations between entities.", "Injects nothing at session start."],
+  "memory_service": ["Found 34 of 36 answers and put the right memory first 29 times, Etch 26.", "Keeps versions the agent can read through MCP."],
+  "mem0": ["Injects nothing at session start and has no tool definitions to pay for.", "A history call for every memory."],
+  "notes_grep": ["Nothing to install, nothing running, and a search costs slightly fewer tokens."]
+}

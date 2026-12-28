@@ -1,0 +1,95 @@
+{
+  "id": "basic_memory",
+  "tool": "Basic Memory",
+  "version": "1.1.0 from PyPI",
+  "capture_method": "the agent decides what to save, as markdown notes",
+  "date": "2026-12-27",
+  "dry_run": true,
+  "tokenizer": "o200k_base (tiktoken)",
+  "machine": {
+    "processor": "AMD Ryzen 5 5600X 6-Core Processor",
+    "threads": 12,
+    "memory_gigabytes": 16,
+    "system": "Ubuntu 24.04.4 LTS",
+    "kernel": "7.0.0-44-generic"
+  },
+  "mcp": {
+    "tool_count": 16,
+    "definition_tokens": 7761,
+    "instruction_tokens": 384
+  },
+  "recall": {
+    "questions": 36,
+    "hits_in_top_5": 32,
+    "recall_at_5": 0.889,
+    "right_memory_first": 20,
+    "tokens_per_search": 1655,
+    "misses": ["q09", "q25", "q27", "q35"],
+    "rows": [{"id": "q01", "hit": true, "rank": 1, "tokens": 1719}, {"id": "q02", "hit": true, "rank": 3, "tokens": 1712}, {"id": "q03", "hit": true, "rank": 1, "tokens": 1649}, {"id": "q04", "hit": true, "rank": 1, "tokens": 1740}, {"id": "q05", "hit": true, "rank": 4, "tokens": 1589}, {"id": "q06", "hit": true, "rank": 1, "tokens": 1684}, {"id": "q07", "hit": true, "rank": 1, "tokens": 1495}, {"id": "q08", "hit": true, "rank": 1, "tokens": 1675}, {"id": "q09", "hit": false, "rank": null, "tokens": 1592}, {"id": "q10", "hit": true, "rank": 4, "tokens": 1642}, {"id": "q11", "hit": true, "rank": 4, "tokens": 1589}, {"id": "q12", "hit": true, "rank": 2, "tokens": 1599}, {"id": "q13", "hit": true, "rank": 1, "tokens": 1766}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1701}, {"id": "q15", "hit": true, "rank": 5, "tokens": 1621}, {"id": "q16", "hit": true, "rank": 2, "tokens": 1753}, {"id": "q17", "hit": true, "rank": 1, "tokens": 1634}, {"id": "q18", "hit": true, "rank": 2, "tokens": 1663}, {"id": "q19", "hit": true, "rank": 1, "tokens": 1627}, {"id": "q20", "hit": true, "rank": 2, "tokens": 1779}, {"id": "q21", "hit": true, "rank": 2, "tokens": 1729}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1744}, {"id": "q23", "hit": true, "rank": 1, "tokens": 1643}, {"id": "q24", "hit": true, "rank": 2, "tokens": 1748}, {"id": "q25", "hit": false, "rank": null, "tokens": 1693}, {"id": "q26", "hit": true, "rank": 2, "tokens": 1721}, {"id": "q27", "hit": false, "rank": null, "tokens": 1386}, {"id": "q28", "hit": true, "rank": 1, "tokens": 1680}, {"id": "q29", "hit": true, "rank": 1, "tokens": 1491}, {"id": "q30", "hit": true, "rank": 1, "tokens": 1701}, {"id": "q31", "hit": true, "rank": 1, "tokens": 1567}, {"id": "q32", "hit": true, "rank": 1, "tokens": 1666}, {"id": "q33", "hit": true, "rank": 1, "tokens": 1631}, {"id": "q34", "hit": true, "rank": 1, "tokens": 1665}, {"id": "q35", "hit": false, "rank": null, "tokens": 1692}, {"id": "q36", "hit": true, "rank": 1, "tokens": 1609}]
+  },
+  "session_start": {
+    "hooks": 0,
+    "injected_tokens": 0
+  },
+  "changes_documented_update": {
+    "pairs": 24,
+    "current_first": 24,
+    "current_returned": 24,
+    "outdated_returned": 0,
+    "history_readable": 0,
+    "save_errors": 0,
+    "rows": [{"id": "c01", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c02", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c03", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c04", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c05", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c06", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c07", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c08", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c09", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c10", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c11", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c12", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c13", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c14", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c15", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c16", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c17", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c18", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c19", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c20", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c21", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c22", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c23", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}, {"id": "c24", "current_first": true, "current_returned": true, "outdated_returned": false, "history_readable": false}]
+  },
+  "changes_saved_again": {
+    "pairs": 24,
+    "current_first": 0,
+    "current_returned": 24,
+    "outdated_returned": 24,
+    "history_readable": 24,
+    "save_errors": 0,
+    "rows": [{"id": "c01", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c02", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c03", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c04", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c05", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c06", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c07", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c08", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c09", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c10", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c11", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c12", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c13", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c14", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c15", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c16", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c17", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c18", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c19", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c20", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c21", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c22", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c23", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}, {"id": "c24", "current_first": false, "current_returned": true, "outdated_returned": true, "history_readable": true}]
+  },
+  "controls": {
+    "pairs": 8,
+    "both_survived": 8,
+    "lost": []
+  },
+  "isolation": {
+    "facts": 5,
+    "found_in_own_project": 5,
+    "leaked_to_other_project": 0
+  },
+  "capture": {
+    "recall_at_5": null,
+    "reason": "the tool registers no hooks, so nothing is captured unless the agent saves"
+  },
+  "notes": [
+    "A changed decision replaces the text of its note with bm_edit, so no earlier version is kept."
+  ],
+  "latency": {
+    "search": {"agent_waits": {"p50_ms": 39.35, "p95_ms": 61.81, "runs": 30}, "all_processes": {"p50_ms": 39.35, "p95_ms": 61.81, "runs": 30}}
+  },
+  "activity": {
+    "load": {"median": 10.14, "highest": 10.45},
+    "read_mb_per_s": {"median": 0.1, "highest": 1.58},
+    "written_mb_per_s": {"median": 346.32, "highest": 381.89}
+  },
+  "quiet": false,
+  "memory_while_used": {
+    "megabytes": 604.7,
+    "processes": [{"command": "python basic-memory mcp", "megabytes": 604.7}]
+  },
+  "memory_after_idle": {
+    "megabytes": 603.1,
+    "processes": [{"command": "python basic-memory mcp", "megabytes": 603.1}],
+    "idle_seconds": 15
+  },
+  "installed_bytes": 569520128,
+  "disk_breakdown": {
+    "prefix/venv": 488038400,
+    "home/basic-memory": 4096,
+    "home/.local": 16384,
+    "home/.basic-memory": 91951104,
+    "home/.cache": 61440
+  }
+}

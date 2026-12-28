@@ -12,7 +12,7 @@ class Tool(Adapter):
     capture = "the agent decides what to save"
     notes = [
         "It has no notion of projects: one graph file holds everything.",
-        "Its search matches the whole query as one substring, so the harness also searches each content word and ranks by matches.",
+        "Its search matches the whole query as one substring, so the harness also searches each content word and ranks by matches. Tokens per search count all those calls.",
     ]
 
     def install(self, sandbox):
@@ -24,6 +24,12 @@ class Tool(Adapter):
     def mcp_command(self, sandbox):
         return ["node", os.path.join(sandbox.prefix, "node_modules", "@modelcontextprotocol", "server-memory", "dist", "index.js")]
 
+    # one file holds everything, so each decision trial gets a file of its own
+    def session_environment(self, sandbox, project):
+        if not project.startswith(("ledger", "controls")):
+            return {}
+        return {"MEMORY_FILE_PATH": os.path.join(sandbox.home, f"{project}.jsonl")}
+
     def session(self, sandbox, project):
         return McpMemorySession(self, sandbox, project)
 
@@ -31,7 +37,7 @@ class Tool(Adapter):
 class McpMemorySession(McpSession):
     def save(self, title, body, kind="decision", evolving=False):
         answer = self.mcp.call("create_entities", {"entities": [{"name": title, "entityType": kind, "observations": [body]}]})
-        if "skipped" in answer and title in answer.split("skipped", 1)[1]:
+        if "already exists" in answer:
             self.mcp.call("add_observations", {"observations": [{"entityName": title, "contents": [body]}]})
         return title
 

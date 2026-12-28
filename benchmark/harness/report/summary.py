@@ -46,8 +46,9 @@ def describe_measurement(results, is_dry_run):
 
 
 def list_tools(results):
-    measured = [{"id": result["id"], "label": result["tool"], "measured": "failed" not in result, "reason": result.get("failed")} for result in results.values()]
-    skipped = [{"id": entry["id"], "label": entry["tool"], "measured": False, "reason": entry["reason"]} for entry in read_json(os.path.join(REPORT_FOLDER, "unmeasured.json"))]
+    strengths = read_json(os.path.join(REPORT_FOLDER, "strengths.json"))
+    measured = [{"id": result["id"], "label": result["tool"], "measured": "failed" not in result, "reason": result.get("failed"), "beatsEtch": strengths[result["id"]]} for result in results.values()]
+    skipped = [{"id": entry["id"], "label": entry["tool"], "measured": False, "reason": entry["reason"], "beatsEtch": []} for entry in read_json(os.path.join(REPORT_FOLDER, "unmeasured.json"))]
     return measured + skipped
 
 
