@@ -46,7 +46,7 @@ A session review by a model is optional and off by default. Turned on, it sends 
 
 The `etch` binary lives in `applications/etch` and the landing page in `applications/landing`. The libraries live in `packages`, one per concern: shared types, capture, search, storage and the MCP protocol. The benchmark has its own folder, the docs live in `documentation`, and the logo, colors and type live in `branding`.
 
-To work on Etch, read [documentation/workflow.md](documentation/workflow.md).
+To work on Etch, read [CONTRIBUTING.md](./CONTRIBUTING.md) and [documentation/](./documentation/).
 
 ## License
 
