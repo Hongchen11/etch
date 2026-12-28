@@ -38,6 +38,10 @@ jobs:
         run: bash packages/store-checks/scripts/concurrent_writes.sh
       - name: two agents change one memory over MCP
         run: bash applications/etch/tests/scripts/cross_agent.sh
+      - name: reading never waits for the disk
+        run: |
+          command -v strace || sudo apt-get install -y -qq strace
+          bash packages/store-checks/scripts/read_paths_never_sync.sh build/etch
 
   landing:
     runs-on: ubuntu-latest

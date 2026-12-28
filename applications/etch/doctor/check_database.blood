@@ -12,7 +12,7 @@ fn check_database(machine: Machine, configuration: Configuration, mut diagnosis:
         }
 
         let size = std.sys.Fs.stat(path)?.len
-        let database = etch.store.open_store(path)?
+        let database = etch.store.open_store_for_reading(path)?
         let count = try etch.store.count_memories(mut database)
         bsqlite.Database.close(move database)
 

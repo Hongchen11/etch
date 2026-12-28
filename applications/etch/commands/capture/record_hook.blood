@@ -1,23 +1,33 @@
 namespace etch
 
-fn record_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+// what the hook prints, and the work that can wait until it is printed
+struct RecordedHook {
+    session_index: str
+    cleanup: Option<Configuration>
+}
+
+fn record_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> RecordedHook needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     store_hook(request, captured, now_in_seconds) catch {
         ConfigurationError { message } => {
             log_error("hook ${request.event_name}: $message")
-            ""
+            nothing_to_reply()
         }
         std.sys.IoError { kind } => {
             log_error("hook ${request.event_name}: file error ${kind}")
-            ""
+            nothing_to_reply()
         }
         error => {
             log_error("hook ${request.event_name}: database error ${error}")
-            ""
+            nothing_to_reply()
         }
     }
 }
 
-fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs } fails { ConfigurationError, std.sys.IoError, bsqlite.Error } {
+fn nothing_to_reply() -> RecordedHook {
+    RecordedHook { session_index: "", cleanup: .None }
+}
+
+fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> RecordedHook needs { std.sys.Clock, std.sys.Env, std.sys.Fs } fails { ConfigurationError, std.sys.IoError, bsqlite.Error } {
     let directory = captured.working_directory.clone()
     if directory.is_empty() { directory = working_directory() }
 
@@ -27,10 +37,11 @@ fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_
     etch.store.append_event(configuration.journal_folder, event)?
 
     if event.kind == .Answer || event.kind == .SessionEnd { distill_session(configuration, event, now_in_seconds)? }
-    if event.kind != .SessionStart { return "" }
+    if event.kind != .SessionStart { return nothing_to_reply() }
 
-    delete_old_journals(configuration, now_in_seconds)?
-    read_session_index(configuration, event.project)?
+    let session_index = read_session_index(configuration, event.project)?
+
+    RecordedHook { session_index: session_index, cleanup: .Some(move configuration) }
 }
 
 fn distill_session(configuration: Configuration, event: etch.memory.Event, now_in_seconds: i64) needs { std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {

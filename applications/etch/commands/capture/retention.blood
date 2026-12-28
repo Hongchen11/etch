@@ -4,11 +4,17 @@ const SECONDS_PER_DAY: i64 = 86400
 
 const CLEANUP_MARKER: str = ".cleaned"
 
+fn clean_up_after_reply(cleanup: Option<Configuration>, now_in_seconds: i64) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let .Some(configuration) = cleanup else { return }
+
+    delete_old_journals(configuration, now_in_seconds) catch { std.sys.IoError { kind } => log_error("hook SessionStart: cannot delete old journals ${kind}") }
+}
+
 fn delete_old_journals(configuration: Configuration, now_in_seconds: i64) needs { std.sys.Fs } fails { std.sys.IoError } {
     let marker = "${configuration.journal_folder}/$CLEANUP_MARKER"
     if was_cleaned_today(marker, now_in_seconds) { return }
 
-    std.sys.write_text(marker, "")?
+    touch_marker(marker)?
     let oldest_kept = now_in_seconds - configuration.retention_in_days.to_i64() * SECONDS_PER_DAY
     let _ = etch.store.delete_journals_before(configuration.journal_folder, oldest_kept)?
 }
@@ -18,4 +24,10 @@ fn was_cleaned_today(marker: str, now_in_seconds: i64) -> bool needs { std.sys.F
     let .Some(details) = found else { return false }
 
     now_in_seconds - details.modified.ns / NANOSECONDS_PER_SECOND < SECONDS_PER_DAY
+}
+
+// only the time of the marker matters, so nothing waits for the disk
+fn touch_marker(marker: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let file = std.sys.Fs.open_os(std.path.OsPath.from_str(marker), .Truncate)?
+    std.sys.Fs.close(move file)?
 }

@@ -61,6 +61,13 @@ pub fn list_replaced_by(mut database: bsqlite.Database, id: i64) -> Vec<etch.mem
     query_memories(mut database, "SELECT $MEMORY_COLUMNS FROM memories WHERE superseded_by = ? ORDER BY created_at DESC, id DESC", parameters.view_of())?
 }
 
+// one query for all of them, because every lookup by replacement reads the whole table
+pub fn list_replaced_by_any(mut database: bsqlite.Database, ids: [i64]) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    if ids.len() == 0 { return [] }
+
+    query_memories(mut database, "SELECT $MEMORY_COLUMNS FROM memories WHERE superseded_by IN (${placeholders(ids.len())}) ORDER BY created_at DESC, id DESC", id_parameters(ids).view_of())?
+}
+
 // current rules that may say something else about the same thing
 pub fn list_related_memories(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, written_id: i64, limit: u64) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
     let restated_ids = find_restated_versions(mut database, project, draft, written_id)?

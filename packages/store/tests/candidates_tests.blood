@@ -71,3 +71,27 @@ test "the prefix terms the search package builds match the stored words" {
         assert find_candidates(mut store.database, PROJECT, etch.search.build_match_expression("postgre"), 5)?.len() == 1
     }
 }
+
+fn seed_crowded(mut database: bsqlite.Database, project: str, title_start: str, count: u64) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = database.exec("BEGIN IMMEDIATE")?
+    for number in 0..count {
+        let _ = keep_distilled_draft(mut database, project, goal("$title_start $number", "s1"), 100)?
+    }
+    let _ = database.exec("COMMIT")?
+}
+
+test "a large project finds its own memories behind a crowd of better matches elsewhere" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        seed_crowded(mut store.database, PROJECT, "shop task", 600)?
+        seed_crowded(mut store.database, "/code/other", "other cart task", 30)?
+
+        let found = find_candidates(mut store.database, PROJECT, "\"cart\" OR \"task\"", 10)?
+
+        assert found.len() == 10
+        assert found[0].draft.title == "shop task 599"
+        assert found[9].draft.title == "shop task 590"
+    }
+}

@@ -16,7 +16,7 @@ fn list_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys
     let limit = read_count(options, "--limit", DEFAULT_LIST_LIMIT)?
 
     let workspace = open_workspace(options)?
-    let database = open_database(workspace)?
+    let database = open_database_for_reading(workspace)?
     defer bsqlite.Database.close(move database)
     let memories = etch.store.list_memories(mut database, .Some(workspace.project.clone()), kind, limit)?
     print_memory_lines(memories, current_time_in_seconds())
