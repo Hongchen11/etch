@@ -8,9 +8,12 @@ const STRICT_SIMILARITY: f64 = 0.42
 const PROMPT_CONTEXT_BUDGET_IN_BYTES: u64 = 420
 const PROMPT_CONTEXT_HEADING: str = "Etch memories that match this prompt:\n"
 
+fn is_worth_searching(prompt: str) -> bool {
+    etch.search.distinct_terms(prompt).len() >= MIN_PROMPT_TERMS
+}
+
 fn first_prompt_text(configuration: Configuration, project: str, prompt: str) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, bsqlite.Error } {
     if !std.sys.Fs.exists(configuration.database_path)? { return "" }
-    if etch.search.distinct_terms(prompt).len() < MIN_PROMPT_TERMS { return "" }
 
     let workspace = Workspace { configuration: configuration.clone(), project: project.clone() }
     let database = open_database_for_reading(workspace)?

@@ -9,10 +9,10 @@ fn prompt_context_hook_name(agent: etch.memory.Agent) -> Option<str> {
     }
 }
 
-// a session's first prompt gets the memories that match it, a later prompt gets nothing
+// the first prompt that says something gets the memories that match it, a later one gets nothing
 fn first_prompt_reply(agent: etch.memory.Agent, configuration: Configuration, event: etch.memory.Event) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, bsqlite.Error } {
     if prompt_context_hook_name(agent) is .None { return "" }
-    if !is_first_prompt(configuration, event)? { return "" }
+    if !is_worth_searching(event.body) || !is_first_prompt(configuration, event)? { return "" }
 
     let text = first_prompt_text(configuration, event.project, event.body)?
     format_prompt_context(agent, text)
