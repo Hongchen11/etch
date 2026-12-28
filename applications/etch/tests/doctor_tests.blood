@@ -92,3 +92,93 @@ test "doctor expects no hooks from an agent with MCP only" {
         assert std.text.join(diagnosis.lines, "\n").contains("Zed: MCP ok, MCP only, no automatic capture")
     }
 }
+
+test "doctor reports an absent meaning model" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-doctor-no-model")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+
+        let diagnosis = diagnose(home)?
+
+        assert !diagnosis.is_broken
+        assert std.text.join(diagnosis.lines, "\n").contains("Meaning model: absent")
+    }
+}
+
+test "doctor reports a valid meaning model and no missing vectors" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-doctor-valid-model")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        install_model(home, "packages/meaning/tests/fixtures/model.bin")?
+
+        let diagnosis = diagnose(home)?
+
+        assert !diagnosis.is_broken
+        let report = std.text.join(diagnosis.lines, "\n")
+        assert report.contains("Meaning model: present and valid, format version 2")
+        assert report.contains("current memories without a vector: 0")
+    }
+}
+
+test "doctor reports an invalid meaning model with a fix" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-doctor-invalid-model")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        install_model(home, "packages/meaning/tests/fixtures/golden.json")?
+
+        let diagnosis = diagnose(home)?
+
+        assert diagnosis.is_broken
+        let report = std.text.join(diagnosis.lines, "\n")
+        assert report.contains("problem: the meaning model at")
+        assert report.contains("is invalid")
+        assert report.contains("fix: delete")
+    }
+}
+
+test "doctor reports an unsupported meaning model format version" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-doctor-old-model")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        install_model(home, "packages/meaning/tests/fixtures/model.bin")?
+        let path = "$home/.etch/model/meaning.bin"
+        let model = std.sys.Fs.read(path)?
+        model[8] = 3
+        std.sys.Fs.write(path, model)?
+
+        let diagnosis = diagnose(home)?
+
+        assert diagnosis.is_broken
+        let report = std.text.join(diagnosis.lines, "\n")
+        assert report.contains("unsupported format version 3")
+        assert report.contains("fix: delete")
+    }
+}
+
+test "doctor counts current memories without a vector" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-doctor-partial-vectors")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        let configuration = fixture_configuration(home)
+        let model = std.sys.Fs.read("packages/meaning/tests/fixtures/model.bin")?
+        let .Ok(layout) = try etch.meaning.parse_layout(model.view_of()) else { return }
+        let database = etch.store.open_store(configuration.database_path)?
+        defer bsqlite.Database.close(move database)
+        let first = etch.memory.Draft { kind: .Goal, title: "use pnpm in this repository", body: "done", session_id: "s1", agent: .Codex }
+        let second = etch.memory.Draft { kind: .Goal, title: "database server error", body: "done", session_id: "s1", agent: .Codex }
+        let _ = etch.store.insert_memory(mut database, home, first, 10)?
+        let _ = etch.store.insert_memory(mut database, home, second, 20)?
+        assert etch.store.fill_missing_vectors(mut database, home, model.view_of(), layout, 1)? == 1
+        install_model(home, "packages/meaning/tests/fixtures/model.bin")?
+
+        let diagnosis = diagnose(home)?
+
+        assert !diagnosis.is_broken
+        assert std.text.join(diagnosis.lines, "\n").contains("current memories without a vector: 1")
+    }
+}

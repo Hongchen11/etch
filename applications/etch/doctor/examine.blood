@@ -4,6 +4,7 @@ fn examine(machine: Machine, configuration: Configuration, now_in_seconds: i64) 
     let diagnosis = Diagnosis { lines: [], is_broken: false }
 
     check_database(machine, configuration, mut diagnosis)
+    check_meaning(configuration, mut diagnosis)
     check_review(configuration, mut diagnosis)
     check_agents(machine, configuration, now_in_seconds, mut diagnosis)?
     test_one_hook(mut diagnosis)
