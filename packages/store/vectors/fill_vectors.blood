@@ -5,6 +5,29 @@ struct PendingVector {
     packed: Vec<u8>
 }
 
+
+pub fn count_memories_without_vectors(mut database: bsqlite.Database, layout: etch.meaning.Layout) -> u64 needs { std.sys.Fs } fails { bsqlite.Error } {
+    let stored: Set<u64> = Set.new()
+    let chunks = database.query_params("SELECT record_bytes, records FROM vector_chunks WHERE model = ?", [bsqlite.OwnedVal.Int(model_version(layout))])?
+
+    for row in 0..chunks.len() {
+        let record_bytes = integer_at(chunks, row, 0)
+        if record_bytes <= RECORD_ID_BYTES.to_i64() { continue }
+
+        let .Some(cell) = chunks.cell(row, 1) else { continue }
+        let .Blob(records) = cell else { continue }
+        add_record_ids(records.view_of(), record_bytes.to_u64(), mut stored)
+    }
+
+    let current = database.query("SELECT id FROM memories WHERE superseded_by IS NULL")?
+    let missing: u64 = 0
+    for row in 0..current.len() {
+        if !stored.contains(integer_at(current, row, 0).to_u64()) { missing += 1 }
+    }
+
+    missing
+}
+
 // embeds the newest current memories that have no vector of this model, outside the write lock
 pub fn fill_missing_vectors(mut database: bsqlite.Database, project: str, model: [u8], layout: etch.meaning.Layout, limit: u64) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
     let stored = list_stored_ids(mut database, project, model_version(layout))?

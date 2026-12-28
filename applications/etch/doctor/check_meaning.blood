@@ -1,0 +1,55 @@
+namespace etch
+
+const UNSUPPORTED_VERSION_REASON: str = "unknown format version"
+
+fn check_meaning(configuration: Configuration, mut diagnosis: Diagnosis) needs { std.sys.Clock, std.sys.Fs } {
+    let path = model_path(configuration)
+
+    try {
+        if !std.sys.Fs.exists(path)? {
+            diagnosis.lines.push("Meaning model: absent, search ranks by words only (to install: run the etch installer)")
+            return
+        }
+
+        let model = std.sys.Fs.read(path)?
+        match (try etch.meaning.parse_layout(model.view_of())) {
+            .Ok(layout) => describe_valid_model(layout, configuration, mut diagnosis),
+            .Err(invalid) => describe_invalid_model(invalid, path, model.view_of(), mut diagnosis),
+        }
+    } catch {
+        std.sys.IoError { path, .. } => report_problem(mut diagnosis, "cannot read $path", "check the permissions of that file or run the etch installer")
+    }
+}
+
+fn describe_valid_model(layout: etch.meaning.Layout, configuration: Configuration, mut diagnosis: Diagnosis) needs { std.sys.Clock, std.sys.Fs } {
+    diagnosis.lines.push("Meaning model: present and valid, format version ${etch.meaning.FORMAT_VERSION}")
+    describe_missing_vectors(configuration.database_path, layout, mut diagnosis)
+}
+
+fn describe_missing_vectors(database_path: str, layout: etch.meaning.Layout, mut diagnosis: Diagnosis) needs { std.sys.Clock, std.sys.Fs } {
+    try {
+        if !std.sys.Fs.exists(database_path)? {
+            diagnosis.lines.push("  current memories without a vector: 0")
+            return
+        }
+
+        let database = etch.store.open_store_for_reading(database_path)?
+        let count = try etch.store.count_memories_without_vectors(mut database, layout)
+        bsqlite.Database.close(move database)
+        diagnosis.lines.push("  current memories without a vector: ${count?}")
+    } catch {
+        std.sys.IoError { kind } => report_problem(mut diagnosis, "cannot count memories without vectors (${kind})", "check the database above")
+        error => report_problem(mut diagnosis, "cannot read the database to count memories without vectors ($error)", "check the database above")
+    }
+}
+
+fn describe_invalid_model(invalid: etch.meaning.InvalidModel, path: str, model: [u8], mut diagnosis: Diagnosis) {
+    let fix = "delete $path and run the etch installer"
+    if invalid.reason == UNSUPPORTED_VERSION_REASON {
+        let version = std.bytes.load_u32_le(model, 8).to_u64()
+        report_problem(mut diagnosis, "the meaning model at $path has unsupported format version $version", fix)
+        return
+    }
+
+    report_problem(mut diagnosis, "the meaning model at $path is invalid (${invalid.reason})", fix)
+}
