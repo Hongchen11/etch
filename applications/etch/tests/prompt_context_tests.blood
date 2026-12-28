@@ -22,9 +22,42 @@ test "an empty memory text prints nothing" {
 test "a memory is close when half the query words or a near meaning match it" {
     let words: Vec<etch.search.WordScore> = [etch.search.WordScore { id: 1, relevance: 1.0, coverage: 0.5 }, etch.search.WordScore { id: 2, relevance: 1.0, coverage: 0.49 }]
     let meaning: Vec<etch.search.MeaningScore> = [etch.search.MeaningScore { id: 3, similarity: 0.42 }, etch.search.MeaningScore { id: 4, similarity: 0.41 }]
+    let ranking = etch.search.Ranking { scale: .Fused, entries: [etch.search.Ranked { id: 1, score: 1.0 }, etch.search.Ranked { id: 2, score: 0.9 }, etch.search.Ranked { id: 3, score: 0.8 }, etch.search.Ranked { id: 4, score: 0.7 }] }
 
-    let kept = keep_really_close([1, 2, 3, 4], words, meaning)
-    assert kept.len() == 2
-    assert kept[0] == 1
-    assert kept[1] == 3
+    let kept = keep_really_close(ranking, words, meaning)
+    assert kept.entries.len() == 2
+    assert kept.entries[0].id == 1
+    assert kept.entries[1].id == 3
+}
+
+fn prompt_event(text: str) -> etch.memory.Event {
+    etch.memory.Event { session_id: "s1", project: "/project", agent: .ClaudeCode, kind: .Prompt, tool_name: "", body: text.clone(), created_at_in_seconds: 0 }
+}
+
+test "a prompt under two terms does not use up the session's first search" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-first-prompt")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path()
+        make_folders(["$home/.etch/journal"])?
+        let configuration = fixture_configuration(home)
+        provide { std.sys.Env.Fixed(environment_with_home(home)?) } {
+            assert first_prompt_reply(.ClaudeCode, configuration, prompt_event("dale"))? == ""
+            assert etch.store.mark_session_prompted(configuration.journal_folder, "s1")?
+        }
+    }
+}
+
+test "the first prompt that says something uses up the session's first search" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-first-prompt")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path()
+        make_folders(["$home/.etch/journal"])?
+        let configuration = fixture_configuration(home)
+        provide { std.sys.Env.Fixed(environment_with_home(home)?) } {
+            assert first_prompt_reply(.ClaudeCode, configuration, prompt_event("how do I install the new dependency"))? == ""
+            assert !etch.store.mark_session_prompted(configuration.journal_folder, "s1")?
+        }
+    }
 }

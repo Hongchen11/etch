@@ -18,32 +18,34 @@ fn first_prompt_text(configuration: Configuration, project: str, prompt: str) ->
     let workspace = Workspace { configuration: configuration.clone(), project: project.clone() }
     let database = open_database_for_reading(workspace)?
     defer bsqlite.Database.close(move database)
-    let memories = strict_first_prompt_memories(mut database, workspace, prompt)?
-    if memories.is_empty() { return "" }
+    let hits = strict_first_prompt_hits(mut database, workspace, prompt)?
+    if hits.memories.is_empty() { return "" }
 
-    let replaced = list_newest_replaced(mut database, memories)?
-    "$PROMPT_CONTEXT_HEADING${etch.mcp.describe_hits(memories, replaced, prompt, PROMPT_CONTEXT_BUDGET_IN_BYTES)}"
+    let replaced = list_newest_replaced(mut database, hits.memories)?
+    "$PROMPT_CONTEXT_HEADING${etch.mcp.describe_hits(hits.memories, replaced, hits.revisions, prompt, hits.closeness, PROMPT_CONTEXT_BUDGET_IN_BYTES)}"
 }
 
-fn strict_first_prompt_memories(mut database: bsqlite.Database, workspace: Workspace, prompt: str) -> Vec<etch.memory.Memory> needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+// the ranking of etch_search, then only the memories that are really close stay in it
+fn strict_first_prompt_hits(mut database: bsqlite.Database, workspace: Workspace, prompt: str) -> SearchHits needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
     let expression = etch.search.build_match_expression(prompt)
     let found = etch.store.find_candidates(mut database, workspace.project, expression, CANDIDATE_LIMIT)?
     let meaning = score_by_meaning(mut database, workspace, found, prompt)?
     let words = etch.search.score_candidates(prompt, to_candidates(found))
-    let ids = etch.search.fuse_scores(words, meaning, FIRST_PROMPT_LIMIT)
-    let close = keep_really_close(ids, words, meaning)
-    if close.is_empty() { return [] }
+    let ranking = keep_really_close(rank_found(prompt, found, meaning), words, meaning)
+    if ranking.entries.is_empty() { return SearchHits { memories: [], revisions: [], closeness: Map.new() } }
 
-    read_in_order(mut database, workspace.project, found, close)?
+    let contenders = read_in_order(mut database, workspace.project, found, etch.search.list_contenders(ranking, CANDIDATE_LIMIT))?
+    order_hits(workspace.configuration, mut ranking, contenders, prompt, FIRST_PROMPT_LIMIT)
 }
 
-fn keep_really_close(ids: Vec<i64>, words: Vec<etch.search.WordScore>, meaning: Vec<etch.search.MeaningScore>) -> Vec<i64> {
-    let close: Vec<i64> = []
-    for id in ids {
-        if is_really_close(id, words, meaning) { close.push(id) }
+fn keep_really_close(ranking: etch.search.Ranking, words: Vec<etch.search.WordScore>, meaning: Vec<etch.search.MeaningScore>) -> etch.search.Ranking {
+    let scale = ranking.scale
+    let kept: Vec<etch.search.Ranked> = []
+    for entry in ranking.entries {
+        if is_really_close(entry.id, words, meaning) { kept.push(entry) }
     }
 
-    close
+    etch.search.Ranking { scale: scale, entries: kept }
 }
 
 fn is_really_close(id: i64, words: Vec<etch.search.WordScore>, meaning: Vec<etch.search.MeaningScore>) -> bool {
