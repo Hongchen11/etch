@@ -7,6 +7,7 @@ const INSTALL_SCRIPT = fileURLToPath(new URL("../../../../../../install.sh", imp
 export function runInstaller(home: string, downloadUrl: string): Promise<LauncherResult> {
     return new Promise((resolve, reject) => {
         const child = spawn("sh", [INSTALL_SCRIPT], {
+            detached: true,
             env: { PATH: process.env.PATH ?? "", HOME: home, ETCH_DOWNLOAD_URL: downloadUrl },
         });
         let stdout = "";
