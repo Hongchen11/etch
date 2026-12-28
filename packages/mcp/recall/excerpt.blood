@@ -6,6 +6,9 @@ const SHORTEST_CUT_IN_BYTES: u64 = 40
 const NEIGHBOR_SHARE: f64 = 0.5
 // a question kept from a prompt shares the words of the query and answers nothing
 const QUESTION_WEIGHT: f64 = 0.5
+// tuned on tools/meaning/dev, never on the benchmark questions
+const MEANING_WEIGHT: f64 = 1.0
+const NEAR_SENTENCE: f64 = 0.3
 
 @derive(Copy)
 struct RankedFragment {
@@ -14,7 +17,7 @@ struct RankedFragment {
 }
 
 // the sentences that answer the query, in their own order, within the budget
-fn pick_excerpt(fragments: Vec<str>, printed: Set<str>, query_terms: Vec<str>, budget_in_bytes: u64) -> str {
+fn pick_excerpt(fragments: Vec<str>, printed: Set<str>, query_terms: Vec<str>, closeness: Map<str, f64>, is_trimmed: bool, budget_in_bytes: u64) -> str {
     let taken: Vec<str> = []
     for _ in 0..fragments.len() {
         taken.push("")
@@ -24,7 +27,9 @@ fn pick_excerpt(fragments: Vec<str>, printed: Set<str>, query_terms: Vec<str>, b
     let mark_in_bytes = if fits_whole(fragments, printed, budget_in_bytes) { 0 } else { CUT_MARK.len() + 1 }
     let room_in_bytes = std.num.max(budget_in_bytes, mark_in_bytes) - mark_in_bytes
     let used_in_bytes: u64 = 0
-    for ranked in rank_fragments(fragments, score_fragments(fragments, query_terms)) {
+    let ranked_fragments = rank_fragments(fragments, score_fragments(fragments, query_terms), closeness)
+    let chosen = if is_trimmed { keep_answering(ranked_fragments) } else { ranked_fragments }
+    for ranked in chosen {
         if was_printed(printed, fragments[ranked.position]) { continue }
 
         let free_in_bytes = std.num.max(room_in_bytes, used_in_bytes + mark_in_bytes) - used_in_bytes - mark_in_bytes
@@ -89,19 +94,34 @@ fn mark_cut(mut text: str) {
     text.push(CUT_MARK)
 }
 
-// another kind of score, such as meaning, is added to these before ranking
-fn rank_fragments(fragments: Vec<str>, scores: Vec<f64>) -> Vec<RankedFragment> {
+// words and meaning add up, a sentence the model puts far from the question adds nothing
+fn rank_fragments(fragments: Vec<str>, scores: Vec<f64>, closeness: Map<str, f64>) -> Vec<RankedFragment> {
     let ranked: Vec<RankedFragment> = []
 
     for position in 0..fragments.len() {
         let score = scores[position]
         if position > 0 { score += scores[position - 1] * NEIGHBOR_SHARE }
+
+        let similarity = closeness.lookup(fragments[position]) ?? 0.0
+        if similarity >= NEAR_SENTENCE { score += similarity * MEANING_WEIGHT }
         if fragments[position].ends_with("?") { score *= QUESTION_WEIGHT }
         ranked.push(RankedFragment { position: position, score: score })
     }
 
     ranked.sort_by { left, right => compare_fragments(left, right) }
     ranked
+}
+
+// after the best hit filler costs tokens and answers nothing
+fn keep_answering(ranked: Vec<RankedFragment>) -> Vec<RankedFragment> {
+    let kept: Vec<RankedFragment> = []
+
+    for fragment in ranked {
+        // the opening sentence says what the memory is about
+        if fragment.score > 0.0 || fragment.position == 0 { kept.push(fragment) }
+    }
+
+    kept
 }
 
 // a query term found in few fragments says more about where the answer is

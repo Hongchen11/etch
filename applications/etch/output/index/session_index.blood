@@ -24,15 +24,18 @@ struct SessionIndex {
 fn format_session_index(rules: Vec<etch.store.IndexEntry>, work: Vec<etch.store.IndexEntry>, most_used: Vec<etch.store.IndexEntry>, budget_in_tokens: u64) -> str {
     let budget_in_bytes = budget_in_tokens * BYTES_PER_TOKEN
     let index = SessionIndex { budget_in_bytes: 0, listed_ids: Set.new(), listed_titles: [], preferences: "", decisions: "", work: "", work_count: 0 }
+    let newest_time = find_newest_time(rules, work)
+    let ranked_rules = rank_by_age(drop_unused(rules, newest_time))
+    let ranked_work = rank_by_age(drop_unused(work, newest_time))
     let used_rules = keep_kinds(most_used, true)
     let used_work = keep_kinds(most_used, false)
 
-    let reserved_in_bytes = if work.is_empty() { 0 } else { budget_in_bytes * WORK_SHARE_IN_PERCENT / 100 }
+    let reserved_in_bytes = if ranked_work.is_empty() { 0 } else { budget_in_bytes * WORK_SHARE_IN_PERCENT / 100 }
     index.budget_in_bytes = budget_in_bytes - reserved_in_bytes
-    add_taking_turns(mut index, rules, used_rules)
+    add_taking_turns(mut index, ranked_rules, used_rules)
     index.budget_in_bytes = budget_in_bytes
-    add_taking_turns(mut index, work, used_work)
-    add_taking_turns(mut index, rules, used_rules)
+    add_taking_turns(mut index, ranked_work, used_work)
+    add_taking_turns(mut index, ranked_rules, used_rules)
 
     render_session_index(index)
 }

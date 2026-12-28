@@ -1,0 +1,19 @@
+namespace etch
+
+// how close each sentence is to the question, empty without a model
+fn measure_sentences(configuration: Configuration, memories: Vec<etch.memory.Memory>, query: str) -> Map<str, f64> needs { std.sys.Fs, std.sys.Stdio } {
+    let map = map_model(model_path(configuration))
+    defer unmap_model(move map)
+    let closeness: Map<str, f64> = Map.new()
+    let .Some(layout) = read_layout(map.view_of()) else { return closeness }
+    let .Some(question) = etch.meaning.embed_text(map.view_of(), layout, query) else { return closeness }
+
+    for memory in memories {
+        for sentence in etch.mcp.split_fragments(memory.draft.body) {
+            let .Some(vector) = etch.meaning.embed_text(map.view_of(), layout, sentence) else { continue }
+            closeness.insert(sentence.clone(), etch.meaning.similarity_to_packed(question, etch.meaning.pack_vector(vector).view_of()).to_f64())
+        }
+    }
+
+    closeness
+}
