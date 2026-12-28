@@ -49,7 +49,7 @@ test "rejects another format" {
         let model = read_fixture_model()?
 
         assert is_rejected(with_byte(model, 0, 'X').view_of())
-        assert is_rejected(with_byte(model, 8, 2).view_of())
+        assert is_rejected(with_byte(model, 8, 3).view_of())
     }
 }
 

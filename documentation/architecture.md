@@ -218,7 +218,7 @@ The project key is resolved from the folder the source stored (`sdk_sessions.cwd
 
 ## Meaning engine
 
-`etch.meaning` turns text into a vector with a static model: a table from token to vector, with no neural network. `tools/meaning/build_model.py` builds the model file from `minishlab/blink-multilingual-64M` (MIT) at a pinned revision. It keeps the vectors of the 93,748 tokens written in characters up to U+024F, as one int8 per dimension and one scale per token, about 27 MB. The same input gives the same bytes.
+`etch.meaning` turns text into a vector with a static model: a table from token to vector, with no neural network. `tools/meaning/build_model.py` builds the model file from `minishlab/blink-multilingual-64M` (MIT) at a pinned revision. It keeps the vectors of the 93,748 tokens written in characters up to U+024F, reduced from 256 to 224 dimensions by a PCA rotation, as one 4-bit level per dimension (two per byte) and one scale per token, about 13 MB. The same input gives the same bytes.
 
 The package works on the bytes of that file and needs no capability, so the caller can map it read only. The file holds a header, the character classes and lowercase forms of the original tokenizer, a hash table of tokens and the vectors. `parse_layout` rejects a wrong magic or version, counts out of range and any length that does not add up. Every later read is bounded, so damaged bytes give wrong results, never a crash. Damage inside a section is not detected: the download is verified by its SHA-256.
 
@@ -240,7 +240,7 @@ With `~/.etch/model/meaning.bin` installed, `etch search` and `etch_search` rank
 
 ### Vectors
 
-Each memory has one vector of its title and body, 268 bytes with its id and length. They live in `vector_chunks`, 256 records per row, per project and per model. At 10,000 memories, reading one row per vector cost 12.9 ms and reading the chunks 1.1 ms. A packed side file mapped from disk was faster still, but it would be a second derived file with its own permissions, locking and crash recovery.
+Each memory has one vector of its title and body, 236 bytes with its id and length. They live in `vector_chunks`, 256 records per row, per project and per model. At 10,000 memories, reading one row per vector cost 12.9 ms and reading the chunks 1.1 ms. A packed side file mapped from disk was faster still, but it would be a second derived file with its own permissions, locking and crash recovery.
 
 Vectors are filled after a save, after an import and after a `Stop` or `SessionEnd` hook has replied, newest first, up to 512 at a time (an import fills all). Once the oldest memory of a project has a vector, only memories newer than the newest vector are looked for. A search fills up to 256 when the project has none or a word match lacks one, so memories stored before the model arrived catch up. Tool hooks never open the model. The first prompt of a session opens it, once, to find the memories that match that prompt (Claude Code, Codex and Gemini CLI only): at most 3 memories, 150 tokens, nothing unless the match is close. Later prompts never open it. Texts are embedded outside the write lock. A new model has another version and its vectors replace the old ones. A forgotten memory loses its vector in the same transaction, a replaced one is skipped when scoring, and only the project's chunks are read.
 

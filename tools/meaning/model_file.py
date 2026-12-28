@@ -4,25 +4,26 @@ import struct
 import numpy as np
 
 MAGIC = b"ETCHMEAN"
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 HEADER_BYTES = 64
 REPLACEMENT_BYTES = 7
 VECTOR_ALIGNMENT = 16
 FNV_OFFSET = 0x811C9DC5
 FNV_PRIME = 0x01000193
-LARGEST_QUANTIZED = 127
+LARGEST_FOUR_BIT = 7
+FOUR_BIT_OFFSET = 8
 
 
 def pack_model(tokens, vectors, class_ranges, replacements):
     encoded_tokens = [token.encode("utf-8") for token in tokens]
     slots = build_slots(encoded_tokens)
     offsets = np.cumsum([0] + [len(token) for token in encoded_tokens], dtype="<u4")
-    scales, quantized = quantize_rows(vectors)
+    scales, packed = quantize_rows(vectors)
 
     sections = [pack_ranges(class_ranges), pack_replacements(replacements), slots.tobytes(), offsets.tobytes(), b"".join(encoded_tokens)]
     body = b"".join(sections)
     body += bytes(-(HEADER_BYTES + len(body)) % VECTOR_ALIGNMENT)
-    body += scales.tobytes() + quantized.tobytes()
+    body += scales.tobytes() + packed.tobytes()
 
     counts = (FORMAT_VERSION, vectors.shape[1], len(tokens), len(vectors), len(slots), max(map(len, encoded_tokens)), len(class_ranges), len(replacements))
     header = MAGIC + struct.pack("<8I2Q", *counts, int(offsets[-1]), HEADER_BYTES + len(body))
@@ -60,8 +61,10 @@ def hash_token(token):
 
 
 def quantize_rows(vectors):
-    scales = np.abs(vectors).max(axis=1) / LARGEST_QUANTIZED
+    scales = np.abs(vectors).max(axis=1) / LARGEST_FOUR_BIT
     scales[scales == 0] = 1
-    quantized = np.round(vectors / scales[:, None]).astype(np.int8)
+    levels = np.clip(np.round(vectors / scales[:, None]), -LARGEST_FOUR_BIT, LARGEST_FOUR_BIT).astype(np.int16)
+    nibbles = (levels + FOUR_BIT_OFFSET).astype(np.uint8)
+    packed = nibbles[:, 0::2] | (nibbles[:, 1::2] << 4)
 
-    return scales.astype("<f4"), quantized
+    return scales.astype("<f4"), packed.astype(np.uint8)

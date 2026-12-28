@@ -59,7 +59,7 @@ jobs:
           CPU_BASELINE: ${{ matrix.cpu_baseline }}
         run: |
           if [ -n "$CPU_BASELINE" ]; then export BLOOD_CPU="$CPU_BASELINE"; fi
-          blood build etch.main -o build/etch
+          blood build etch.main --release --opt=s -o build/etch
       - name: smoke run
         run: |
           build/etch > smoke.txt

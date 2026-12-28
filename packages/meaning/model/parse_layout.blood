@@ -1,7 +1,7 @@
 namespace etch.meaning
 
 const MAGIC: str = "ETCHMEAN"
-const FORMAT_VERSION: u64 = 1
+const FORMAT_VERSION: u64 = 2
 const HEADER_BYTES: u64 = 64
 const RECORD_BYTES: u64 = 12
 const VECTOR_ALIGNMENT: u64 = 16
@@ -18,7 +18,7 @@ pub fn parse_layout(model: [u8]) -> Layout fails { InvalidModel } {
 
     let layout = place_sections(model)?
     if std.bytes.load_u64_le(model, 48) != model.len() { fail InvalidModel { reason: "length does not match its header" } }
-    if layout.vectors_at + layout.vector_count * layout.dimensions != model.len() { fail InvalidModel { reason: "sections do not fill the file" } }
+    if layout.vectors_at + layout.vector_count * layout.vector_bytes != model.len() { fail InvalidModel { reason: "sections do not fill the file" } }
 
     layout
 }
@@ -52,6 +52,7 @@ fn place_sections(model: [u8]) -> Layout fails { InvalidModel } {
 
     Layout {
         dimensions: dimensions,
+        vector_bytes: dimensions / 2,
         token_count: token_count,
         vector_count: vector_count,
         slot_count: slot_count,
