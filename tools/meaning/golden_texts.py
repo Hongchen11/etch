@@ -29,5 +29,5 @@ GOLDEN_TEXTS = [
 SIMILARITY_PAIRS = [
     ("Always use pnpm in this repository", "Não use npm, use sempre o pnpm neste repositório. Ação imediata!"),
     ("Error: connect ECONNREFUSED 127.0.0.1:5432", "La migración falló: la conexión a Postgres está en el puerto 5433."),
-    ("ship it 🚀🎉 👩‍💻 ✅ €100 £5 ½ ² Ⅳ", "Привет мир, γειά σου, مرحبا, שלום"),
+    ("ship it 🚀🎉 👩‍💻 ✅ €100 £5 ½ ² Ⅳ", "Ärger über Öl, naïve café, ÇA VA, İstanbul, ǅ Ǳ ẞ"),
 ]
