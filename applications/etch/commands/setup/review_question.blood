@@ -1,0 +1,33 @@
+namespace etch
+
+const REVIEW_QUESTION: str = "Let your Claude Code login review each session when it ends? It sends the redacted session to your own agent provider and spends its tokens. [y/N] "
+
+const CHARACTER_DEVICE_MODE: u16 = 0o020000
+const FILE_TYPE_MASK: u16 = 0o170000
+
+pub fn ask_about_review(etch_folder: str) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let path = "$etch_folder/config"
+    let stored: Option<str> = try std.sys.Fs.read_text(path)
+    let current = stored ?? ""
+    if has_review_setting(current) || !is_terminal_input() { return }
+
+    print_text(REVIEW_QUESTION)
+    let answer = std.bytes.Bytes.with_capacity(64)
+    let _ = std.sys.Stdio.read_in(mut answer)?
+    let reply = std.text.from_utf8_lossy(answer.view_of()).trim()
+    if !(reply == "y" || reply == "Y" || reply == "yes" || reply == "Yes") { return }
+
+    std.sys.Fs.make_dir_all(etch_folder)?
+    std.sys.write_text(path, text_with_review_setting(current, true))?
+}
+
+// the null device is a character device too, scripts give it as stdin
+fn is_terminal_input() -> bool needs { std.sys.Fs } {
+    let .Some(details) = std.sys.Stdio.stdin_stat() else { return false }
+    if (details.mode & FILE_TYPE_MASK) != CHARACTER_DEVICE_MODE { return false }
+
+    let null_device: Option<std.sys.Stat> = try std.sys.Fs.stat("/dev/null")
+    let .Some(null) = null_device else { return true }
+
+    null.inode != details.inode || null.dev != details.dev
+}

@@ -1,0 +1,25 @@
+namespace etch.review
+
+test "the object is read even inside prose and a code fence" {
+    let text = "Here it is:\n```json\n{\"drop\": [3], \"add\": [], \"replace\": []}\n```"
+    let output = parse_review_output(text)
+
+    assert output.is_some()
+    assert output.unwrap_or(empty_output()).drop == [3]
+}
+
+test "a reply without the three keys is refused" {
+    assert parse_review_output("{\"drop\": [1]}").is_none()
+}
+
+test "a reply with no object is refused" {
+    assert parse_review_output("I would drop memory 3.").is_none()
+}
+
+test "a reply with a wrong type is refused" {
+    assert parse_review_output("{\"drop\": [\"three\"], \"add\": [], \"replace\": []}").is_none()
+}
+
+fn empty_output() -> ReviewOutput {
+    ReviewOutput { drop: [], add: [], replace: [] }
+}

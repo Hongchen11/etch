@@ -1,0 +1,29 @@
+namespace etch
+
+pub const REVIEW_GUARD_VARIABLE: str = "ETCH_REVIEWING"
+
+fn start_review(configuration: Configuration, session_id: str, project: str, agent: etch.memory.Agent) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    start_review_process(configuration, session_id, project, agent) catch {
+        std.sys.IoError { kind } => log_error("review: cannot start (${kind})")
+    }
+}
+
+fn start_review_process(configuration: Configuration, session_id: str, project: str, agent: etch.memory.Agent) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let home = std.sys.Env.var("HOME") ?? ""
+    let .Some(binary) = find_etch_binary(home)? else {
+        log_error("review: cannot find the etch binary")
+        return
+    }
+
+    let command = std.sys.command("env")
+    command.args = ["$REVIEW_GUARD_VARIABLE=1", binary, "review", "--session", session_id.clone(), "--project", project.clone(), "--agent", etch.memory.agent_name(agent), "--database", configuration.database_path.clone()]
+    let options = std.sys.SpawnOptions { stdin: .Null, stdout: .Null, stderr: .Null, own_group: false, reset_sigpipe: false, detached: true }
+    let child = std.sys.spawn_io(command, options)?
+    match std.sys.IoChild.detach(move child) {
+        .Ok(_) => {}
+        .Err(failure) => {
+            let std.sys.IoDetachError { child: stranded, error: _ } = failure
+            std.sys.IoChild.abort(move stranded)
+        }
+    }
+}

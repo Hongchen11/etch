@@ -1,0 +1,59 @@
+namespace etch.review
+
+pub const JOURNAL_BUDGET_IN_BYTES: u64 = 24000
+
+pub fn journal_text(events: [etch.memory.Event], budget_in_bytes: u64) -> str {
+    let chosen: Vec<bool> = []
+    for index in 0..events.len() {
+        chosen.push(false)
+    }
+
+    let used = choose_events(events, mut chosen, true, budget_in_bytes, 0)
+    let _ = choose_events(events, mut chosen, false, budget_in_bytes, used)
+
+    let lines: Vec<str> = []
+    for index in 0..events.len() {
+        if chosen[index] { lines.push(journal_line(events[index])) }
+    }
+
+    std.text.join(lines, "\n")
+}
+
+fn choose_events(events: [etch.memory.Event], mut chosen: Vec<bool>, is_priority: bool, budget_in_bytes: u64, used_in_bytes: u64) -> u64 {
+    let used = used_in_bytes
+    for index in 0..events.len() {
+        if chosen[index] || !has_priority(events[index].kind, is_priority) { continue }
+
+        let size = journal_line(events[index]).len()
+        if used + size > budget_in_bytes { continue }
+
+        chosen[index] = true
+        used += size
+    }
+
+    used
+}
+
+fn has_priority(kind: etch.memory.EventKind, is_priority: bool) -> bool {
+    let is_conversation = kind == .Prompt || kind == .Answer
+    if is_priority { return is_conversation }
+
+    line_label(kind).is_some() && !is_conversation
+}
+
+fn line_label(kind: etch.memory.EventKind) -> Option<str> {
+    match kind {
+        .Prompt => .Some("user")
+        .Answer => .Some("agent")
+        .Command => .Some("command")
+        .FailedCommand => .Some("failed command")
+        .FileChange => .Some("changed file")
+        .SessionStart | .Tool | .SessionEnd => .None
+    }
+}
+
+fn journal_line(event: etch.memory.Event) -> str {
+    let .Some(label) = line_label(event.kind) else { return "" }
+
+    "$label: ${event.body}"
+}

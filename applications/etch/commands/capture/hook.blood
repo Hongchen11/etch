@@ -7,7 +7,9 @@ struct HookRequest {
 }
 
 // a broken memory must never block the agent, so this always succeeds
-pub fn run_hook(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+pub fn run_hook(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    if std.sys.Env.var(REVIEW_GUARD_VARIABLE).is_some() { return EXIT_SUCCESS }
+
     let parsed = try read_hook_request(arguments)
     let .Ok(request) = parsed else {
         log_error("hook: unusable arguments")

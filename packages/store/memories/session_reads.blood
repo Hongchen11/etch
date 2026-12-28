@@ -1,0 +1,6 @@
+namespace etch.store
+
+pub fn list_session_memories(mut database: bsqlite.Database, session_id: str, project: str) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(session_id), bsqlite.OwnedVal.text(project)]
+    query_memories(mut database, "SELECT $MEMORY_COLUMNS FROM memories WHERE session_id = ? AND project = ? AND superseded_by IS NULL ORDER BY id", parameters.view_of())?
+}

@@ -1,0 +1,28 @@
+namespace etch
+
+pub fn has_review_setting(text: str) -> bool {
+    for line in text.lines() {
+        if is_review_line(line) { return true }
+    }
+
+    false
+}
+
+pub fn text_with_review_setting(text: str, is_on: bool) -> str {
+    let kept: Vec<str> = []
+    for line in text.lines() {
+        if !is_review_line(line) { kept.push(line.clone()) }
+    }
+
+    let state = if is_on { "on" } else { "off" }
+    kept.push("review = $state")
+
+    "${std.text.join(kept, "\n")}\n"
+}
+
+fn is_review_line(line: str) -> bool {
+    let found: Option<u64> = try line.find("=")
+    let .Some(position) = found else { return false }
+
+    line[0..position].trim() == "review"
+}

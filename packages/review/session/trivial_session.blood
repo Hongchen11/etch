@@ -1,0 +1,15 @@
+namespace etch.review
+
+const MINIMUM_CONVERSATION_IN_BYTES: u64 = 60
+
+pub fn is_trivial_session(events: [etch.memory.Event]) -> bool {
+    let conversation: u64 = 0
+    let answered = false
+
+    for index in 0..events.len() {
+        if events[index].kind == .Answer { answered = true }
+        if events[index].kind == .Prompt || events[index].kind == .Answer { conversation += events[index].body.len() }
+    }
+
+    !answered || conversation < MINIMUM_CONVERSATION_IN_BYTES
+}

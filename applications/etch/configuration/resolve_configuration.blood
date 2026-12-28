@@ -11,7 +11,7 @@ pub fn resolve_configuration(database_flag: Option<str>, project: str) -> Config
     let (database_path, database_source) = pick_database(database_flag, settings, home, etch_folder, project)
     let journal_folder = "${parent_folder(database_path)}/journal"
 
-    Configuration { etch_folder: etch_folder, database_path: database_path, database_source: database_source, journal_folder: journal_folder, context_budget_in_tokens: settings.context_budget_in_tokens, retention_in_days: settings.retention_in_days }
+    Configuration { etch_folder: etch_folder, database_path: database_path, database_source: database_source, journal_folder: journal_folder, context_budget_in_tokens: settings.context_budget_in_tokens, retention_in_days: settings.retention_in_days, review_is_on: settings.review_is_on }
 }
 
 fn read_settings(path: str) -> Settings needs { std.sys.Fs } {

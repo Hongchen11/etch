@@ -1,9 +1,9 @@
 namespace etch
 
-const VECTORS_PER_CALL: u64 = 512
+pub const VECTORS_PER_CALL: u64 = 512
 
 // words still work without vectors, so a failure here is only reported
-fn fill_project_vectors(configuration: Configuration, project: str, limit: u64) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+pub fn fill_project_vectors(configuration: Configuration, project: str, limit: u64) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     let map = map_model(model_path(configuration))
     defer unmap_model(move map)
     let .Some(layout) = read_layout(map.view_of()) else { return }

@@ -13,7 +13,7 @@ struct SessionProject {
     project: str
 }
 
-fn record_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> RecordedHook needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+fn record_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> RecordedHook needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
     store_hook(request, captured, now_in_seconds) catch {
         ConfigurationError { message } => {
             log_error("hook ${request.event_name}: $message")
@@ -34,7 +34,7 @@ fn nothing_to_reply() -> RecordedHook {
     RecordedHook { session_index: "", prompt_reply: "", cleanup: .None, unmeasured: .None }
 }
 
-fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> RecordedHook needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { ConfigurationError, std.sys.IoError, bsqlite.Error } {
+fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> RecordedHook needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { ConfigurationError, std.sys.IoError, bsqlite.Error } {
     let directory = captured.working_directory.clone()
     if directory.is_empty() { directory = working_directory() }
 
@@ -45,6 +45,7 @@ fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_
 
     if event.kind == .Answer || event.kind == .SessionEnd {
         distill_session(configuration, event, now_in_seconds)?
+        if event.kind == .SessionEnd && configuration.review_is_on && etch.review.review_cli(event.agent).is_some() { start_review(configuration, event.session_id, event.project, event.agent) }
         return RecordedHook { session_index: "", prompt_reply: "", cleanup: .None, unmeasured: .Some(SessionProject { configuration: move configuration, project: event.project.clone() }) }
     }
     if event.kind == .Prompt {

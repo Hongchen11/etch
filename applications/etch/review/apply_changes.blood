@@ -1,0 +1,21 @@
+namespace etch
+
+pub fn apply_changes(mut database: bsqlite.Database, project: str, changes: etch.review.ReviewChanges, now_in_seconds: i64) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let written_ids: Vec<i64> = []
+    for index in 0..changes.adds.len() {
+        let written = etch.store.save_written_memory(mut database, project, changes.adds[index].clone(), .None, now_in_seconds)?
+        written_ids.push(written.id)
+    }
+
+    for index in 0..changes.replacements.len() {
+        let replacement = changes.replacements[index].clone()
+        let written = etch.store.save_written_memory(mut database, project, replacement.draft, .Some(replacement.old_id), now_in_seconds)?
+        written_ids.push(written.id)
+    }
+
+    // last, so a failure above never loses a memory
+    for index in 0..changes.drops.len() {
+        if written_ids.contains(changes.drops[index]) { continue }
+        let _ = etch.store.delete_memory(mut database, changes.drops[index])?
+    }
+}

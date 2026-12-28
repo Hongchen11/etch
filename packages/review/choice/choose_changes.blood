@@ -1,0 +1,80 @@
+namespace etch.review
+
+const MAXIMUM_DROPS: u64 = 20
+const MAXIMUM_ADDS: u64 = 5
+const MAXIMUM_REPLACEMENTS: u64 = 5
+const MAXIMUM_TITLE_IN_BYTES: u64 = 160
+const MAXIMUM_BODY_IN_BYTES: u64 = 1200
+
+pub struct Replacement {
+    old_id: i64
+    draft: etch.memory.Draft
+}
+
+pub struct ReviewChanges {
+    drops: Vec<i64>
+    adds: Vec<etch.memory.Draft>
+    replacements: Vec<Replacement>
+}
+
+pub struct DraftOrigin {
+    session_id: str
+    agent: etch.memory.Agent
+}
+
+pub fn choose_changes(output: ReviewOutput, automatic: [etch.memory.Memory], decisions: [etch.memory.Memory], origin: DraftOrigin) -> ReviewChanges {
+    let changes = ReviewChanges { drops: [], adds: [], replacements: [] }
+
+    for index in 0..std.num.min(output.add.len(), MAXIMUM_ADDS) {
+        let item = output.add[index]
+        if make_draft(item.kind, item.title, item.body, origin) is .Some(draft) && draft.kind != .Goal {
+            changes.adds.push(draft)
+        }
+    }
+
+    for index in 0..std.num.min(output.replace.len(), MAXIMUM_REPLACEMENTS) {
+        let item = output.replace[index]
+        if !contains_memory(decisions, item.id) { continue }
+        let .Some(draft) = make_draft(item.kind, item.title, item.body, origin) else { continue }
+        if draft.kind == .Decision || draft.kind == .Preference {
+            changes.replacements.push(Replacement { old_id: item.id, draft: draft })
+        }
+    }
+
+    let keeps_something = !changes.adds.is_empty() || !changes.replacements.is_empty()
+    for index in 0..std.num.min(output.drop.len(), MAXIMUM_DROPS) {
+        let id = output.drop[index]
+        if can_drop(automatic, id, keeps_something) && !changes.drops.contains(id) { changes.drops.push(id) }
+    }
+
+    changes
+}
+
+// a preference is the user's own words, it only leaves when the review writes something in its place
+fn can_drop(automatic: [etch.memory.Memory], id: i64, keeps_something: bool) -> bool {
+    let .Some(memory) = find_memory(automatic, id) else { return false }
+
+    memory.draft.kind != .Preference || keeps_something
+}
+
+fn make_draft(kind_name: str, title: str, body: str, origin: DraftOrigin) -> Option<etch.memory.Draft> {
+    let .Some(kind) = etch.memory.parse_kind(kind_name) else { return .None }
+    let clean_title = etch.capture.redact_secrets(title.trim())
+    let clean_body = etch.capture.redact_secrets(body.trim())
+    if clean_title.is_empty() || clean_title.len() > MAXIMUM_TITLE_IN_BYTES { return .None }
+    if clean_body.is_empty() || clean_body.len() > MAXIMUM_BODY_IN_BYTES { return .None }
+
+    .Some(etch.memory.Draft { kind: kind, title: clean_title, body: clean_body, session_id: origin.session_id.clone(), agent: origin.agent })
+}
+
+fn contains_memory(memories: [etch.memory.Memory], id: i64) -> bool {
+    find_memory(memories, id).is_some()
+}
+
+fn find_memory(memories: [etch.memory.Memory], id: i64) -> Option<etch.memory.Memory> {
+    for index in 0..memories.len() {
+        if memories[index].id == id { return .Some(memories[index].clone()) }
+    }
+
+    .None
+}

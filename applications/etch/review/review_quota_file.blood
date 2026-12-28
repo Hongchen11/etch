@@ -1,0 +1,14 @@
+namespace etch
+
+const QUOTA_FILE_NAME: str = "review-quota"
+
+pub fn take_quota(configuration: Configuration, now_in_seconds: i64) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    let path = "${configuration.etch_folder}/$QUOTA_FILE_NAME"
+    let stored: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(state) = etch.review.take_daily_review(stored ?? "", now_in_seconds) else { return false }
+
+    std.sys.Fs.make_dir_all(configuration.etch_folder)?
+    std.sys.write_text(path, state)?
+
+    true
+}

@@ -1,0 +1,20 @@
+namespace etch.review
+
+const DAY_IN_SECONDS: i64 = 86400
+
+test "the first review of a day is allowed and counted" {
+    assert take_daily_review("", 5 * DAY_IN_SECONDS + 10) == .Some("5 1")
+}
+
+test "the twentieth review of a day is the last one" {
+    assert take_daily_review("5 19", 5 * DAY_IN_SECONDS) == .Some("5 20")
+    assert take_daily_review("5 20", 5 * DAY_IN_SECONDS).is_none()
+}
+
+test "a count from an earlier day starts again" {
+    assert take_daily_review("4 20", 5 * DAY_IN_SECONDS) == .Some("5 1")
+}
+
+test "a damaged state starts again instead of failing" {
+    assert take_daily_review("garbage", 5 * DAY_IN_SECONDS) == .Some("5 1")
+}
