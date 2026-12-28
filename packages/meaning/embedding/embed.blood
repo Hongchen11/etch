@@ -2,13 +2,13 @@ namespace etch.meaning
 
 const LARGEST_QUANTIZED: f32 = 127.0
 
-// the mean of the token vectors, empty when the model knows nothing in the text
+// the mean of the vectors of the words, empty when the model knows nothing in the text
 pub fn embed_text(model: [u8], layout: Layout, text: str) -> Option<Vector> {
     let sum: Vec<f32> = Vec.filled(layout.dimensions, 0.0)
     let added: u64 = 0
 
     for token in tokenize(model, layout, text) {
-        if token >= layout.vector_count { continue }
+        if token >= layout.vector_count || !has_word_character(model, layout, token) { continue }
         add_token_vector(model, layout, token, mut sum)
         added += 1
     }
@@ -16,6 +16,15 @@ pub fn embed_text(model: [u8], layout: Layout, text: str) -> Option<Vector> {
     if added == 0 { return .None }
 
     quantize(sum)
+}
+
+// punctuation says nothing about what a text means
+fn has_word_character(model: [u8], layout: Layout, token: u64) -> bool {
+    for scalar in token_text(model, layout, token).chars() {
+        if std.text.is_alphanumeric(std.text.Char(scalar)) { return true }
+    }
+
+    false
 }
 
 fn add_token_vector(model: [u8], layout: Layout, token: u64, mut sum: Vec<f32>) {

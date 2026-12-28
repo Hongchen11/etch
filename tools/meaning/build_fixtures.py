@@ -9,7 +9,7 @@ import numpy as np
 
 from golden_texts import GOLDEN_TEXTS, SIMILARITY_PAIRS
 from model_file import pack_model
-from pinned_model import PinnedModel, is_latin, can_split_a_mixed_word
+from pinned_model import PinnedModel, can_split_a_mixed_word, is_latin, weigh_by_length
 from unicode_tables import build_unicode_tables
 
 FIXTURE_DIMENSIONS = 32
@@ -23,9 +23,13 @@ def tokenize_originally(model, text):
     return [token for token in tokens if token != "[UNK]"][:LARGEST_TOKEN_COUNT]
 
 
+def has_word_character(token):
+    return any(character.isalnum() for character in token)
+
+
 def embed_originally(model, text):
-    rows = [model.vocabulary[token] for token in tokenize_originally(model, text) if is_latin(token)]
-    mean = model.embeddings[rows, :FIXTURE_DIMENSIONS].mean(axis=0)
+    rows = [model.vocabulary[token] for token in tokenize_originally(model, text) if is_latin(token) and has_word_character(token)]
+    mean = weigh_by_length(model.embeddings[rows, :FIXTURE_DIMENSIONS]).mean(axis=0)
 
     return mean / np.linalg.norm(mean)
 
@@ -42,7 +46,7 @@ def main():
     by_id = sorted(used, key=model.vocabulary.get)
     with_vectors = [token for token in by_id if is_latin(token)]
     without_vectors = [token for token in by_id if not is_latin(token) and can_split_a_mixed_word(token)]
-    vectors = model.embeddings[[model.vocabulary[token] for token in with_vectors], :FIXTURE_DIMENSIONS]
+    vectors = weigh_by_length(model.embeddings[[model.vocabulary[token] for token in with_vectors], :FIXTURE_DIMENSIONS])
 
     golden = {
         "tokenizations": [{"text": text, "tokens": [token for token in tokenize_originally(model, text) if is_latin(token)]} for text in GOLDEN_TEXTS],

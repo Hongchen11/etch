@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from model_file import pack_model
-from pinned_model import PinnedModel, is_latin, can_split_a_mixed_word
+from pinned_model import PinnedModel, can_split_a_mixed_word, is_latin, weigh_by_length
 from unicode_tables import build_unicode_tables
 
 
@@ -18,7 +18,7 @@ def build_model():
     by_id = sorted(model.vocabulary, key=model.vocabulary.get)
     with_vectors = [token for token in by_id if is_latin(token)]
     without_vectors = [token for token in by_id if not is_latin(token) and can_split_a_mixed_word(token)]
-    vectors = model.embeddings[[model.vocabulary[token] for token in with_vectors]]
+    vectors = weigh_by_length(model.embeddings[[model.vocabulary[token] for token in with_vectors]])
     class_ranges, replacements = build_unicode_tables(model.tokenizer)
 
     return pack_model(with_vectors + without_vectors, vectors, class_ranges, replacements)

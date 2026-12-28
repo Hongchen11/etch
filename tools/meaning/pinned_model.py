@@ -1,5 +1,6 @@
 import json
 
+import numpy as np
 from huggingface_hub import hf_hub_download
 from safetensors.numpy import load_file
 from tokenizers import Tokenizer
@@ -8,6 +9,7 @@ REPOSITORY = "minishlab/blink-multilingual-64M"
 REVISION = "6107aafa513a61d25f7604a2f392f1c0caeca0c9"
 LAST_LATIN_CODEPOINT = 0x24F
 CONTINUATION = "##"
+LENGTH_EMPHASIS = 0.5
 
 
 class PinnedModel:
@@ -19,6 +21,10 @@ class PinnedModel:
         self.tokenizer = Tokenizer.from_file(configuration_path)
         self.vocabulary = configuration["model"]["vocab"]
         self.embeddings = load_file(download("model.safetensors"))["embeddings"]
+
+
+def weigh_by_length(vectors):
+    return vectors * np.linalg.norm(vectors, axis=1, keepdims=True) ** LENGTH_EMPHASIS
 
 
 def download(file_name):
