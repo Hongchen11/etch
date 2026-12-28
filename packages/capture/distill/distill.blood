@@ -6,6 +6,7 @@ pub fn distill_session_events(events: Vec<etch.memory.Event>) -> Vec<etch.memory
     collect_goals(events, mut drafts)
     collect_fixes(events, mut drafts)
     collect_preferences(events, mut drafts)
+    collect_decisions(events, mut drafts)
 
     drafts
 }

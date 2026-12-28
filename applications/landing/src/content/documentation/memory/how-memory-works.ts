@@ -14,7 +14,7 @@ export const HOW_MEMORY_WORKS_PAGE: DocumentationPage = {
       ["goal", "What you asked for, the final answer and the files changed."],
       ["fix", "A command that failed and later passed, with the files edited in between."],
       ["preference", "A correction you typed."],
-      ["decision", "Saved on purpose, by you or the agent."],
+      ["decision", "Saved on purpose by you or the agent, or stated by you and not saved."],
     ]),
     heading("Change"),
     paragraph("A newer decision on the same topic replaces the old one. Only the current one is served, and the old one stays as history in `etch show`."),
