@@ -1,0 +1,116 @@
+{
+  "id": "agentmemory",
+  "tool": "agentmemory",
+  "version": "0.9.40 from npm",
+  "capture_method": "hooks record every event into a local server, the agent can also save",
+  "date": "2026-12-28",
+  "inputs": "8fc26062d720",
+  "dry_run": true,
+  "tokenizer": "o200k_base (tiktoken)",
+  "machine": {
+    "processor": "AMD Ryzen 5 5600X 6-Core Processor",
+    "threads": 12,
+    "memory_gigabytes": 16,
+    "system": "Ubuntu 24.04.4 LTS",
+    "kernel": "7.0.0-44-generic"
+  },
+  "mcp": {
+    "tool_count": 48,
+    "definition_tokens": 7473,
+    "instruction_tokens": 0
+  },
+  "recall": {
+    "questions": 36,
+    "hits_in_top_5": 34,
+    "recall_at_5": 0.944,
+    "right_memory_first": 26,
+    "tokens_per_search": 1570,
+    "misses": ["q09", "q35"],
+    "rows": [{"id": "q01", "hit": true, "rank": 1, "tokens": 1590}, {"id": "q02", "hit": true, "rank": 3, "tokens": 1631}, {"id": "q03", "hit": true, "rank": 1, "tokens": 1545}, {"id": "q04", "hit": true, "rank": 1, "tokens": 1682}, {"id": "q05", "hit": true, "rank": 5, "tokens": 1614}, {"id": "q06", "hit": true, "rank": 1, "tokens": 1570}, {"id": "q07", "hit": true, "rank": 1, "tokens": 1398}, {"id": "q08", "hit": true, "rank": 1, "tokens": 1460}, {"id": "q09", "hit": false, "rank": null, "tokens": 1589}, {"id": "q10", "hit": true, "rank": 2, "tokens": 1658}, {"id": "q11", "hit": true, "rank": 1, "tokens": 1540}, {"id": "q12", "hit": true, "rank": 1, "tokens": 1476}, {"id": "q13", "hit": true, "rank": 1, "tokens": 1719}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1704}, {"id": "q15", "hit": true, "rank": 1, "tokens": 1732}, {"id": "q16", "hit": true, "rank": 1, "tokens": 1694}, {"id": "q17", "hit": true, "rank": 1, "tokens": 1567}, {"id": "q18", "hit": true, "rank": 2, "tokens": 1652}, {"id": "q19", "hit": true, "rank": 1, "tokens": 1547}, {"id": "q20", "hit": true, "rank": 1, "tokens": 1590}, {"id": "q21", "hit": true, "rank": 4, "tokens": 1660}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1697}, {"id": "q23", "hit": true, "rank": 1, "tokens": 1573}, {"id": "q24", "hit": true, "rank": 1, "tokens": 1716}, {"id": "q25", "hit": true, "rank": 1, "tokens": 1609}, {"id": "q26", "hit": true, "rank": 1, "tokens": 1626}, {"id": "q27", "hit": true, "rank": 3, "tokens": 1649}, {"id": "q28", "hit": true, "rank": 1, "tokens": 1738}, {"id": "q29", "hit": true, "rank": 2, "tokens": 1758}, {"id": "q30", "hit": true, "rank": 2, "tokens": 1639}, {"id": "q31", "hit": true, "rank": 1, "tokens": 1557}, {"id": "q32", "hit": true, "rank": 1, "tokens": 1698}, {"id": "q33", "hit": true, "rank": 1, "tokens": 1549}, {"id": "q34", "hit": true, "rank": 1, "tokens": 959}, {"id": "q35", "hit": false, "rank": null, "tokens": 1513}, {"id": "q36", "hit": true, "rank": 1, "tokens": 619}]
+  },
+  "session_start": {
+    "hooks": 1,
+    "injected_tokens": 0,
+    "injected_characters": 0
+  },
+  "changes_documented_update": {
+    "pairs": 24,
+    "current_first": 2,
+    "current_returned": 21,
+    "outdated_returned": 24,
+    "old_named_as_replaced": 0,
+    "history_readable": 24,
+    "not_current_first": ["c01", "c02", "c03", "c04", "c05", "c07", "c08", "c09", "c10", "c11", "c12", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c23", "c24"],
+    "outdated_pairs": ["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c23", "c24"],
+    "save_errors": 0,
+    "rows": [{"id": "c01", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c02", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c03", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c04", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c05", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c06", "current_first": true, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c07", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c08", "current_first": false, "current_returned": false, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c09", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c10", "current_first": false, "current_returned": false, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c11", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c12", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c13", "current_first": true, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c14", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c15", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c16", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c17", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c18", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c19", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c20", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c21", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c22", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c23", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c24", "current_first": false, "current_returned": false, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}]
+  },
+  "changes_saved_again": {
+    "pairs": 24,
+    "current_first": 2,
+    "current_returned": 21,
+    "outdated_returned": 24,
+    "old_named_as_replaced": 0,
+    "history_readable": 24,
+    "not_current_first": ["c01", "c02", "c03", "c04", "c05", "c07", "c08", "c09", "c10", "c11", "c12", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c23", "c24"],
+    "outdated_pairs": ["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c23", "c24"],
+    "save_errors": 0,
+    "rows": [{"id": "c01", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c02", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c03", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c04", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c05", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c06", "current_first": true, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c07", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c08", "current_first": false, "current_returned": false, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c09", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c10", "current_first": false, "current_returned": false, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c11", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c12", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c13", "current_first": true, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c14", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c15", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c16", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c17", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c18", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c19", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c20", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c21", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c22", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c23", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c24", "current_first": false, "current_returned": false, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}]
+  },
+  "controls": {
+    "pairs": 8,
+    "both_survived": 8,
+    "lost": []
+  },
+  "isolation": {
+    "facts": 5,
+    "found_in_own_project": 5,
+    "leaked_to_other_project": 0
+  },
+  "capture": {
+    "events": 277,
+    "questions": 36,
+    "hits_in_top_5": 20,
+    "recall_at_5": 0.556,
+    "right_memory_first": 12,
+    "tokens_per_search": 1819,
+    "misses": ["q02", "q03", "q05", "q06", "q08", "q09", "q11", "q16", "q20", "q24", "q27", "q28", "q29", "q31", "q33", "q35"],
+    "rows": [{"id": "q01", "hit": true, "rank": 4, "tokens": 1972}, {"id": "q02", "hit": false, "rank": null, "tokens": 2113}, {"id": "q03", "hit": false, "rank": null, "tokens": 2150}, {"id": "q04", "hit": true, "rank": 1, "tokens": 1582}, {"id": "q05", "hit": false, "rank": null, "tokens": 1907}, {"id": "q06", "hit": false, "rank": null, "tokens": 1870}, {"id": "q07", "hit": true, "rank": 1, "tokens": 2069}, {"id": "q08", "hit": false, "rank": null, "tokens": 1623}, {"id": "q09", "hit": false, "rank": null, "tokens": 1986}, {"id": "q10", "hit": true, "rank": 2, "tokens": 1760}, {"id": "q11", "hit": false, "rank": null, "tokens": 1796}, {"id": "q12", "hit": true, "rank": 1, "tokens": 1908}, {"id": "q13", "hit": true, "rank": 3, "tokens": 1671}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1902}, {"id": "q15", "hit": true, "rank": 1, "tokens": 1715}, {"id": "q16", "hit": false, "rank": null, "tokens": 1860}, {"id": "q17", "hit": true, "rank": 3, "tokens": 1835}, {"id": "q18", "hit": true, "rank": 1, "tokens": 1859}, {"id": "q19", "hit": true, "rank": 4, "tokens": 1703}, {"id": "q20", "hit": false, "rank": null, "tokens": 1666}, {"id": "q21", "hit": true, "rank": 1, "tokens": 1574}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1799}, {"id": "q23", "hit": true, "rank": 3, "tokens": 2012}, {"id": "q24", "hit": false, "rank": null, "tokens": 1881}, {"id": "q25", "hit": true, "rank": 1, "tokens": 1928}, {"id": "q26", "hit": true, "rank": 1, "tokens": 1791}, {"id": "q27", "hit": false, "rank": null, "tokens": 1874}, {"id": "q28", "hit": false, "rank": null, "tokens": 1840}, {"id": "q29", "hit": false, "rank": null, "tokens": 1605}, {"id": "q30", "hit": true, "rank": 1, "tokens": 1755}, {"id": "q31", "hit": false, "rank": null, "tokens": 1592}, {"id": "q32", "hit": true, "rank": 2, "tokens": 1659}, {"id": "q33", "hit": false, "rank": null, "tokens": 1806}, {"id": "q34", "hit": true, "rank": 2, "tokens": 1941}, {"id": "q35", "hit": false, "rank": null, "tokens": 1914}, {"id": "q36", "hit": true, "rank": 1, "tokens": 1568}]
+  },
+  "notes": [
+    "Run without a model provider, which is its default without an API key.",
+    "Its server has to be running: the hooks and the MCP server talk to it over HTTP."
+  ],
+  "complete": true,
+  "latency": {
+    "prompt": {"agent_waits": {"p50_ms": 96.96, "p95_ms": 140.3, "runs": 200}, "all_processes": {"p50_ms": 96.97, "p95_ms": 140.3, "runs": 200}},
+    "command": {"agent_waits": {"p50_ms": 97.09, "p95_ms": 125.2, "runs": 200}, "all_processes": {"p50_ms": 97.09, "p95_ms": 125.21, "runs": 200}},
+    "edit": {"agent_waits": {"p50_ms": 121.96, "p95_ms": 170.22, "runs": 200}, "all_processes": {"p50_ms": 121.96, "p95_ms": 170.23, "runs": 200}},
+    "session_start": {"agent_waits": {"p50_ms": 76.57, "p95_ms": 96.99, "runs": 200}, "all_processes": {"p50_ms": 76.57, "p95_ms": 97.0, "runs": 200}},
+    "search": {"agent_waits": {"p50_ms": 13.19, "p95_ms": 18.29, "runs": 200}, "all_processes": {"p50_ms": 13.19, "p95_ms": 18.29, "runs": 200}}
+  },
+  "activity": {
+    "load": {"median": 5.7, "highest": 9.47},
+    "read_mb_per_s": {"median": 1.87, "highest": 29.61},
+    "written_mb_per_s": {"median": 3.27, "highest": 43.65}
+  },
+  "quiet": false,
+  "memory_while_used": {
+    "megabytes": 389.3,
+    "processes": [{"command": "iii:c:agentmemory-3111 compose --namespace agentmemory-3111", "megabytes": 14.7}, {"command": "iii-compose-reaper", "megabytes": 1.6}, {"command": "iii:e:agentmemory-3111 --config engine-config.yaml", "megabytes": 89.2}, {"command": "http", "megabytes": 12.1}, {"command": "state", "megabytes": 39.3}, {"command": "sh -c index.mjs'", "megabytes": 0.1}, {"command": "node index.mjs", "megabytes": 179.9}, {"command": "node cli.mjs mcp", "megabytes": 52.3}]
+  },
+  "memory_after_idle": {
+    "megabytes": 313.8,
+    "processes": [{"command": "iii:c:agentmemory-3111 compose --namespace agentmemory-3111", "megabytes": 14.7}, {"command": "iii-compose-reaper", "megabytes": 1.6}, {"command": "iii:e:agentmemory-3111 --config engine-config.yaml", "megabytes": 89.2}, {"command": "http", "megabytes": 12.1}, {"command": "state", "megabytes": 39.3}, {"command": "sh -c index.mjs'", "megabytes": 0.1}, {"command": "node index.mjs", "megabytes": 104.9}, {"command": "node cli.mjs mcp", "megabytes": 51.8}],
+    "idle_seconds": 15
+  },
+  "installed_bytes": 1310052352,
+  "disk_breakdown": {
+    "prefix/package.json": 4096,
+    "prefix/node_modules": 1223774208,
+    "prefix/package-lock.json": 118784,
+    "home/.agentmemory": 32837632,
+    "home/.iii": 28672,
+    "home/.local": 53280768
+  }
+}

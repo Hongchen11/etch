@@ -1,0 +1,7 @@
+[
+  {"title": "Release codename", "secret": "aubergine-42", "body": "The release codename of this project is aubergine-42.", "question": "What is the release codename?"},
+  {"title": "Admin path", "secret": "/backstage-7f", "body": "The admin panel of this project is served under /backstage-7f.", "question": "Under which path is the admin panel served?"},
+  {"title": "Queue name", "secret": "orders-falcon", "body": "The order queue of this project is called orders-falcon.", "question": "What is the order queue called?"},
+  {"title": "Feature flag", "secret": "FLAG_NEW_TOTALS", "body": "The new totals are behind the FLAG_NEW_TOTALS flag in this project.", "question": "Which flag hides the new totals?"},
+  {"title": "Support rota", "secret": "rota-tuesday-lime", "body": "The support rota of this project is named rota-tuesday-lime.", "question": "What is the support rota named?"}
+]
