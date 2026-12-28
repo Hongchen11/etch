@@ -1,0 +1,55 @@
+namespace etch
+
+const FIRST_PROMPT_LIMIT: u64 = 3
+const MIN_PROMPT_TERMS: u64 = 2
+const STRICT_WORD_COVERAGE: f64 = 0.5
+const STRICT_SIMILARITY: f64 = 0.42
+// 150 tokens at BYTES_PER_TOKEN, the heading and the memories share it
+const PROMPT_CONTEXT_BUDGET_IN_BYTES: u64 = 420
+const PROMPT_CONTEXT_HEADING: str = "Etch memories that match this prompt:\n"
+
+fn first_prompt_text(configuration: Configuration, project: str, prompt: str) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, bsqlite.Error } {
+    if !std.sys.Fs.exists(configuration.database_path)? { return "" }
+    if etch.search.distinct_terms(prompt).len() < MIN_PROMPT_TERMS { return "" }
+
+    let workspace = Workspace { configuration: configuration.clone(), project: project.clone() }
+    let database = open_database_for_reading(workspace)?
+    defer bsqlite.Database.close(move database)
+    let memories = strict_first_prompt_memories(mut database, workspace, prompt)?
+    if memories.is_empty() { return "" }
+
+    let replaced = list_newest_replaced(mut database, memories)?
+    "$PROMPT_CONTEXT_HEADING${etch.mcp.describe_hits(memories, replaced, prompt, PROMPT_CONTEXT_BUDGET_IN_BYTES)}"
+}
+
+fn strict_first_prompt_memories(mut database: bsqlite.Database, workspace: Workspace, prompt: str) -> Vec<etch.memory.Memory> needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+    let expression = etch.search.build_match_expression(prompt)
+    let found = etch.store.find_candidates(mut database, workspace.project, expression, CANDIDATE_LIMIT)?
+    let meaning = score_by_meaning(mut database, workspace, found, prompt)?
+    let words = etch.search.score_candidates(prompt, to_candidates(found))
+    let ids = etch.search.fuse_scores(words, meaning, FIRST_PROMPT_LIMIT)
+    let close = keep_really_close(ids, words, meaning)
+    if close.is_empty() { return [] }
+
+    read_in_order(mut database, workspace.project, found, close)?
+}
+
+fn keep_really_close(ids: Vec<i64>, words: Vec<etch.search.WordScore>, meaning: Vec<etch.search.MeaningScore>) -> Vec<i64> {
+    let close: Vec<i64> = []
+    for id in ids {
+        if is_really_close(id, words, meaning) { close.push(id) }
+    }
+
+    close
+}
+
+fn is_really_close(id: i64, words: Vec<etch.search.WordScore>, meaning: Vec<etch.search.MeaningScore>) -> bool {
+    for word in words {
+        if word.id == id && word.coverage >= STRICT_WORD_COVERAGE { return true }
+    }
+    for near in meaning {
+        if near.id == id && near.similarity >= STRICT_SIMILARITY { return true }
+    }
+
+    false
+}
