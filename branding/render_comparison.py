@@ -8,13 +8,16 @@ REPOSITORY_FOLDER = os.path.dirname(BRANDING_FOLDER)
 SUMMARY_PATH = os.path.join(REPOSITORY_FOLDER, "benchmark", "results", "summary.json")
 TOOLS_FOLDER = os.path.join(REPOSITORY_FOLDER, "benchmark", "results", "tools")
 ARTWORK_PATH = os.path.join(BRANDING_FOLDER, "artwork", "bocklin-island-of-the-dead-night.jpg")
-FONT_PATH = os.path.join(REPOSITORY_FOLDER, "applications", "landing", "src", "assets", "fonts", "gabarito-semibold.ttf")
+FONT_PATH = os.path.join(BRANDING_FOLDER, "fonts", "Gabarito[wght].ttf")
 OUTPUT_PATH = os.path.join(BRANDING_FOLDER, "readme", "comparison.jpg")
 
-CANVAS_SIZE = (1600, 900)
-PANEL_BOX = (48, 40, 1552, 866)
-PANEL_PADDING = 44
+CANVAS_SIZE = (1600, 1100)
+PANEL_BOX = (96, 70, 1504, 1062)
+PANEL_PADDING = 56
 NAME_WIDTH = 320
+ROW_HEIGHT = 58
+REGULAR_WEIGHT = 400
+TITLE_WEIGHT = 600
 NIGHT = (11, 8, 9)
 SURFACE = (16, 11, 13)
 BLOOD = (232, 52, 72)
@@ -136,6 +139,12 @@ def draw_background():
     return Image.alpha_composite(canvas, glow)
 
 
+def load_font(size, weight):
+    font = ImageFont.truetype(FONT_PATH, size)
+    font.set_variation_by_axes([weight])
+    return font
+
+
 def draw_text_centered(draw, center_x, top, text, font, fill):
     width = draw.textlength(text, font=font)
     draw.text((center_x - width / 2, top), text, font=font, fill=fill)
@@ -153,20 +162,20 @@ def draw_table(draw, rows, fonts):
     right_edge = PANEL_BOX[2] - PANEL_PADDING
     centers = column_centers()
     best = best_values(rows)
-    header_top = 226
+    header_top = 316
     draw.text((name_left, header_top), "Tool", font=fonts["label"], fill=MUTED)
     for center, (_, title, _) in zip(centers, COLUMNS):
         draw_text_centered(draw, center, header_top, title, fonts["label"], MUTED)
-    rule_top = header_top + 40
+    rule_top = header_top + 44
     draw.line([(name_left, rule_top), (right_edge, rule_top)], fill=RULE, width=2)
-    top = rule_top + 10
-    row_height = 50
+    top = rule_top + 16
+    row_height = ROW_HEIGHT
     for row in rows:
         is_etch = row["id"] == "etch"
-        draw.text((name_left, top + 12), row["label"], font=fonts["name"], fill=BONE if is_etch else MUTED)
+        draw.text((name_left, top + 14), row["label"], font=fonts["name"], fill=BONE if is_etch else MUTED)
         for center, (key, _, _) in zip(centers, COLUMNS):
             value_fill = BLOOD if is_best_for_etch(row, key, best) else BONE
-            draw_text_centered(draw, center, top + 8, row["cells"][key][0], fonts["value"], value_fill)
+            draw_text_centered(draw, center, top + 15, row["cells"][key][0], fonts["value"], value_fill)
         draw.line([(name_left, top + row_height), (right_edge, top + row_height)], fill=RULE, width=1)
         top += row_height
     return top
@@ -177,25 +186,25 @@ def render():
     rows = build_rows(summary)
     canvas = draw_background()
     panel = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 0))
-    ImageDraw.Draw(panel).rounded_rectangle(PANEL_BOX, radius=28, fill=SURFACE + (228,), outline=RULE + (255,), width=2)
+    ImageDraw.Draw(panel).rounded_rectangle(PANEL_BOX, radius=28, fill=SURFACE + (222,), outline=RULE + (255,), width=2)
     canvas = Image.alpha_composite(canvas, panel)
     draw = ImageDraw.Draw(canvas)
     fonts = {
-        "title": ImageFont.truetype(FONT_PATH, 56),
-        "subtitle": ImageFont.truetype(FONT_PATH, 28),
-        "label": ImageFont.truetype(FONT_PATH, 24),
-        "name": ImageFont.truetype(FONT_PATH, 26),
-        "value": ImageFont.truetype(FONT_PATH, 28),
-        "footer": ImageFont.truetype(FONT_PATH, 24),
+        "title": load_font(56, TITLE_WEIGHT),
+        "subtitle": load_font(26, REGULAR_WEIGHT),
+        "label": load_font(24, REGULAR_WEIGHT),
+        "name": load_font(26, REGULAR_WEIGHT),
+        "value": load_font(28, REGULAR_WEIGHT),
+        "footer": load_font(24, REGULAR_WEIGHT),
     }
     text_left = PANEL_BOX[0] + PANEL_PADDING
-    draw.text((text_left, 74), "Memory tools, measured", font=fonts["title"], fill=BONE)
-    draw.text((text_left, 144), "Lower is better, except Top 5 and Right first, which are higher.", font=fonts["subtitle"], fill=MUTED)
-    draw.text((text_left, 178), "Red: Etch's best value among the tools that have one.", font=fonts["subtitle"], fill=MUTED)
+    draw.text((text_left, 118), "Memory tools, measured", font=fonts["title"], fill=BONE)
+    draw.text((text_left, 206), "Lower is better, except Top 5 and Right first, which are higher.", font=fonts["subtitle"], fill=MUTED)
+    draw.text((text_left, 246), "Red: Etch's best value among the tools that have one.", font=fonts["subtitle"], fill=MUTED)
     table_bottom = draw_table(draw, rows, fonts)
     measurement = summary["measurement"]
-    draw.text((text_left, table_bottom + 16), f"Measured {measurement['date']}, quiet machine, Ryzen 5 5600X.", font=fonts["footer"], fill=MUTED)
-    draw.text((text_left, table_bottom + 48), f"Not measured: {', '.join(unmeasured_labels(summary))}.", font=fonts["footer"], fill=MUTED)
+    draw.text((text_left, table_bottom + 26), f"Measured {measurement['date']}, quiet machine, Ryzen 5 5600X.", font=fonts["footer"], fill=MUTED)
+    draw.text((text_left, table_bottom + 62), f"Not measured: {', '.join(unmeasured_labels(summary))}.", font=fonts["footer"], fill=MUTED)
     canvas.convert("RGB").save(OUTPUT_PATH, quality=92)
     print(write_markdown_table(rows))
 
