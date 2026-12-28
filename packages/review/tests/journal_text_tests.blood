@@ -1,0 +1,29 @@
+namespace etch.review
+
+test "prompts and answers are kept in order and tool calls are left out" {
+    let events = [
+        event(.Prompt, "use pnpm here"),
+        event(.Tool, "Grep"),
+        event(.Answer, "Done, pnpm is set."),
+    ]
+
+    assert journal_text(events, JOURNAL_BUDGET_IN_BYTES) == "user: use pnpm here\nagent: Done, pnpm is set."
+}
+
+test "conversation is kept before commands when the budget runs out" {
+    let events = [
+        event(.Command, "cargo test"),
+        event(.Prompt, "never round before tax"),
+    ]
+
+    assert journal_text(events, 30) == "user: never round before tax"
+}
+
+test "an event that does not fit the budget is skipped, not cut" {
+    let events = [
+        event(.Prompt, "a very long prompt that will not fit"),
+        event(.FileChange, "src/tax.ts"),
+    ]
+
+    assert journal_text(events, 25) == "changed file: src/tax.ts"
+}

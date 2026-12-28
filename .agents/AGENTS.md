@@ -9,6 +9,7 @@ All project documentation lives in `documentation/`. If a rule is not written th
 | `documentation/architecture.md` | How Etch works, packages and capabilities | creating or moving any file |
 | `documentation/code.md` | Naming, comments, spacing, functions, Blood and TypeScript | writing any line of code |
 | `documentation/workflow.md` | Commands, hooks, branches, commits, pull requests | committing or opening a pull request |
+| `documentation/review.md` | The opt-in review at session end: config, the Claude call, what it may change | changing review, `etch init` or the SessionEnd hook |
 
 ## Shared memory
 

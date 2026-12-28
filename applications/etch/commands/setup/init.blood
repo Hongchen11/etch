@@ -13,10 +13,14 @@ pub fn run_init(arguments: Vec<str>) -> u8 needs { std.sys.Env, std.sys.Fs, std.
 
     try {
         let configuration = resolve_configuration(.None, project)?
+        let etch_folder = configuration.etch_folder.clone()
         let scope: etch.setup.Scope = if options.is_project { .Project } else { .User }
         let machine = read_machine(scope, project, configuration)?
 
-        set_up(machine, options)?
+        let status = set_up(machine, options)?
+        if !options.accepts_all && !options.removes { ask_about_review(etch_folder)? }
+
+        status
     } catch {
         SetupStop { message } => report_failure(message)
         ConfigurationError { message } => report_failure(message)

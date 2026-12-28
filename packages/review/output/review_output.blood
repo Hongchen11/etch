@@ -1,0 +1,36 @@
+namespace etch.review
+
+@derive(std.Json)
+pub struct ReviewedMemory {
+    kind: str
+    title: str
+    body: str
+}
+
+@derive(std.Json)
+pub struct ReplacedMemory {
+    id: i64
+    kind: str
+    title: str
+    body: str
+}
+
+@derive(std.Json)
+pub struct ReviewOutput {
+    drop: Vec<i64>
+    add: Vec<ReviewedMemory>
+    replace: Vec<ReplacedMemory>
+}
+
+pub fn parse_review_output(text: str) -> Option<ReviewOutput> {
+    let start: Option<u64> = try text.find("{")
+    let finish: Option<u64> = try text.rfind("}")
+    let .Some(first) = start else { return .None }
+    let .Some(last) = finish else { return .None }
+    if last < first { return .None }
+
+    let parsed: Result<ReviewOutput, std.json.Bad> = try std.json.decode<ReviewOutput>(text[first..last + 1])
+    let .Ok(output) = parsed else { return .None }
+
+    .Some(output)
+}

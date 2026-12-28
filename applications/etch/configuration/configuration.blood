@@ -18,6 +18,7 @@ pub struct Configuration {
     pub journal_folder: str
     pub context_budget_in_tokens: u64
     pub retention_in_days: u64
+    pub review_is_on: bool
 }
 
 pub struct ConfigurationError {

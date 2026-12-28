@@ -1,0 +1,18 @@
+namespace etch.review
+
+pub struct ReviewCli {
+    program: str
+    args: Vec<str>
+}
+
+// --bare is never passed: it breaks the login
+pub fn review_cli(agent: etch.memory.Agent) -> Option<ReviewCli> {
+    match agent {
+        .ClaudeCode => .Some(ReviewCli { program: "claude", args: claude_arguments() })
+        _ => .None
+    }
+}
+
+fn claude_arguments() -> Vec<str> {
+    ["-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence"]
+}

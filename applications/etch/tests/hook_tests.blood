@@ -1,6 +1,6 @@
 namespace etch
 
-fn run_hook_with(event_name: str, payload: str, database: str) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs } {
+fn run_hook_with(event_name: str, payload: str, database: str) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process } {
     provide { std.sys.Stdio.Capture } {
         std.sys.Stdio.Capture.feed_text(payload)
         run_hook([event_name.clone(), "--database", database.clone()])

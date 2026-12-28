@@ -1,0 +1,9 @@
+namespace etch.review
+
+fn event(kind: etch.memory.EventKind, body: str) -> etch.memory.Event {
+    etch.memory.Event { session_id: "s1", project: "/repo", agent: .ClaudeCode, kind: kind, tool_name: "", body: body.clone(), created_at_in_seconds: 0 }
+}
+
+fn stored(id: i64, kind: etch.memory.Kind, title: str, body: str) -> etch.memory.Memory {
+    etch.memory.store_draft(id, "/repo", etch.memory.Draft { kind: kind, title: title.clone(), body: body.clone(), session_id: "s1", agent: .ClaudeCode }, 0)
+}

@@ -1,0 +1,14 @@
+namespace etch.review
+
+test "a session with no answer is trivial" {
+    assert is_trivial_session([event(.Prompt, "hello there, what is the time")])
+}
+
+test "a short answered session is trivial" {
+    assert is_trivial_session([event(.Prompt, "ok"), event(.Answer, "Done.")])
+}
+
+test "a long answered session is reviewed" {
+    let long = "we decided to keep every price in cents because rounding per line lost money on invoices last month, and the tax totals must match the line items exactly every single time we bill a customer"
+    assert !is_trivial_session([event(.Prompt, long), event(.Answer, "Understood, cents it is.")])
+}

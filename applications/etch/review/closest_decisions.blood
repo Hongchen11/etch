@@ -1,0 +1,29 @@
+namespace etch
+
+const DECISION_CANDIDATE_LIMIT: u64 = 50
+const DECISIONS_SHOWN: u64 = 10
+const QUERY_IN_BYTES: u64 = 400
+
+pub fn closest_decisions(mut database: bsqlite.Database, project: str, events: [etch.memory.Event]) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let expression = etch.search.build_match_expression(prompts_text(events))
+    let found = etch.store.find_candidates(mut database, project, expression, DECISION_CANDIDATE_LIMIT)?
+    let decisions: Vec<etch.memory.Memory> = []
+
+    for index in 0..found.len() {
+        if decisions.len() >= DECISIONS_SHOWN { break }
+        if found[index].draft.kind == .Decision { decisions.push(found[index].clone()) }
+    }
+
+    decisions
+}
+
+fn prompts_text(events: [etch.memory.Event]) -> str {
+    let text = ""
+    for index in 0..events.len() {
+        if events[index].kind == .Prompt { text.push("${events[index].body} ") }
+    }
+
+    let cut = text.floor_char_boundary(std.num.min(text.len(), QUERY_IN_BYTES))
+
+    text[0..cut].clone()
+}

@@ -1,13 +1,13 @@
 namespace etch
 
-pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
     let arguments = std.os.args()
     if arguments.is_empty() { return run_help([]) }
 
     run_command(arguments[0], arguments.slice(1, arguments.len()))
 }
 
-fn run_command(name: str, arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+fn run_command(name: str, arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
     match name {
         "help" | "--help" | "-h" => run_help(arguments)
         "version" | "--version" | "-V" => run_version(arguments)
@@ -24,6 +24,7 @@ fn run_command(name: str, arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.
         "uninstall" => run_uninstall(arguments)
         "doctor" => run_doctor(arguments)
         "import" => run_import(arguments)
+        "review" => run_review(arguments)
         _ => report_usage_error("unknown command $name")
     }
 }

@@ -1,0 +1,84 @@
+namespace etch
+
+const TRANSCRIPT_PROMPT: str = "we decided to keep every price in cents because rounding per line lost money on invoices last month, and the totals must match the line items exactly every single time we bill a customer for an order"
+
+fn write_fake_claude(folder: str, body: str) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let script = "$folder/fake-claude.sh"
+    std.sys.write_text(script, "#!/bin/sh\ncat > /dev/null\n$body\n")?
+    let command = std.sys.command("chmod")
+    command.args = ["+x", script.clone()]
+    let _ = std.sys.Process.run(command)?
+
+    script
+}
+
+fn titles_of(fixture: Fixture) -> Vec<str> needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    let titles: Vec<str> = []
+    for memory in stored_memories(fixture)? {
+        titles.push(memory.draft.title.clone())
+    }
+
+    titles
+}
+
+fn record_session(fixture: Fixture, session: str) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let ids = "\"session_id\":\"$session\",\"cwd\":\"${fixture.project}\""
+    assert run_hook_with("UserPromptSubmit", "{$ids,\"prompt\":\"$TRANSCRIPT_PROMPT\"}", fixture.database) == EXIT_SUCCESS
+    assert run_hook_with("Stop", "{$ids,\"last_assistant_message\":\"Understood, cents everywhere.\"}", fixture.database) == EXIT_SUCCESS
+}
+
+test "a hook does nothing while the review guard is set, so a review never starts another" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-review")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let fixture = fixture_in(directory.path())
+        provide { std.sys.Env.Fixed(environment_with_home(directory.path())?.set("ETCH_REVIEWING", "1")?) } {
+            assert run_hook_with("Stop", "{\"session_id\":\"s1\",\"cwd\":\"${fixture.project}\",\"last_assistant_message\":\"never say swordfish\"}", fixture.database) == EXIT_SUCCESS
+            assert !std.sys.Fs.exists("${directory.path()}/store")?
+        }
+    }
+}
+
+test "a review adds what the model asks for and drops only the session's automatic memories" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-review")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let fixture = fixture_in(directory.path())
+        let script = write_fake_claude(directory.path(), "echo '{\"drop\": [1], \"add\": [{\"kind\": \"preference\", \"title\": \"Money is kept in cents\", \"body\": \"The user wants every price in cents.\"}], \"replace\": []}'")?
+        provide { std.sys.Env.Fixed(environment_with_home(directory.path())?.set("ETCH_REVIEW_PROGRAM", script)?) } {
+            record_session(fixture, "s1")
+            let before = titles_of(fixture)?
+            assert before.len() == 1
+
+            assert run_review(review_arguments(fixture, "s1")) == EXIT_SUCCESS
+
+            let after = titles_of(fixture)?
+            assert after.len() == 1
+            assert after[0] == "Money is kept in cents"
+        }
+    }
+}
+
+test "a review that fails leaves the memories as they were and logs one line" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-review")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let fixture = fixture_in(directory.path())
+        let script = write_fake_claude(directory.path(), "echo 'secret answer text'; exit 3")?
+        provide { std.sys.Env.Fixed(environment_with_home(directory.path())?.set("ETCH_REVIEW_PROGRAM", script)?) } {
+            record_session(fixture, "s1")
+            let before = titles_of(fixture)?
+
+            assert run_review(review_arguments(fixture, "s1")) == EXIT_SUCCESS
+
+            assert titles_of(fixture)? == before
+            let log = std.sys.Fs.read_text("${directory.path()}/.etch/errors.log")?
+            assert log.contains("review: the CLI did not answer")
+            assert !log.contains("secret answer text")
+        }
+    }
+}
+
+fn review_arguments(fixture: Fixture, session: str) -> Vec<str> {
+    ["--session", session.clone(), "--project", fixture.project.clone(), "--agent", "claude-code", "--database", fixture.database.clone()]
+}

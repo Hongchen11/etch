@@ -1,0 +1,21 @@
+namespace etch
+
+pub fn review_session(configuration: Configuration, session_id: str, project: str, agent: etch.memory.Agent, now_in_seconds: i64) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, bsqlite.Error } {
+    let .Some(cli) = etch.review.review_cli(agent) else { return }
+    let events = etch.store.read_session_events(configuration.journal_folder, session_id)?
+    if etch.review.is_trivial_session(events) { return }
+    if !take_quota(configuration, now_in_seconds)? { return }
+
+    let database = etch.store.open_store(configuration.database_path)?
+    defer bsqlite.Database.close(move database)
+
+    let automatic = etch.store.list_session_memories(mut database, session_id)?
+    let decisions = closest_decisions(mut database, project, events)?
+    let journal = etch.review.journal_text(events, etch.review.JOURNAL_BUDGET_IN_BYTES)
+    let prompt = etch.review.review_prompt(journal, automatic, decisions)
+    let .Some(answer) = ask_review_cli(cli, prompt) else { return log_error("review: the CLI did not answer") }
+    let .Some(output) = etch.review.parse_review_output(answer) else { return log_error("review: the answer was not the expected JSON") }
+
+    let changes = etch.review.choose_changes(output, automatic, decisions, etch.review.DraftOrigin { session_id: session_id.clone(), agent: agent })
+    apply_changes(mut database, project, changes, now_in_seconds)?
+}

@@ -8,14 +8,14 @@ fn count_stored(fixture: Fixture) -> u64 needs { std.sys.Clock, std.sys.Fs } fai
     etch.store.count_memories(mut database)?
 }
 
-fn end_session(fixture: Fixture, session: str, rule: str) needs { std.sys.Clock, std.sys.Env, std.sys.Fs } {
+fn end_session(fixture: Fixture, session: str, rule: str) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process } {
     let ids = "\"session_id\":\"$session\",\"cwd\":\"${fixture.project}\""
 
     assert run_hook_with("UserPromptSubmit", "{$ids,\"prompt\":\"$rule\"}", fixture.database) == EXIT_SUCCESS
     assert run_hook_with("Stop", "{$ids,\"last_assistant_message\":\"Understood, I will keep to that from now on.\"}", fixture.database) == EXIT_SUCCESS
 }
 
-fn start_session(fixture: Fixture) needs { std.sys.Clock, std.sys.Env, std.sys.Fs } {
+fn start_session(fixture: Fixture) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process } {
     assert run_hook_with("SessionStart", "{\"session_id\":\"later\",\"cwd\":\"${fixture.project}\"}", fixture.database) == EXIT_SUCCESS
 }
 

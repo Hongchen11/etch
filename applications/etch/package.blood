@@ -3,7 +3,7 @@ Package {
     version: "0.1.0"
     src: "."
     entry: "etch.main"
-    caps: [.Clock, .Env, .Fs, .Stdio]
+    caps: [.Clock, .Env, .Fs, .Process, .Stdio]
     deps: [
         Dep { name: "etch.memory", caps: [] }
         Dep { name: "etch.meaning", caps: [] }
@@ -12,6 +12,7 @@ Package {
         Dep { name: "etch.search", caps: [] }
         Dep { name: "etch.mcp", caps: [] }
         Dep { name: "etch.setup", caps: [] }
+        Dep { name: "etch.review", caps: [] }
         Dep { name: "etch.store", caps: [.Clock, .Fs, .Stdio] }
         Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Stdio] }
     ]

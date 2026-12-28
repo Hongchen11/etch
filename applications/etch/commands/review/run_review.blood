@@ -1,0 +1,22 @@
+namespace etch
+
+pub fn run_review(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let parsed = parse_options(arguments, ["--session", "--project", "--database", "--agent"], []) catch { UsageError { message } => return report_usage_error(message) }
+    let .Some(session_id) = read_option(parsed, "--session") else { return report_usage_error("review needs --session") }
+    let .Some(agent) = etch.memory.parse_agent(read_option(parsed, "--agent") ?? "") else { return report_usage_error("review needs --agent") }
+    let project = read_option(parsed, "--project") ?? ""
+
+    let configuration = resolve_configuration(read_option(parsed, "--database"), project) catch {
+        ConfigurationError { message } => {
+            log_error("review: $message")
+            return EXIT_SUCCESS
+        }
+    }
+
+    review_session(configuration, session_id, project, agent, current_time_in_seconds()) catch {
+        std.sys.IoError { kind } => log_error("review: file error ${kind}")
+        error => log_error("review: database error ${error}")
+    }
+
+    EXIT_SUCCESS
+}

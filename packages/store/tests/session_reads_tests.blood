@@ -1,0 +1,15 @@
+namespace etch.store
+
+test "a session's own current memories are listed, and not those of another session or replaced ones" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let .Some(old) = insert_memory(mut store.database, PROJECT, goal("add a cart", "s1"), 10)? else { fail bsqlite.Error.NotFound }
+        let .Some(new) = insert_memory(mut store.database, PROJECT, goal("add a checkout", "s1"), 20)? else { fail bsqlite.Error.NotFound }
+        let _ = insert_memory(mut store.database, PROJECT, goal("ship it", "s2"), 10)?
+        supersede_memory(mut store.database, old, new)?
+
+        assert titles(list_session_memories(mut store.database, "s1")?) == ["add a checkout"]
+    }
+}

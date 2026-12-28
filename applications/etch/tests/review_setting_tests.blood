@@ -1,0 +1,18 @@
+namespace etch
+
+test "the review line is added once and replaced when it exists" {
+    assert text_with_review_setting("database = /x\n", true) == "database = /x\nreview = on\n"
+    assert text_with_review_setting("database = /x\nreview = on\n", false) == "database = /x\nreview = off\n"
+}
+
+test "a review line is found but a similar name is not" {
+    assert has_review_setting("review = on\n")
+    assert !has_review_setting("reviewer = on\n")
+    assert !has_review_setting("")
+}
+
+test "the setting turns the review on only when it says on" {
+    assert parse_settings("review = on\n").review_is_on
+    assert !parse_settings("review = off\n").review_is_on
+    assert !parse_settings("").review_is_on
+}

@@ -1,0 +1,27 @@
+namespace etch.review
+
+pub const DAILY_REVIEW_LIMIT: u64 = 20
+
+const SECONDS_PER_DAY: i64 = 86400
+
+// "<day number> <reviews that day>", a damaged state starts again
+pub fn take_daily_review(state: str, now_in_seconds: i64) -> Option<str> {
+    let day = now_in_seconds / SECONDS_PER_DAY
+    let count = reviews_on_day(state, day)
+    if count >= DAILY_REVIEW_LIMIT { return .None }
+
+    .Some("$day ${count + 1}")
+}
+
+fn reviews_on_day(state: str, day: i64) -> u64 {
+    let parts = state.trim().split(" ")
+    if parts.len() != 2 { return 0 }
+
+    let parsed_day: Option<i64> = try std.num.parse_i64(parts[0])
+    let parsed_count: Option<u64> = try std.num.parse_u64(parts[1])
+    let .Some(stored_day) = parsed_day else { return 0 }
+    let .Some(count) = parsed_count else { return 0 }
+    if stored_day != day { return 0 }
+
+    count
+}

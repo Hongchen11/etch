@@ -1,0 +1,22 @@
+namespace etch.review
+
+test "claude runs in print mode with no tools, MCP servers or settings" {
+    let cli = review_cli(.ClaudeCode)
+
+    assert cli.is_some()
+    let command = cli.unwrap_or(ReviewCli { program: "", args: [] })
+    assert command.program == "claude"
+    assert command.args.contains("-p")
+    assert command.args.contains("--strict-mcp-config")
+    assert command.args.contains("--no-session-persistence")
+}
+
+test "--bare is never passed because it breaks the login" {
+    let command = review_cli(.ClaudeCode).unwrap_or(ReviewCli { program: "", args: [] })
+
+    assert !command.args.contains("--bare")
+}
+
+test "agents without a review CLI are not reviewed" {
+    assert review_cli(.Codex).is_none()
+}

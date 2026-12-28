@@ -5,10 +5,11 @@ pub struct Settings {
     pub is_project_scoped: bool
     pub context_budget_in_tokens: u64
     pub retention_in_days: u64
+    pub review_is_on: bool
 }
 
 pub fn parse_settings(text: str) -> Settings {
-    let settings = Settings { database_path: "", is_project_scoped: false, context_budget_in_tokens: DEFAULT_CONTEXT_BUDGET_IN_TOKENS, retention_in_days: etch.store.DEFAULT_RETENTION_IN_DAYS }
+    let settings = Settings { database_path: "", is_project_scoped: false, context_budget_in_tokens: DEFAULT_CONTEXT_BUDGET_IN_TOKENS, retention_in_days: etch.store.DEFAULT_RETENTION_IN_DAYS, review_is_on: false }
 
     for line in text.lines() {
         apply_setting(line.trim(), mut settings)
@@ -29,6 +30,7 @@ fn apply_setting(line: str, mut settings: Settings) {
     if name == "scope" { settings.is_project_scoped = value == "project" }
     if name == "context_budget" { settings.context_budget_in_tokens = parse_count(value, settings.context_budget_in_tokens) }
     if name == "retention_days" { settings.retention_in_days = parse_count(value, settings.retention_in_days) }
+    if name == "review" { settings.review_is_on = value == "on" }
 }
 
 fn parse_count(text: str, fallback: u64) -> u64 {
