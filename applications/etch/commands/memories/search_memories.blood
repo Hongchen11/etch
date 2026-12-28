@@ -19,12 +19,31 @@ fn describe_search(mut database: bsqlite.Database, project: str, memories: Vec<e
 }
 
 // the CLI and the MCP server answer a search with the same code
-fn search_memories(mut database: bsqlite.Database, project: str, query: str, limit: u64) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+fn search_memories(mut database: bsqlite.Database, workspace: Workspace, query: str, limit: u64) -> Vec<etch.memory.Memory> needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
     let expression = etch.search.build_match_expression(query)
-    let found = etch.store.find_candidates(mut database, project, expression, CANDIDATE_LIMIT)?
-    let ids = etch.search.rank_candidates(query, to_candidates(found), limit)
+    let found = etch.store.find_candidates(mut database, workspace.project, expression, CANDIDATE_LIMIT)?
+    let meaning = score_by_meaning(mut database, workspace, found, query)?
+    if meaning.is_empty() { return pick_in_order(found, etch.search.rank_candidates(query, to_candidates(found), limit)) }
 
-    pick_in_order(found, ids)
+    let words = etch.search.score_candidates(query, to_candidates(found))
+
+    read_in_order(mut database, workspace.project, found, etch.search.fuse_scores(words, meaning, limit))?
+}
+
+// meaning can rank a memory that no word found, so it is read here
+fn read_in_order(mut database: bsqlite.Database, project: str, found: Vec<etch.memory.Memory>, ids: Vec<i64>) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let memories = found.clone()
+    let listed: Set<i64> = Set.new()
+    for memory in found {
+        let _ = listed.insert(memory.id)
+    }
+
+    for id in ids {
+        if listed.contains(id) { continue }
+        if etch.store.read_current_memory(mut database, project, id)? is .Some(memory) { memories.push(move memory) }
+    }
+
+    pick_in_order(memories, ids)
 }
 
 // a use that cannot be noted never fails a search that worked

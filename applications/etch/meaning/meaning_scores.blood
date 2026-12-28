@@ -1,0 +1,40 @@
+namespace etch
+
+const VECTORS_PER_SEARCH: u64 = 256
+
+// none without a model or without any vector, a search then ranks by words alone
+fn score_by_meaning(mut database: bsqlite.Database, workspace: Workspace, found: Vec<etch.memory.Memory>, query: str) -> Vec<etch.search.MeaningScore> needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+    let map = map_model(model_path(workspace.configuration))
+    defer unmap_model(move map)
+    let .Some(layout) = read_layout(map.view_of()) else { return [] }
+    let .Some(vector) = etch.meaning.embed_text(map.view_of(), layout, query) else { return [] }
+
+    let closeness = etch.store.measure_closeness(mut database, workspace.project, layout, vector)?
+    if is_missing_vectors(found, closeness) {
+        // memories stored before the model arrived are filled a few hundred at a time
+        store_project_vectors(workspace.configuration.database_path, workspace.project, map.view_of(), layout, VECTORS_PER_SEARCH) catch { error => log_error("cannot store the meaning vectors, database error ${error}") }
+        closeness = etch.store.measure_closeness(mut database, workspace.project, layout, vector)?
+    }
+
+    let scores: Vec<etch.search.MeaningScore> = []
+    for near in closeness {
+        scores.push(etch.search.MeaningScore { id: near.id, similarity: near.similarity })
+    }
+
+    scores
+}
+
+// every word match should have a vector, and a project with none has nothing to compare
+fn is_missing_vectors(found: Vec<etch.memory.Memory>, closeness: Vec<etch.store.Closeness>) -> bool {
+    if closeness.is_empty() { return true }
+
+    let unseen: Set<i64> = Set.new()
+    for memory in found {
+        let _ = unseen.insert(memory.id)
+    }
+    for near in closeness {
+        let _ = unseen.remove(near.id)
+    }
+
+    unseen.len() > 0
+}

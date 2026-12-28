@@ -18,7 +18,7 @@ fn search_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.s
     let workspace = open_workspace(options)?
     let database = open_database_for_reading(workspace)?
     defer bsqlite.Database.close(move database)
-    let memories = search_memories(mut database, workspace.project, std.text.join(options.positionals, " "), limit)?
+    let memories = search_memories(mut database, workspace, std.text.join(options.positionals, " "), limit)?
     print_line(describe_search(mut database, workspace.project, memories)?)
     note_used_memories(workspace.configuration.journal_folder, memories)
 

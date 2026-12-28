@@ -24,7 +24,7 @@ fn serve_requests(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env,
 }
 
 // returns the unfinished line that is left for the next read
-fn answer_complete_lines(workspace: Workspace, mut agent: etch.memory.Agent, move pending: std.bytes.Bytes) -> std.bytes.Bytes needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+fn answer_complete_lines(workspace: Workspace, mut agent: etch.memory.Agent, move pending: std.bytes.Bytes) -> std.bytes.Bytes needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
     let start: u64 = 0
 
     for position in 0..pending.len() {
@@ -39,7 +39,7 @@ fn answer_complete_lines(workspace: Workspace, mut agent: etch.memory.Agent, mov
     rest
 }
 
-fn answer_line(workspace: Workspace, mut agent: etch.memory.Agent, line: str) needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+fn answer_line(workspace: Workspace, mut agent: etch.memory.Agent, line: str) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
     if line.trim().is_empty() { return }
 
     let request = etch.mcp.parse_request(line.trim())

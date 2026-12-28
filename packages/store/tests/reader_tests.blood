@@ -99,6 +99,6 @@ test "a reader that is first to open an older database migrates it" {
 
         let database = open_store_for_reading(path)?
         defer bsqlite.Database.close(move database)
-        assert read_schema_version(mut database)? == 3
+        assert read_schema_version(mut database)? == 4
     }
 }

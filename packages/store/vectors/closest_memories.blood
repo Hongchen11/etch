@@ -11,20 +11,47 @@ pub struct Neighbour {
     pub similarity: f64
 }
 
-// every stored vector of the project, replaced and forgotten memories are filtered when read
+// replaced memories are left out, forgotten ones have no vector
 pub fn measure_closeness(mut database: bsqlite.Database, project: str, layout: etch.meaning.Layout, query: etch.meaning.Vector) -> Vec<Closeness> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let version = model_version(layout)
+    let replaced = list_replaced_ids(mut database)?
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), .Int(model_version(layout))]
+    let rows = database.query_params("SELECT record_bytes, records FROM vector_chunks WHERE project = ? AND model = ?", parameters.view_of())?
     let closeness: Vec<Closeness> = []
 
-    for chunk in read_vector_chunks(mut database, project)? {
-        if chunk.model != version { continue }
-        for position in 0..count_records(chunk) {
-            let packed = chunk.records.view_of()[position * chunk.record_bytes + RECORD_ID_BYTES..(position + 1) * chunk.record_bytes]
-            closeness.push(Closeness { id: record_id(chunk, position).to_i64(), similarity: etch.meaning.similarity_to_packed(query, packed).to_f64() })
-        }
+    for row in 0..rows.len() {
+        let record_bytes = integer_at(rows, row, 0)
+        if record_bytes <= RECORD_ID_BYTES.to_i64() { continue }
+
+        // the records are scored where the query left them, a copy would cost as much as the scan
+        let .Some(cell) = rows.cell(row, 1) else { continue }
+        let .Blob(records) = cell else { continue }
+        score_records(records.view_of(), record_bytes.to_u64(), query, replaced, mut closeness)
     }
 
     closeness
+}
+
+// a range over the replacement index reads only the few replaced rows
+fn list_replaced_ids(mut database: bsqlite.Database) -> Set<u64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let rows = database.query("SELECT id FROM memories WHERE superseded_by > 0")?
+    let replaced: Set<u64> = Set.new()
+
+    for row in 0..rows.len() {
+        let _ = replaced.insert(integer_at(rows, row, 0).to_u64())
+    }
+
+    replaced
+}
+
+fn score_records(records: [u8], record_bytes: u64, query: etch.meaning.Vector, replaced: Set<u64>, mut closeness: Vec<Closeness>) {
+    for position in 0..records.len() / record_bytes {
+        let start = position * record_bytes
+        let id = std.bytes.load_u64_le(records, start)
+        if replaced.contains(id) { continue }
+
+        let similarity = etch.meaning.similarity_to_packed(query, records[start + RECORD_ID_BYTES..start + record_bytes])
+        closeness.push(Closeness { id: id.to_i64(), similarity: similarity.to_f64() })
+    }
 }
 
 // the closest current memories of the project to a text, closest first
