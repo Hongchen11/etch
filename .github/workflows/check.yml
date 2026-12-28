@@ -32,6 +32,8 @@ jobs:
       - run: blood test
       - run: blood lint
       - run: blood build etch.main -o build/etch
+      - name: guide commands and options match the binary
+        run: bash applications/etch/tests/scripts/guide_commands.sh
       - name: projects and agents share memory only where they should
         run: bash applications/etch/tests/scripts/projects.sh
       - name: 24 processes write the journal and the store at once
