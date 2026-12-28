@@ -33,7 +33,7 @@ async function loadPlugin(events: unknown[]) {
 
 async function readCalls(count: number) {
   for (let attempt = 0; attempt < 200; attempt++) {
-    const lines = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
+    const lines = existsSync(log) ? readFileSync(log, "utf8").split("\n").slice(0, -1) : [];
     if (lines.length >= count) return lines;
 
     await Bun.sleep(10);
