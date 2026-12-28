@@ -3,6 +3,7 @@ namespace etch
 // what the hook prints, and the work that can wait until it is printed
 struct RecordedHook {
     session_index: str
+    prompt_reply: str
     cleanup: Option<Configuration>
     unmeasured: Option<SessionProject>
 }
@@ -30,7 +31,7 @@ fn record_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in
 }
 
 fn nothing_to_reply() -> RecordedHook {
-    RecordedHook { session_index: "", cleanup: .None, unmeasured: .None }
+    RecordedHook { session_index: "", prompt_reply: "", cleanup: .None, unmeasured: .None }
 }
 
 fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_seconds: i64) -> RecordedHook needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { ConfigurationError, std.sys.IoError, bsqlite.Error } {
@@ -45,11 +46,24 @@ fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_
     if event.kind == .Answer || event.kind == .SessionEnd {
         distill_session(configuration, event, now_in_seconds)?
         if event.kind == .SessionEnd && configuration.review_is_on && etch.review.review_cli(event.agent).is_some() { start_review(configuration, event.session_id, event.project, event.agent) }
-        return RecordedHook { session_index: "", cleanup: .None, unmeasured: .Some(SessionProject { configuration: move configuration, project: event.project.clone() }) }
+        return RecordedHook { session_index: "", prompt_reply: "", cleanup: .None, unmeasured: .Some(SessionProject { configuration: move configuration, project: event.project.clone() }) }
+    }
+    if event.kind == .Prompt {
+        let reply = first_prompt_reply(request.agent, configuration, event) catch {
+            std.sys.IoError { kind } => {
+                log_error("hook ${request.event_name}: prompt context file error ${kind}")
+                ""
+            }
+            error => {
+                log_error("hook ${request.event_name}: prompt context database error ${error}")
+                ""
+            }
+        }
+        return RecordedHook { session_index: "", prompt_reply: reply, cleanup: .None, unmeasured: .None }
     }
     if event.kind != .SessionStart { return nothing_to_reply() }
 
     let session_index = read_session_index(configuration, event.project)?
 
-    RecordedHook { session_index: session_index, cleanup: .Some(move configuration), unmeasured: .None }
+    RecordedHook { session_index: session_index, prompt_reply: "", cleanup: .Some(move configuration), unmeasured: .None }
 }

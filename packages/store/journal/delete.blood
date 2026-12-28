@@ -6,6 +6,7 @@ const NANOSECONDS_PER_SECOND: i64 = 1000000000
 
 pub fn delete_session_journal(folder: str, session_id: str) needs { std.sys.Fs } fails { std.sys.IoError } {
     remove_if_present(journal_path(folder, session_id))?
+    remove_if_present(prompted_path(folder, session_id))?
 }
 
 pub fn delete_journals_before(folder: str, seconds: i64) -> u64 needs { std.sys.Fs } fails { std.sys.IoError } {
@@ -15,6 +16,7 @@ pub fn delete_journals_before(folder: str, seconds: i64) -> u64 needs { std.sys.
         let modified_at_in_seconds = std.sys.Fs.stat(path)?.modified.ns / NANOSECONDS_PER_SECOND
         if modified_at_in_seconds >= seconds { continue }
         remove_if_present(path)?
+        remove_if_present(prompted_path_of_journal(path))?
         deleted += 1
     }
 

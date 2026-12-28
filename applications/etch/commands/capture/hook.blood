@@ -20,6 +20,7 @@ pub fn run_hook(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, s
     let captured = etch.capture.read_hook(request.agent, request.event_name, read_hook_input(), now_in_seconds)
     let recorded = record_hook(request, captured, now_in_seconds)
     print_hook_reply(request.agent, captured.event.kind, recorded.session_index)
+    print_prompt_reply(recorded.prompt_reply)
     clean_up_after_reply(recorded.cleanup, now_in_seconds)
     // only a finished turn or session opens the model, a tool call hook never does
     if recorded.unmeasured is .Some(finished) { fill_project_vectors(finished.configuration, finished.project, VECTORS_PER_CALL) }
