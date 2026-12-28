@@ -1,7 +1,7 @@
 namespace etch.mcp
 
 // the pieces an excerpt is built from: sentences and lines
-fn split_fragments(text: str) -> Vec<str> {
+pub fn split_fragments(text: str) -> Vec<str> {
     let fragments: Vec<str> = []
     let start: u64 = 0
 

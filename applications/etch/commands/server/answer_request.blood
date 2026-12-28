@@ -62,7 +62,7 @@ fn run_context_tool(workspace: Workspace) -> str needs { std.sys.Clock, std.sys.
     defer bsqlite.Database.close(move database)
     let memories = etch.store.list_memories(mut database, .Some(workspace.project.clone()), .None, CONTEXT_MEMORY_LIMIT)?
 
-    etch.mcp.describe_hits(memories, [], [], "", etch.mcp.REPLY_BUDGET_IN_BYTES)
+    etch.mcp.describe_hits(memories, [], [], "", Map.new(), etch.mcp.REPLY_BUDGET_IN_BYTES)
 }
 
 fn run_history_tool(workspace: Workspace, memory_id: i64) -> str needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {

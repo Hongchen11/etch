@@ -3,16 +3,20 @@ namespace etch
 struct SearchHits {
     memories: Vec<etch.memory.Memory>
     revisions: Vec<etch.search.Revision>
+    closeness: Map<str, f64>
 }
 
 // a memory saved on purpose weighs more, and of two about one subject the newer comes first
-fn order_hits(configuration: Configuration, mut ranking: etch.search.Ranking, contenders: Vec<etch.memory.Memory>, limit: u64) -> SearchHits needs { std.sys.Fs, std.sys.Stdio } {
+fn order_hits(configuration: Configuration, mut ranking: etch.search.Ranking, contenders: Vec<etch.memory.Memory>, query: str, limit: u64) -> SearchHits needs { std.sys.Fs, std.sys.Stdio } {
     etch.search.lower_automatic(mut ranking, list_automatic_ids(contenders))
 
     let revisions = find_revisions(contenders, embed_memories(configuration, contenders))
     etch.search.raise_newer(mut ranking, revisions)
 
-    SearchHits { memories: pick_in_order(contenders, etch.search.pick_ids(ranking, revisions, limit)), revisions: revisions }
+    let memories = pick_in_order(contenders, etch.search.pick_ids(ranking, revisions, limit))
+    let closeness = measure_sentences(configuration, memories, query)
+
+    SearchHits { memories: memories, revisions: revisions, closeness: closeness }
 }
 
 fn list_automatic_ids(memories: Vec<etch.memory.Memory>) -> Vec<i64> {

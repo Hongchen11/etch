@@ -8,3 +8,7 @@
 The session index lists an automatic memory as if it were a week older. It drops one that no search ever returned once it is 60 days older than the newest memory of the project, so a paused project keeps its index. Nothing is deleted and search still finds it.
 
 `tools/meaning/dev` holds the development sets these rules are tuned on: `revisions.py` measures changed and look alike decisions, `crowded.py` a project whose memories share their words.
+
+## Which sentences of a memory are shown
+
+A reply holds at most 2400 bytes, so each memory is shown by the sentences that answer the question: those that share words with it, the one after them and, when the meaning model is installed, those close to it in meaning. The best hit is filled with whatever fits. The hits after it keep only their opening sentence and the sentences that answer, because agents report far more than they are asked about. `tools/meaning/dev/excerpts.py` measures it.
