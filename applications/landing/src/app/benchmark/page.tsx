@@ -3,15 +3,15 @@ import type { ReactNode } from "react";
 
 import { ClosestTable } from "@/components/benchmark/closest-table";
 import { MeasureGroups } from "@/components/benchmark/measure-groups";
+import { FaqSection } from "@/components/faq/faq-section";
 import { MorphText } from "@/components/motion/morph-text";
 import { RevealGroup } from "@/components/motion/reveal-group";
-import { TextLink } from "@/components/ui/text-link";
-import { MEASUREMENT, UNMEASURED_TOOLS } from "@/benchmark/summary";
-import { BENCHMARK_README_URL } from "@/content/site";
+import { MEASUREMENT } from "@/benchmark/summary";
+import { BENCHMARK_QUESTIONS } from "@/content/faq";
 
 export const metadata: Metadata = {
   title: "Benchmark",
-  description: "Latency, memory, installed size, tokens and recall of Etch next to other memory tools, including where they beat it.",
+  description: "How Etch compares with other memory tools on speed and size and tokens and recall including where they beat it.",
   alternates: { canonical: "/benchmark" },
 };
 
@@ -42,18 +42,7 @@ export default function BenchmarkPage(): ReactNode {
         </RevealGroup>
       </section>
 
-      <details className="group rounded-2xl border border-bone/10 px-5">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-sm">
-          What is not on this page
-          <span aria-hidden="true" className="text-xl text-ash transition-[rotate] duration-300 group-open:rotate-45">
-            +
-          </span>
-        </summary>
-        <p className="pb-5 text-xs leading-relaxed text-ash">
-          {UNMEASURED_TOOLS.length} more tools need an account or an API key, so they were not measured. Versions, method, raw results and every case where another tool beats Etch are in{" "}
-          <TextLink href={BENCHMARK_README_URL}>the benchmark README</TextLink>.
-        </p>
-      </details>
+      <FaqSection entries={BENCHMARK_QUESTIONS} />
     </main>
   );
 }

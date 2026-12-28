@@ -19,8 +19,8 @@ export function StripChart(properties: StripChartProperties): ReactNode {
         </span>
       </p>
       <ul>
-        {properties.measures.map((measure, position) => (
-          <StripRow key={measure.metricId} measure={measure} order={position * 2} />
+        {properties.measures.map((measure) => (
+          <StripRow key={measure.metricId} measure={measure} />
         ))}
       </ul>
     </>

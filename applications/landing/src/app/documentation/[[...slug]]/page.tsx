@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { MorphText, orderStyle } from "@/components/motion/morph-text";
+import { RevealChildren } from "@/components/motion/reveal-children";
 import { CopyPageButton } from "@/components/documentation/copy-page-button";
 import { documentationSource } from "@/documentation/source";
 
@@ -47,8 +48,10 @@ export default async function DocumentationRoute(properties: RouteProperties): P
       <DocsDescription className="morph" style={orderStyle(4)}>
         {page.data.description}
       </DocsDescription>
-      <DocsBody className="morph" style={orderStyle(7)}>
-        <Body components={defaultComponents} />
+      <DocsBody>
+        <RevealChildren key={page.url}>
+          <Body components={defaultComponents} />
+        </RevealChildren>
       </DocsBody>
     </DocsPage>
   );

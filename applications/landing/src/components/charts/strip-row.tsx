@@ -2,13 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 
-import { orderStyle } from "@/components/motion/morph-text";
+import { useReveal } from "@/components/motion/use-reveal";
 import { ETCH, formatBarText, listMeasuredBars, type MeasuredBar } from "@/benchmark/summary";
 import type { Measure } from "@/content/measures";
 
 type StripRowProperties = {
   measure: Measure;
-  order: number;
 };
 
 type Dot = {
@@ -35,6 +34,7 @@ function nameLeaders(names: string[]): string {
 
 export function StripRow(properties: StripRowProperties): ReactNode {
   const [activeValue, setActiveValue] = useState<number | null>(null);
+  const { elementReference, isRevealed } = useReveal<HTMLLIElement>();
   const { measure } = properties;
   const bars = listMeasuredBars(measure.metricId);
   const dots = groupByValue(bars);
@@ -50,7 +50,8 @@ export function StripRow(properties: StripRowProperties): ReactNode {
   const shareOf = (value: number) => (maximum === 0 ? 0 : (value / maximum) * 100);
 
   return (
-    <li className="morph grid gap-x-10 gap-y-3 border-t border-line py-7 md:grid-cols-[14rem_1fr]" style={orderStyle(properties.order)}>
+    <li ref={elementReference} data-reveal={isRevealed ? "shown" : "waiting"} className="border-t border-line">
+      <div className="morph grid gap-x-10 gap-y-3 py-7 md:grid-cols-[14rem_1fr]">
       <div>
         <h3 className="text-[15px]">{measure.label}</h3>
         <p className="mt-1 text-xs text-ash">
@@ -101,6 +102,7 @@ export function StripRow(properties: StripRowProperties): ReactNode {
               </p>
             ))}
         </div>
+      </div>
       </div>
     </li>
   );

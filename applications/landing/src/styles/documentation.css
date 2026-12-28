@@ -43,8 +43,35 @@
 }
 
 #nd-page > h1 {
-  font-size: 2.5rem;
+  font-size: clamp(2.75rem, 6vw, 3.5rem);
   line-height: 1;
+}
+
+#nd-page > p {
+  font-size: 1.125rem;
+}
+
+#nd-page .prose {
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+#nd-page .prose h2 {
+  font-size: 2.25rem;
+  line-height: 1.15;
+}
+
+#nd-page .prose h3 {
+  font-size: 1.625rem;
+}
+
+#nd-page .prose :is(pre, table) {
+  font-size: 0.875rem;
+}
+
+#nd-sidebar a,
+#nd-toc a {
+  font-size: 0.9375rem;
 }
 
 #nd-sidebar {

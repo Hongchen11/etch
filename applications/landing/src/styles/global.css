@@ -39,8 +39,8 @@ h3 {
 
 .hero-shade {
   background:
-    radial-gradient(48% 36% at 50% 48%, rgb(11 8 9 / 0.72), transparent),
-    linear-gradient(to bottom, rgb(11 8 9 / 0.55), transparent 30%, transparent 68%, var(--color-night));
+    radial-gradient(58% 42% at 50% 50%, rgb(11 8 9 / 0.74), transparent),
+    linear-gradient(to bottom, rgb(11 8 9 / 0.4), transparent 30%);
 }
 
 .dissolve {

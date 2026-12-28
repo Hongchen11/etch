@@ -59,16 +59,43 @@ details[open]::details-content {
     scroll-behavior: smooth;
   }
 
-  html:not([data-seen]) .morph,
-  [data-replay] .morph {
+  .morph {
     animation: morph 800ms var(--ease-arrive) both;
     animation-delay: calc(var(--order, 0) * 55ms);
   }
 
-  html:not([data-seen]) [data-reveal="waiting"] .morph {
-    animation: none;
-    opacity: 0;
-    filter: blur(10px);
+  [data-reveal="shown"] .secret {
+    animation: leave 400ms var(--ease-arrive) both;
+    animation-delay: calc(var(--order, 0) * 55ms);
+  }
+
+  [data-reveal="shown"] .strike {
+    animation: draw 600ms var(--ease-arrive) both;
+    animation-delay: calc(var(--order, 0) * 55ms);
+  }
+
+  [data-reveal="shown"] .dimmed {
+    animation: dim 600ms var(--ease-arrive) both;
+    animation-delay: calc(var(--order, 0) * 55ms);
+  }
+
+  @media (scripting: enabled) {
+    [data-reveal="waiting"] .morph {
+      animation: none;
+      opacity: 0;
+    }
+
+    [data-reveal-children] > * {
+      opacity: 0;
+    }
+
+    [data-reveal-children] > [data-shown] {
+      animation: morph 800ms var(--ease-arrive) both;
+    }
+  }
+
+  .drift {
+    animation: drift 24s ease-out both;
   }
 
   .swap {
@@ -87,6 +114,12 @@ details[open]::details-content {
   }
 }
 
+@keyframes drift {
+  from {
+    scale: 1.08;
+  }
+}
+
 @keyframes morph {
   from {
     opacity: 0;
@@ -97,5 +130,29 @@ details[open]::details-content {
     opacity: 1;
     filter: blur(0);
     scale: 1;
+  }
+}
+
+@keyframes leave {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+
+@keyframes draw {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes dim {
+  from {
+    opacity: 1;
+    color: var(--color-bone);
   }
 }

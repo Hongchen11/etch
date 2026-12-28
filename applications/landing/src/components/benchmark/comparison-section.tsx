@@ -16,11 +16,13 @@ export function ComparisonSection(): ReactNode {
         <h2 id="comparison-title" className="font-display text-[36px] leading-tight sm:text-[52px]">
           <MorphText text={`Measured against ${OTHER_TOOL_COUNT} others.`} />
         </h2>
-        <p className="mt-4 mb-14 max-w-md leading-relaxed text-ash">
+        <p className="mt-4 mb-14 max-w-md text-base leading-relaxed text-ash">
           <MorphText text="Including the places where Etch loses." startOrder={5} />
         </p>
-        <StripChart measures={HOME_MEASURES} />
-        <p className="border-t border-line pt-6 text-xs leading-relaxed text-ash">
+      </RevealGroup>
+      <StripChart measures={HOME_MEASURES} />
+      <RevealGroup>
+        <p className="morph border-t border-line pt-6 text-xs leading-relaxed text-ash">
           Measured {MEASUREMENT.date} on one machine. <TextLink href="/benchmark">See the full benchmark</TextLink>
         </p>
       </RevealGroup>

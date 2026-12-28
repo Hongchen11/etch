@@ -9,7 +9,7 @@ import { AGENT_PROMPT } from "@/content/site";
 
 export function AgentPrompt(): ReactNode {
   const { status, copyText } = useCopy(AGENT_PROMPT);
-  const label = status === "Copied" ? "Copied, paste it to your agent" : status || "Copy a prompt for your agent";
+  const label = status || "Copy for agent";
 
   return (
     <button type="button" onClick={copyText} className="inline-flex min-h-12 cursor-pointer items-center gap-3 rounded-full bg-bone px-6 text-[13px] font-medium text-night hover:bg-white">

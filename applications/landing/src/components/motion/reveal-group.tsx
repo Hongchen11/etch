@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+
+import { useReveal } from "@/components/motion/use-reveal";
 
 type RevealGroupProperties = {
   children: ReactNode;
@@ -8,32 +10,10 @@ type RevealGroupProperties = {
 };
 
 export function RevealGroup(properties: RevealGroupProperties): ReactNode {
-  const elementReference = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"idle" | "waiting" | "shown">("idle");
-
-  useEffect(() => {
-    const element = elementReference.current;
-
-    if (!element || element.getBoundingClientRect().top < window.innerHeight * 0.85) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-
-        setState("shown");
-        observer.disconnect();
-      },
-      { rootMargin: "0px 0px -15% 0px" },
-    );
-
-    setState("waiting");
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, []);
+  const { elementReference, isRevealed } = useReveal<HTMLDivElement>();
 
   return (
-    <div ref={elementReference} data-reveal={state} className={properties.className}>
+    <div ref={elementReference} data-reveal={isRevealed ? "shown" : "waiting"} className={properties.className}>
       {properties.children}
     </div>
   );
