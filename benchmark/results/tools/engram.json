@@ -24,9 +24,9 @@
     "hits_in_top_5": 32,
     "recall_at_5": 0.889,
     "right_memory_first": 26,
-    "tokens_per_search": 1069,
+    "tokens_per_search": 1071,
     "misses": ["q05", "q09", "q27", "q35"],
-    "rows": [{"id": "q01", "hit": true, "rank": 1, "tokens": 1157}, {"id": "q02", "hit": true, "rank": 3, "tokens": 1148}, {"id": "q03", "hit": true, "rank": 1, "tokens": 1146}, {"id": "q04", "hit": true, "rank": 1, "tokens": 711}, {"id": "q05", "hit": false, "rank": null, "tokens": 1146}, {"id": "q06", "hit": true, "rank": 1, "tokens": 1098}, {"id": "q07", "hit": true, "rank": 1, "tokens": 945}, {"id": "q08", "hit": true, "rank": 1, "tokens": 1003}, {"id": "q09", "hit": false, "rank": null, "tokens": 1059}, {"id": "q10", "hit": true, "rank": 2, "tokens": 1022}, {"id": "q11", "hit": true, "rank": 1, "tokens": 1001}, {"id": "q12", "hit": true, "rank": 1, "tokens": 1135}, {"id": "q13", "hit": true, "rank": 1, "tokens": 1103}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1097}, {"id": "q15", "hit": true, "rank": 4, "tokens": 1121}, {"id": "q16", "hit": true, "rank": 1, "tokens": 1210}, {"id": "q17", "hit": true, "rank": 1, "tokens": 1156}, {"id": "q18", "hit": true, "rank": 2, "tokens": 1194}, {"id": "q19", "hit": true, "rank": 1, "tokens": 973}, {"id": "q20", "hit": true, "rank": 5, "tokens": 1025}, {"id": "q21", "hit": true, "rank": 5, "tokens": 1156}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1071}, {"id": "q23", "hit": true, "rank": 1, "tokens": 1071}, {"id": "q24", "hit": true, "rank": 1, "tokens": 1079}, {"id": "q25", "hit": true, "rank": 1, "tokens": 1122}, {"id": "q26", "hit": true, "rank": 1, "tokens": 1062}, {"id": "q27", "hit": false, "rank": null, "tokens": 1059}, {"id": "q28", "hit": true, "rank": 1, "tokens": 1110}, {"id": "q29", "hit": true, "rank": 1, "tokens": 1103}, {"id": "q30", "hit": true, "rank": 1, "tokens": 1067}, {"id": "q31", "hit": true, "rank": 1, "tokens": 1031}, {"id": "q32", "hit": true, "rank": 1, "tokens": 1075}, {"id": "q33", "hit": true, "rank": 1, "tokens": 975}, {"id": "q34", "hit": true, "rank": 1, "tokens": 1033}, {"id": "q35", "hit": false, "rank": null, "tokens": 1026}, {"id": "q36", "hit": true, "rank": 1, "tokens": 982}]
+    "rows": [{"id": "q01", "hit": true, "rank": 1, "tokens": 1160}, {"id": "q02", "hit": true, "rank": 3, "tokens": 1157}, {"id": "q03", "hit": true, "rank": 1, "tokens": 1157}, {"id": "q04", "hit": true, "rank": 1, "tokens": 717}, {"id": "q05", "hit": false, "rank": null, "tokens": 1143}, {"id": "q06", "hit": true, "rank": 1, "tokens": 1097}, {"id": "q07", "hit": true, "rank": 1, "tokens": 941}, {"id": "q08", "hit": true, "rank": 1, "tokens": 1000}, {"id": "q09", "hit": false, "rank": null, "tokens": 1067}, {"id": "q10", "hit": true, "rank": 2, "tokens": 1031}, {"id": "q11", "hit": true, "rank": 1, "tokens": 1011}, {"id": "q12", "hit": true, "rank": 1, "tokens": 1141}, {"id": "q13", "hit": true, "rank": 1, "tokens": 1109}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1106}, {"id": "q15", "hit": true, "rank": 4, "tokens": 1131}, {"id": "q16", "hit": true, "rank": 1, "tokens": 1213}, {"id": "q17", "hit": true, "rank": 1, "tokens": 1156}, {"id": "q18", "hit": true, "rank": 2, "tokens": 1196}, {"id": "q19", "hit": true, "rank": 1, "tokens": 970}, {"id": "q20", "hit": true, "rank": 5, "tokens": 1026}, {"id": "q21", "hit": true, "rank": 5, "tokens": 1160}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1066}, {"id": "q23", "hit": true, "rank": 1, "tokens": 1079}, {"id": "q24", "hit": true, "rank": 1, "tokens": 1084}, {"id": "q25", "hit": true, "rank": 1, "tokens": 1130}, {"id": "q26", "hit": true, "rank": 1, "tokens": 1060}, {"id": "q27", "hit": false, "rank": null, "tokens": 1057}, {"id": "q28", "hit": true, "rank": 1, "tokens": 1109}, {"id": "q29", "hit": true, "rank": 1, "tokens": 1107}, {"id": "q30", "hit": true, "rank": 1, "tokens": 1061}, {"id": "q31", "hit": true, "rank": 1, "tokens": 1039}, {"id": "q32", "hit": true, "rank": 1, "tokens": 1080}, {"id": "q33", "hit": true, "rank": 1, "tokens": 968}, {"id": "q34", "hit": true, "rank": 1, "tokens": 1026}, {"id": "q35", "hit": false, "rank": null, "tokens": 1030}, {"id": "q36", "hit": true, "rank": 1, "tokens": 981}]
   },
   "session_start": {
     "hooks": 2,
@@ -82,30 +82,30 @@
   ],
   "complete": true,
   "latency": {
-    "prompt": {"agent_waits": {"p50_ms": 59.24, "p95_ms": 63.35, "runs": 200}, "all_processes": {"p50_ms": 59.24, "p95_ms": 63.35, "runs": 200}},
-    "session_start": {"agent_waits": {"p50_ms": 80.62, "p95_ms": 87.69, "runs": 200}, "all_processes": {"p50_ms": 80.62, "p95_ms": 87.69, "runs": 200}},
-    "search": {"agent_waits": {"p50_ms": 4.99, "p95_ms": 5.79, "runs": 200}, "all_processes": {"p50_ms": 4.99, "p95_ms": 5.79, "runs": 200}}
+    "prompt": {"agent_waits": {"p50_ms": 59.24, "p95_ms": 60.83, "runs": 200}, "all_processes": {"p50_ms": 59.24, "p95_ms": 60.84, "runs": 200}},
+    "session_start": {"agent_waits": {"p50_ms": 81.24, "p95_ms": 84.7, "runs": 200}, "all_processes": {"p50_ms": 81.24, "p95_ms": 84.7, "runs": 200}},
+    "search": {"agent_waits": {"p50_ms": 4.93, "p95_ms": 5.82, "runs": 200}, "all_processes": {"p50_ms": 4.93, "p95_ms": 5.82, "runs": 200}}
   },
   "activity": {
-    "load": {"median": 2.21, "highest": 3.23},
-    "read_mb_per_s": {"median": 0.01, "highest": 1.45},
-    "written_mb_per_s": {"median": 1.76, "highest": 7.34}
+    "load": {"median": 2.29, "highest": 2.89},
+    "read_mb_per_s": {"median": 0.0, "highest": 0.06},
+    "written_mb_per_s": {"median": 1.49, "highest": 6.74}
   },
   "quiet": true,
   "memory_while_used": {
-    "megabytes": 37.0,
-    "processes": [{"command": "engram serve", "megabytes": 17.9}, {"command": "engram mcp", "megabytes": 19.1}]
+    "megabytes": 37.1,
+    "processes": [{"command": "engram serve", "megabytes": 17.9}, {"command": "engram mcp", "megabytes": 19.2}]
   },
   "memory_after_idle": {
-    "megabytes": 32.4,
-    "processes": [{"command": "engram serve", "megabytes": 15.6}, {"command": "engram mcp", "megabytes": 16.7}],
+    "megabytes": 32.1,
+    "processes": [{"command": "engram serve", "megabytes": 15.4}, {"command": "engram mcp", "megabytes": 16.7}],
     "idle_seconds": 300
   },
   "installed_bytes": 23535616,
   "disk_breakdown": {
     "prefix/bin": 23388160,
     "prefix/plugin": 126976,
-    "home/.engram": 5091328,
+    "home/.engram": 5074944,
     "home/.cache": 12288
   }
 }

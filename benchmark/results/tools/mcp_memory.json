@@ -74,21 +74,21 @@
   ],
   "complete": true,
   "latency": {
-    "search": {"agent_waits": {"p50_ms": 2.93, "p95_ms": 4.74, "runs": 200}, "all_processes": {"p50_ms": 2.93, "p95_ms": 4.74, "runs": 200}}
+    "search": {"agent_waits": {"p50_ms": 2.99, "p95_ms": 4.55, "runs": 200}, "all_processes": {"p50_ms": 2.99, "p95_ms": 4.55, "runs": 200}}
   },
   "activity": {
-    "load": {"median": 2.21, "highest": 3.23},
-    "read_mb_per_s": {"median": 0.01, "highest": 1.45},
-    "written_mb_per_s": {"median": 1.76, "highest": 7.34}
+    "load": {"median": 2.29, "highest": 2.89},
+    "read_mb_per_s": {"median": 0.0, "highest": 0.06},
+    "written_mb_per_s": {"median": 1.49, "highest": 6.74}
   },
   "quiet": true,
   "memory_while_used": {
-    "megabytes": 50.4,
-    "processes": [{"command": "node index.js", "megabytes": 50.4}]
+    "megabytes": 53.2,
+    "processes": [{"command": "node index.js", "megabytes": 53.2}]
   },
   "memory_after_idle": {
-    "megabytes": 50.4,
-    "processes": [{"command": "node index.js", "megabytes": 50.4}],
+    "megabytes": 53.2,
+    "processes": [{"command": "node index.js", "megabytes": 53.2}],
     "idle_seconds": 300
   },
   "installed_bytes": 26812416,
