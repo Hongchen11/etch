@@ -10,6 +10,7 @@ fn collect_decisions(events: Vec<etch.memory.Event>, mut drafts: Vec<etch.memory
         if events[index].body.len() > LONGEST_DECIDING_PROMPT_IN_BYTES { continue }
 
         for sentence in split_sentences(remove_pasted_text(events[index].body)) {
+            if is_log_line(std.text.lower(sentence)) { break }
             let .Some(decision) = read_decision(sentence) else { continue }
             push_draft(mut drafts, build_draft(.Decision, summarize_title("decision: ", decision), sentence, events[index]))
         }

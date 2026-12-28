@@ -62,7 +62,7 @@ fn write_version(mut database: bsqlite.Database, project: str, draft: etch.memor
 
 // a distilled draft never brings back what was already replaced
 fn keep_distilled_draft(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, created_at_in_seconds: i64) -> bool needs { std.sys.Fs } fails { bsqlite.Error } {
-    if was_already_stored(mut database, project, draft)? { return false }
+    if was_already_stored(mut database, project, draft)? || states_stored_fact(mut database, project, draft)? { return false }
 
     write_version(mut database, project, draft, created_at_in_seconds)?.is_new
 }

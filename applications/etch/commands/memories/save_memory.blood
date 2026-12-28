@@ -13,7 +13,7 @@ fn save_memory(mut database: bsqlite.Database, project: str, draft: etch.memory.
     let written = etch.store.save_written_memory(mut database, project, draft, replaces, now_in_seconds)?
     let replaced: Vec<etch.memory.Memory> = []
     if written.is_new || replaces.is_some() { replaced = etch.store.list_replaced_by(mut database, written.id)? }
-    let related = etch.store.list_related_memories(mut database, project, draft, written.id, RELATED_REPLY_LIMIT)?
+    let related = etch.store.find_possible_conflicts(mut database, project, draft, written.id, RELATED_REPLY_LIMIT)?
 
     .Saved { id: written.id, is_new: written.is_new, replaced: replaced, related: related }
 }

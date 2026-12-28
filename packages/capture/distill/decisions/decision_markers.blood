@@ -33,6 +33,8 @@ fn decision_markers() -> Vec<DecisionMarker> {
         marker("decidimos ", ""), marker("hemos decidido ", ""), marker("vamos a usar ", "usar "), marker("mejor usemos ", "usar "),
         marker("vamos con ", "usar "), marker("nos quedamos con ", "usar "), marker("optamos por ", "usar "), marker("elegimos ", "usar "),
         marker("cambio de planes", ""), marker("definimos que ", ""), marker("let's standardize on ", "use "), marker("lets standardize on ", "use "),
+        marker("we went with ", "use "), marker("we agreed to ", ""), marker("decided: ", ""), marker("settled: ", ""), marker("quedamos en que ", ""), marker("acordamos que ", ""),
+        marker("ficou decidido que ", ""), marker("vamos usar ", "usar "), marker("escolhemos ", "usar "), marker("vamos com ", "usar "), marker("resolvimos ", ""), marker("settled on ", "use "), marker("we are moving to ", "switch to "), marker("we're moving to ", "switch to "),
         weak_marker("actually make ", "make ", [", not ", " instead"]),
         weak_marker("let's drop ", "drop ", [" keep the ", " keep it ", " use "]),
     ]

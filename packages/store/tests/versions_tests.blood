@@ -134,7 +134,7 @@ test "an import skips a title that has any version" {
     }
 }
 
-test "related memories include what replaced a restated version" {
+test "possible conflicts include what replaced a restated version" {
     provide { std.sys.Host } {
         let store = open_temporary_store()?
         defer close_temporary_store(move store)
@@ -144,6 +144,6 @@ test "related memories include what replaced a restated version" {
         let restated = decision("queue runs on bullmq", "redis")
         let written = save_written_memory(mut store.database, PROJECT, restated, .None, 20)?
 
-        assert titles(list_related_memories(mut store.database, PROJECT, restated, written.id, 3)?) == ["pg-boss handles background work"]
+        assert titles(find_possible_conflicts(mut store.database, PROJECT, restated, written.id, 3)?) == ["pg-boss handles background work"]
     }
 }

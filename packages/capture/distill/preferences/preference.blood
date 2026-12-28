@@ -20,15 +20,23 @@ fn join_corrections(prompt: str) -> str {
     let rules: Vec<str> = []
 
     for sentence in split_sentences(prompt) {
+        if is_log_line(std.text.lower(sentence)) { break }
         if is_lasting_rule(sentence) { rules.push(sentence.clone()) }
     }
 
     std.text.join(rules, " ")
 }
 
-// a stated decision is stored on its own, and a one-off request is not stored
+// a stated decision is stored on its own, a one-off request or a complaint is not stored
 fn is_lasting_rule(sentence: str) -> bool {
-    is_correction(sentence) && !is_one_off(sentence) && !is_explanation_request(std.text.lower(sentence)) && read_decision(sentence).is_none()
+    let lowered = std.text.lower(sentence)
+    if !is_correction(sentence) || lowered.contains("?") || has_doubt(lowered) || quotes_someone(lowered) { return false }
+
+    !is_one_off(sentence) && !is_explanation_request(lowered) && read_decision(sentence).is_none()
+}
+
+fn quotes_someone(lowered: str) -> bool {
+    contains_any(lowered, [" says", " said", " dice", " dijo", " say ", " diz ", " disse"])
 }
 
 // the goal leaves out the rules that are already stored as preferences
@@ -42,29 +50,4 @@ fn drop_corrections(prompt: str) -> str {
     if kept.len() == sentences.len() { return prompt.clone() }
 
     std.text.join(kept, " ")
-}
-
-fn is_correction(prompt: str) -> bool {
-    let words = normalize_words(prompt)
-    if words.starts_with(" no ") || words.starts_with(" no, ") || words.starts_with(" stop ") { return true }
-
-    let markers: Vec<str> = [" always ", " never ", " from now on ", " from now on, ", " going forward ", " instead of ", " i prefer ", " stop using ", " stop doing ", " do not ", " siempre ", " nunca ", " no uses ", " no usar ", " nada de ", " de ahora en ", " a partir de ahora ", " en vez de ", " en lugar de ", " prefiero ", " dejá de ", " deja de "]
-    for marker in markers {
-        if words.contains(marker) { return true }
-    }
-
-    forbids_something(words)
-}
-
-fn forbids_something(words: str) -> bool {
-    if words.contains(" don't know ") || words.contains(" don't understand ") || words.contains(" don't see ") { return false }
-
-    words.contains(" don't ")
-}
-
-fn normalize_words(prompt: str) -> str {
-    let spaced = std.text.lower(prompt).replace("\n", " ").replace(".", " ").replace("!", " ").replace("?", " ")
-    let words: str = " $spaced "
-
-    words
 }
