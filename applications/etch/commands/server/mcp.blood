@@ -13,9 +13,11 @@ pub fn run_mcp(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, st
 fn serve_requests(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { UsageError, ConfigurationError, std.sys.IoError } {
     let workspace = open_workspace(parse_command(arguments, [])?)?
     let pending = std.bytes.Bytes.new()
+    // a client that never says who it is counts as Claude Code, like a hook without --agent
+    let agent: etch.memory.Agent = .ClaudeCode
 
     while std.sys.Stdio.read_in(mut pending)? > 0 {
-        pending = answer_complete_lines(workspace, move pending)?
+        pending = answer_complete_lines(workspace, mut agent, move pending)?
         if pending.len() > LONGEST_REQUEST_IN_BYTES { pending.clear() }
     }
 
@@ -23,12 +25,12 @@ fn serve_requests(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env,
 }
 
 // returns the unfinished line that is left for the next read
-fn answer_complete_lines(workspace: Workspace, move pending: std.bytes.Bytes) -> std.bytes.Bytes needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+fn answer_complete_lines(workspace: Workspace, mut agent: etch.memory.Agent, move pending: std.bytes.Bytes) -> std.bytes.Bytes needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
     let start: u64 = 0
 
     for position in 0..pending.len() {
         if pending.view_of()[position] != '\n' { continue }
-        answer_line(workspace, std.text.from_utf8_lossy(pending.view_of()[start..position]))?
+        answer_line(workspace, mut agent, std.text.from_utf8_lossy(pending.view_of()[start..position]))?
         start = position + 1
     }
     if start == 0 { return pending }
@@ -38,11 +40,18 @@ fn answer_complete_lines(workspace: Workspace, move pending: std.bytes.Bytes) ->
     rest
 }
 
-fn answer_line(workspace: Workspace, line: str) needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+fn answer_line(workspace: Workspace, mut agent: etch.memory.Agent, line: str) needs { std.sys.Clock, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
     if line.trim().is_empty() { return }
 
-    let reply = answer_request(workspace, etch.mcp.parse_request(line.trim()))
+    let request = etch.mcp.parse_request(line.trim())
+    remember_client_agent(request, mut agent)
+    let reply = answer_request(workspace, agent, request)
     if reply.is_empty() { return }
 
     let _ = std.sys.Stdio.write_out_or_broken_pipe(std.bytes.of_str("$reply\n").view_of())?
+}
+
+fn remember_client_agent(request: etch.mcp.Request, mut agent: etch.memory.Agent) {
+    let .Initialize { client_name, .. } = request else { return }
+    if etch.mcp.identify_client_agent(client_name) is .Some(known) { agent = known }
 }

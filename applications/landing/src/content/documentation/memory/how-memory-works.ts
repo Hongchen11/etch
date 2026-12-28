@@ -16,6 +16,8 @@ export const HOW_MEMORY_WORKS_PAGE: DocumentationPage = {
       ["preference", "A correction you typed."],
       ["decision", "Saved on purpose, by you or the agent."],
     ]),
+    heading("Change"),
+    paragraph("A newer decision on the same topic replaces the old one. Only the current one is served, and the old one stays as history in `etch show`."),
     heading("Store"),
     paragraph("Memories go into one SQLite file. Journals are deleted after 7 days."),
     heading("Recall"),

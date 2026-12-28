@@ -1,0 +1,14 @@
+namespace etch.mcp
+
+// clients name themselves in initialize, such as claude-code or codex-mcp-client
+pub fn identify_client_agent(client_name: str) -> Option<etch.memory.Agent> {
+    let name = std.text.lower(client_name)
+    let agents: Vec<etch.memory.Agent> = [.ClaudeCode, .Codex, .Cursor, .Gemini, .Opencode]
+
+    for agent in agents {
+        let marker: str = if agent == .ClaudeCode { "claude" } else { etch.memory.agent_name(agent) }
+        if name.contains(marker) { return .Some(agent) }
+    }
+
+    .None
+}

@@ -15,7 +15,7 @@ fn is_json_line(reply: str) -> bool {
 
 test "the handshake initializes, lists the tools and calls one" {
     let hello = "{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\"}}"
-    assert parse_request(hello) == .Initialize { id: "0", protocol_version: "2025-06-18" }
+    assert parse_request(hello) == .Initialize { id: "0", protocol_version: "2025-06-18", client_name: "" }
 
     let initialized = render_initialized("0", "2025-06-18", "0.1.0")
     let listed = render_tool_list("1")
@@ -38,9 +38,22 @@ test "errors, pongs and tool failures are one line of JSON" {
     assert is_json_line(render_tool_failure("4", "line one\nline two"))
 }
 
-test "the tool definitions stay under 200 tokens" {
-    assert tool_definitions().len() / 4 < 200
+test "instructions and tool definitions stay near 300 tokens" {
+    assert (server_instructions().len() + tool_definitions().len()) / 4 <= 300
     assert is_json_line(tool_definitions())
+}
+
+test "initialize sends the instructions" {
+    assert render_initialized("0", "2025-06-18", "0.1.0").contains("\"instructions\":\"Etch is this project's memory")
+}
+
+test "a client is recognised by its name" {
+    assert identify_client_agent("claude-code") == .Some(.ClaudeCode)
+    assert identify_client_agent("codex-mcp-client") == .Some(.Codex)
+    assert identify_client_agent("cursor-vscode") == .Some(.Cursor)
+    assert identify_client_agent("gemini-cli-mcp-client") == .Some(.Gemini)
+    assert identify_client_agent("opencode") == .Some(.Opencode)
+    assert identify_client_agent("some-editor") == .None
 }
 
 test "a memory renders as id, kind, title, age and body" {
@@ -58,7 +71,20 @@ test "a memory age uses its largest whole unit" {
     assert describe_memories([memory], 1_000 + 7_200).contains("(2h ago)")
 }
 
-test "saving reports the new id or the duplicate" {
-    assert describe_saved_memory(.Some(5)) == "saved #5"
-    assert describe_saved_memory(.None).contains("already exists")
+test "saving reports what it replaced and what looks similar" {
+    let old = sample_memory()
+
+    assert describe_saved_memory(5, true, [], []) == "saved #5"
+    assert describe_saved_memory(5, false, [], []) == "already saved as #5"
+    assert describe_saved_memory(5, true, [old.clone()], []) == "saved #5, replaced #12: cart \"dupes\""
+    assert describe_saved_memory(5, true, [], [old.clone()]).contains("#12 cart")
+}
+
+test "a search hit names what it replaced" {
+    let old = sample_memory()
+    old.superseded_by = .Some(20)
+    let current = sample_memory()
+    current.id = 20
+
+    assert describe_search_hits([current], [old], 1_000).ends_with("\nreplaces #12: cart \"dupes\"")
 }

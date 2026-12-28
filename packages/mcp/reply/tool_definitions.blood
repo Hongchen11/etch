@@ -1,6 +1,10 @@
 namespace etch.mcp
 
-// the agent pays for this text in every session, a test keeps it under 200 tokens
+// the agent pays for both texts in every session, a test keeps them near 300 tokens
+pub fn server_instructions() -> str {
+    "Etch is this project's memory, shared with other agents. As soon as a decision, preference or non-obvious fix is settled, call etch_save without being asked, even for a one-line remark. Skip what the code already says. When one changes, save the new value with replaces: the old id. Search before deciding."
+}
+
 pub fn tool_definitions() -> str {
-    r#"[{"name":"etch_search","description":"Search past memories before debugging or deciding.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}},{"name":"etch_save","description":"Save a settled decision, preference or fix. replaces: id it outdates.","inputSchema":{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string"},"kind":{"enum":["goal","fix","preference","decision"]},"replaces":{"type":"integer"}},"required":["title","body"]}},{"name":"etch_context","description":"List newest memories to catch up.","inputSchema":{"type":"object"}}]"#
+    r#"[{"name":"etch_search","description":"Search project memory before debugging or deciding.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}},{"name":"etch_save","description":"Save a settled decision, preference or non-obvious fix. The title states the current value.","inputSchema":{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string","description":"why"},"kind":{"enum":["goal","fix","preference","decision"]},"replaces":{"type":"integer","description":"id of the memory this outdates"}},"required":["title","body"]}},{"name":"etch_context","description":"List newest memories to catch up.","inputSchema":{"type":"object"}}]"#
 }

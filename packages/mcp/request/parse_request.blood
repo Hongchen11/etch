@@ -55,7 +55,11 @@ fn read_call(id: str, method: str, params: Option<std.json.Cursor>) -> Request f
 
 fn read_initialize(id: str, params: Option<std.json.Cursor>) -> Request fails { std.json.Bad } {
     let protocol_version = ""
-    if params is .Some(fields) { protocol_version = fields.opt_str("protocolVersion")? ?? "" }
+    let client_name = ""
+    if params is .Some(fields) {
+        protocol_version = fields.opt_str("protocolVersion")? ?? ""
+        if fields.get_field("clientInfo")? is .Some(client) { client_name = client.opt_str("name")? ?? "" }
+    }
 
-    .Initialize { id: id.clone(), protocol_version: protocol_version }
+    .Initialize { id: id.clone(), protocol_version: protocol_version, client_name: client_name }
 }

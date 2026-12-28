@@ -1,15 +1,70 @@
 namespace etch.store
 
-pub fn delete_memory(mut database: bsqlite.Database, id: i64) -> bool needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    let parameters: Vec<bsqlite.OwnedVal> = [.Int(id)]
-    let _ = execute_waiting_for_lock(mut database, "UPDATE memories SET superseded_by = NULL WHERE superseded_by = ?", parameters.view_of())?
+// returns the ids that are current again, or nothing when there was no such memory
+pub fn delete_memory(mut database: bsqlite.Database, id: i64) -> Option<Vec<i64>> needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    execute(mut database, "BEGIN IMMEDIATE")?
 
-    execute_waiting_for_lock(mut database, "DELETE FROM memories WHERE id = ?", parameters.view_of())? > 0
+    match (try delete_and_relink(mut database, id)) {
+        .Ok(restored_ids) => {
+            execute(mut database, "COMMIT")?
+            restored_ids
+        }
+        .Err(error) => {
+            execute(mut database, "ROLLBACK")?
+            fail error
+        }
+    }
 }
 
 pub fn delete_session(mut database: bsqlite.Database, session_id: str) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(session_id)]
-    let _ = execute_waiting_for_lock(mut database, "UPDATE memories SET superseded_by = NULL WHERE superseded_by IN (SELECT id FROM memories WHERE session_id = ?)", parameters.view_of())?
+    execute(mut database, "BEGIN IMMEDIATE")?
 
-    execute_waiting_for_lock(mut database, "DELETE FROM memories WHERE session_id = ?", parameters.view_of())?.to_u64()
+    match (try delete_session_rows(mut database, session_id)) {
+        .Ok(deleted) => {
+            execute(mut database, "COMMIT")?
+            deleted
+        }
+        .Err(error) => {
+            execute(mut database, "ROLLBACK")?
+            fail error
+        }
+    }
+}
+
+fn delete_session_rows(mut database: bsqlite.Database, session_id: str) -> u64 needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(session_id)]
+    let rows = database.query_params("SELECT id FROM memories WHERE session_id = ?", parameters.view_of())?
+    let deleted: u64 = 0
+
+    for row in 0..rows.len() {
+        if delete_and_relink(mut database, integer_at(rows, row, 0))?.is_some() { deleted += 1 }
+    }
+
+    deleted
+}
+
+// older versions follow the newer one, and only forgetting the newest brings them back
+fn delete_and_relink(mut database: bsqlite.Database, id: i64) -> Option<Vec<i64>> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let .Some(memory) = read_memory(mut database, id)? else { return .None }
+    let older = list_replaced_by(mut database, id)?
+
+    let parameters: Vec<bsqlite.OwnedVal> = [.Int(id)]
+    let _ = database.exec_params("DELETE FROM memories WHERE id = ?", parameters.view_of())?
+
+    let restored_ids: Vec<i64> = []
+    for previous in older {
+        let replacement = memory.superseded_by
+        if replacement.is_none() { replacement = find_current_id_by_title(mut database, memory.project, previous.draft.title)? }
+
+        point_to(mut database, previous.id, replacement)?
+        if replacement.is_none() { restored_ids.push(previous.id) }
+    }
+
+    .Some(restored_ids)
+}
+
+fn find_current_id_by_title(mut database: bsqlite.Database, project: str, title: str) -> Option<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let .Some(memory) = read_current_by_title(mut database, project, title)? else { return .None }
+
+    .Some(memory.id)
 }

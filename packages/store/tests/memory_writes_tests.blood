@@ -1,6 +1,6 @@
 namespace etch.store
 
-test "a title is stored once per project" {
+test "the same title and body is stored once per project" {
     provide { std.sys.Host } {
         let store = open_temporary_store()?
         defer close_temporary_store(move store)
