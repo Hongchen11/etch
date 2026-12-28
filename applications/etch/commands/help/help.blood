@@ -7,7 +7,7 @@ pub const USAGE: str = """
       search <query> [--limit n]      find memories of this project
       save <title> <body>             store a memory [--kind k] [--replaces id]
       context                         print what a new session is told
-      list [--kind k]                 list memories of this project
+      list [--kind k] [--limit n]     list memories of this project
       show <id>                       print one memory and its history
       forget <id>                     delete a memory [--session id]
       vacuum                          shrink the database file

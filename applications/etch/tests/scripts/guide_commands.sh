@@ -17,29 +17,38 @@ fail() {
 [ -x "$etch" ] || fail "no binary at $etch, run: blood build etch.main -o build/etch"
 
 guide_files=("$repository/README.md" "$repository"/applications/landing/content/documentation/*.mdx)
-documented_commands="$(grep -hoE '(^|[^[:alnum:]_])etch [a-z][a-z-]*' "${guide_files[@]}" | sed -E 's/.*etch //' | sort -u)"
-documented_options="$(grep -hoE -- '--[a-z][a-z-]+' "${guide_files[@]}" | sort -u)"
+invocation_pattern='(^|[^[:alnum:]_-])(npx )?etch(-memory)? [a-z][a-z-]*[^`]*'
+documented_invocations="$(grep -hoE "$invocation_pattern" "${guide_files[@]}")"
+standalone_options="$(sed -E "s/$invocation_pattern//g" "${guide_files[@]}" | grep -oE -- '--[a-z][a-z-]+' | sort -u || true)"
 
 help_text="$("$etch" --help)"
-known_commands="$(printf '%s\n' "$help_text" | sed -nE 's/^  ([a-z][a-z-]*) .*/\1/p')"
-all_help="$help_text"
+known_commands="$(sed -nE 's/^  ([a-z][a-z-]*) .*/\1/p' <<<"$help_text")"
+known_options="$(grep -oE -- '--[a-z][a-z-]+' <<<"$help_text" | sort -u)"
 
-while IFS= read -r command; do
-    [ -n "$command" ] || continue
+command_options() {
+    local command="$1"
+    local command_help
     command_help="$("$etch" "$command" --help)" || fail "etch $command --help failed"
-    all_help+=$'\n'"$command_help"
-done <<<"$known_commands"
+    {
+        grep -oE -- '--[a-z][a-z-]+' <<<"$command_help" || true
+        printf '%s\n' --database --project
+    } | sort -u
+}
 
-known_options="$(printf '%s\n' "$all_help" | grep -oE -- '--[a-z][a-z-]+' | sort -u)"
-
-while IFS= read -r command; do
-    [ -n "$command" ] || continue
-    printf '%s\n' "$known_commands" | grep -Fxq -- "$command" || fail "guide mentions unknown command: etch $command"
-done <<<"$documented_commands"
+while IFS= read -r invocation; do
+    [ -n "$invocation" ] || continue
+    command="$(sed -E 's/.*etch(-memory)? ([a-z][a-z-]*).*/\2/' <<<"$invocation")"
+    grep -Fxq -- "$command" <<<"$known_commands" || fail "guide mentions unknown command: etch $command"
+    allowed_options="$(command_options "$command")"
+    while IFS= read -r option; do
+        [ -n "$option" ] || continue
+        grep -Fxq -- "$option" <<<"$allowed_options" || fail "guide uses $option with etch $command but its help does not list it"
+    done < <(grep -oE -- '--[a-z][a-z-]+' <<<"$invocation" || true)
+done <<<"$documented_invocations"
 
 while IFS= read -r option; do
     [ -n "$option" ] || continue
-    printf '%s\n' "$known_options" | grep -Fxq -- "$option" || fail "guide mentions unknown option: $option"
-done <<<"$documented_options"
+    grep -Fxq -- "$option" <<<"$known_options" || fail "guide mentions unknown option without a command: $option"
+done <<<"$standalone_options"
 
 echo "PASS"
