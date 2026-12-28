@@ -1,0 +1,103 @@
+{
+  "id": "basic_memory",
+  "tool": "Basic Memory",
+  "version": "1.1.0 from PyPI",
+  "capture_method": "the agent decides what to save, as markdown notes",
+  "date": "2026-12-28",
+  "inputs": "8fc26062d720",
+  "dry_run": true,
+  "tokenizer": "o200k_base (tiktoken)",
+  "machine": {
+    "processor": "AMD Ryzen 5 5600X 6-Core Processor",
+    "threads": 12,
+    "memory_gigabytes": 16,
+    "system": "Ubuntu 24.04.4 LTS",
+    "kernel": "7.0.0-44-generic"
+  },
+  "mcp": {
+    "tool_count": 16,
+    "definition_tokens": 7761,
+    "instruction_tokens": 384
+  },
+  "recall": {
+    "questions": 36,
+    "hits_in_top_5": 32,
+    "recall_at_5": 0.889,
+    "right_memory_first": 20,
+    "tokens_per_search": 1647,
+    "misses": ["q09", "q25", "q27", "q35"],
+    "rows": [{"id": "q01", "hit": true, "rank": 1, "tokens": 1721}, {"id": "q02", "hit": true, "rank": 3, "tokens": 1721}, {"id": "q03", "hit": true, "rank": 1, "tokens": 1625}, {"id": "q04", "hit": true, "rank": 1, "tokens": 1739}, {"id": "q05", "hit": true, "rank": 4, "tokens": 1576}, {"id": "q06", "hit": true, "rank": 1, "tokens": 1679}, {"id": "q07", "hit": true, "rank": 1, "tokens": 1489}, {"id": "q08", "hit": true, "rank": 1, "tokens": 1667}, {"id": "q09", "hit": false, "rank": null, "tokens": 1579}, {"id": "q10", "hit": true, "rank": 4, "tokens": 1637}, {"id": "q11", "hit": true, "rank": 4, "tokens": 1573}, {"id": "q12", "hit": true, "rank": 2, "tokens": 1600}, {"id": "q13", "hit": true, "rank": 1, "tokens": 1756}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1691}, {"id": "q15", "hit": true, "rank": 5, "tokens": 1606}, {"id": "q16", "hit": true, "rank": 2, "tokens": 1735}, {"id": "q17", "hit": true, "rank": 1, "tokens": 1632}, {"id": "q18", "hit": true, "rank": 2, "tokens": 1652}, {"id": "q19", "hit": true, "rank": 1, "tokens": 1623}, {"id": "q20", "hit": true, "rank": 2, "tokens": 1768}, {"id": "q21", "hit": true, "rank": 2, "tokens": 1719}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1742}, {"id": "q23", "hit": true, "rank": 1, "tokens": 1631}, {"id": "q24", "hit": true, "rank": 2, "tokens": 1739}, {"id": "q25", "hit": false, "rank": null, "tokens": 1685}, {"id": "q26", "hit": true, "rank": 2, "tokens": 1719}, {"id": "q27", "hit": false, "rank": null, "tokens": 1378}, {"id": "q28", "hit": true, "rank": 1, "tokens": 1668}, {"id": "q29", "hit": true, "rank": 1, "tokens": 1487}, {"id": "q30", "hit": true, "rank": 1, "tokens": 1690}, {"id": "q31", "hit": true, "rank": 1, "tokens": 1554}, {"id": "q32", "hit": true, "rank": 1, "tokens": 1659}, {"id": "q33", "hit": true, "rank": 1, "tokens": 1623}, {"id": "q34", "hit": true, "rank": 1, "tokens": 1651}, {"id": "q35", "hit": false, "rank": null, "tokens": 1684}, {"id": "q36", "hit": true, "rank": 1, "tokens": 1609}]
+  },
+  "session_start": {
+    "hooks": 0,
+    "injected_tokens": 0
+  },
+  "changes_documented_update": {
+    "pairs": 24,
+    "current_first": 24,
+    "current_returned": 24,
+    "outdated_returned": 0,
+    "old_named_as_replaced": 0,
+    "history_readable": 0,
+    "not_current_first": [],
+    "outdated_pairs": [],
+    "save_errors": 0,
+    "rows": [{"id": "c01", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c02", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c03", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c04", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c05", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c06", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c07", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c08", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c09", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c10", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c11", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c12", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c13", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c14", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c15", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c16", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c17", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c18", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c19", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c20", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c21", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c22", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c23", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}, {"id": "c24", "current_first": true, "current_returned": true, "outdated_returned": false, "old_named_as_replaced": false, "history_readable": false}]
+  },
+  "changes_saved_again": {
+    "pairs": 24,
+    "current_first": 1,
+    "current_returned": 24,
+    "outdated_returned": 24,
+    "old_named_as_replaced": 0,
+    "history_readable": 24,
+    "not_current_first": ["c01", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c23", "c24"],
+    "outdated_pairs": ["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17", "c18", "c19", "c20", "c21", "c22", "c23", "c24"],
+    "save_errors": 0,
+    "rows": [{"id": "c01", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c02", "current_first": true, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c03", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c04", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c05", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c06", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c07", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c08", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c09", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c10", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c11", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c12", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c13", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c14", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c15", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c16", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c17", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c18", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c19", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c20", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c21", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c22", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c23", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}, {"id": "c24", "current_first": false, "current_returned": true, "outdated_returned": true, "old_named_as_replaced": false, "history_readable": true}]
+  },
+  "controls": {
+    "pairs": 8,
+    "both_survived": 8,
+    "lost": []
+  },
+  "isolation": {
+    "facts": 5,
+    "found_in_own_project": 5,
+    "leaked_to_other_project": 0
+  },
+  "capture": {
+    "recall_at_5": null,
+    "reason": "the tool registers no hooks, so nothing is captured unless the agent saves"
+  },
+  "notes": [
+    "A changed decision deletes its note and writes a new one, so no earlier version is kept."
+  ],
+  "complete": true,
+  "latency": {
+    "search": {"agent_waits": {"p50_ms": 38.6, "p95_ms": 69.24, "runs": 200}, "all_processes": {"p50_ms": 38.6, "p95_ms": 69.24, "runs": 200}}
+  },
+  "activity": {
+    "load": {"median": 11.37, "highest": 11.72},
+    "read_mb_per_s": {"median": 5.54, "highest": 34.25},
+    "written_mb_per_s": {"median": 1.25, "highest": 53.67}
+  },
+  "quiet": false,
+  "memory_while_used": {
+    "megabytes": 622.0,
+    "processes": [{"command": "python basic-memory mcp", "megabytes": 622.0}]
+  },
+  "memory_after_idle": {
+    "megabytes": 622.3,
+    "processes": [{"command": "python basic-memory mcp", "megabytes": 622.3}],
+    "idle_seconds": 15
+  },
+  "installed_bytes": 570224640,
+  "disk_breakdown": {
+    "prefix/venv": 488058880,
+    "home/basic-memory": 4096,
+    "home/.local": 16384,
+    "home/.basic-memory": 92852224,
+    "home/.cache": 61440
+  }
+}

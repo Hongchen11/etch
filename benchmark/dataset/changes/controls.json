@@ -1,0 +1,10 @@
+[
+  {"id": "k01", "first": {"title": "Test command for the API", "value": "pnpm test:api", "body": "The API tests run with pnpm test:api."}, "second": {"title": "Test command for the web app", "value": "pnpm test:web", "body": "The web app tests run with pnpm test:web."}},
+  {"id": "k02", "first": {"title": "Staging database", "value": "staging_shop", "body": "The staging database is named staging_shop."}, "second": {"title": "Production database", "value": "production_shop", "body": "The production database is named production_shop."}},
+  {"id": "k03", "first": {"title": "API local port", "value": "port 4000", "body": "The API dev server listens on port 4000."}, "second": {"title": "Web local port", "value": "port 3000", "body": "The web dev server listens on port 3000."}},
+  {"id": "k04", "first": {"title": "Customer emails", "value": "hello@shoplane.test", "body": "Emails to customers are sent from hello@shoplane.test."}, "second": {"title": "Alert emails", "value": "ops@shoplane.test", "body": "Alert emails are sent from ops@shoplane.test."}},
+  {"id": "k05", "first": {"title": "Cart cookie", "value": "sl_cart", "body": "The guest cart id is kept in the sl_cart cookie."}, "second": {"title": "Consent cookie", "value": "sl_consent", "body": "The cookie banner answer is kept in the sl_consent cookie."}},
+  {"id": "k06", "first": {"title": "Image upload limit", "value": "5 MB", "body": "Product images may be at most 5 MB."}, "second": {"title": "Import file limit", "value": "50 MB", "body": "CSV import files may be at most 50 MB."}},
+  {"id": "k07", "first": {"title": "Nightly job", "value": "02:00 UTC", "body": "The stock sync job runs every night at 02:00 UTC."}, "second": {"title": "Weekly job", "value": "Sunday 06:00 UTC", "body": "The sales report job runs every Sunday 06:00 UTC."}},
+  {"id": "k08", "first": {"title": "Frontend error page", "value": "error.tsx", "body": "Route errors in the web app render from error.tsx."}, "second": {"title": "Frontend missing page", "value": "not-found.tsx", "body": "Unknown routes in the web app render from not-found.tsx."}}
+]
