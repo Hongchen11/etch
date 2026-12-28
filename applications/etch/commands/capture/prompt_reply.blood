@@ -28,9 +28,3 @@ fn format_prompt_context(agent: etch.memory.Agent, text: str) -> str {
 
     "{\"hookSpecificOutput\":{\"hookEventName\":\"$hook_name\",\"additionalContext\":${quote_json(text)}}}"
 }
-
-fn print_prompt_reply(reply: str) needs { std.sys.Stdio } {
-    if reply.is_empty() { return }
-
-    print_line(reply)
-}

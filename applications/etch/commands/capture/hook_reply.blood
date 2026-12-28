@@ -1,10 +1,16 @@
 namespace etch
 
-fn print_hook_reply(agent: etch.memory.Agent, kind: etch.memory.EventKind, session_index: str) needs { std.sys.Stdio } {
-    let reply = format_hook_reply(agent, kind, session_index)
-    if reply.is_empty() { return }
+fn print_hook_output(output: str) needs { std.sys.Stdio } {
+    if output.is_empty() { return }
 
-    print_line(reply)
+    print_line(output)
+}
+
+// an agent reads one reply per hook, so the memories for a prompt replace the empty one
+fn choose_hook_output(agent: etch.memory.Agent, kind: etch.memory.EventKind, session_index: str, prompt_reply: str) -> str {
+    if !prompt_reply.is_empty() { return prompt_reply.clone() }
+
+    format_hook_reply(agent, kind, session_index)
 }
 
 fn format_hook_reply(agent: etch.memory.Agent, kind: etch.memory.EventKind, session_index: str) -> str {
