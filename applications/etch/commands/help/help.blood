@@ -18,7 +18,7 @@ pub const USAGE: str = """
       import claude-mem|engram        bring memories in [--dry-run] [--path file]
       --help, --version
 
-    Options: --database <path> picks the database, --project <path> the project.
+    After the command: --database <path> picks the database, --project <path> the project.
     """
 
 pub fn run_help(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
