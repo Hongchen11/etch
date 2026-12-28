@@ -1,0 +1,57 @@
+namespace etch.store
+
+fn permissions(path: str) -> u16 needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.stat(path)?.mode & 0o777
+}
+
+fn write_and_check_log(path: str) needs { std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
+    let reader = open_store_for_reading(path)?
+    defer bsqlite.Database.close(move reader)
+    let _ = insert_memories(path, PROJECT, [goal("add a cart", "s1")], 10)?
+
+    assert std.sys.Fs.stat("$path-wal")?.len > 0
+    assert permissions("$path-wal")? == 0o600
+    assert permissions("$path-shm")? == 0o600
+    assert permissions(path)? == 0o600
+}
+
+test "a new database and its log are private in a folder etch did not create" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-store")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let project = "${directory.path()}/project"
+        std.sys.Fs.create_dir_mode(project, 0o755)?
+
+        write_and_check_log("$project/x.db")?
+
+        assert permissions(project)? == 0o755
+    }
+}
+
+test "a log that others could read is made private" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-store")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = "${directory.path()}/etch.db"
+        let _ = insert_memories(path, PROJECT, [goal("ship it", "s1")], 10)?
+        std.sys.write_text("$path-wal", "")?
+        std.sys.write_text("$path-shm", "")?
+
+        write_and_check_log(path)?
+    }
+}
+
+test "a folder etch creates is private, and so is its own folder made by an installer" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-store")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let installed = "${directory.path()}/.etch"
+        std.sys.Fs.create_dir_mode(installed, 0o755)?
+
+        write_and_check_log("$installed/etch.db")?
+        write_and_check_log("${directory.path()}/created/etch.db")?
+
+        assert permissions(installed)? == 0o700
+        assert permissions("${directory.path()}/created")? == 0o700
+    }
+}

@@ -22,12 +22,13 @@ pub fn open_store(path: str) -> bsqlite.Database needs { std.sys.Clock, std.sys.
 
 fn open_once(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { bsqlite.Error } {
     create_database_file(path)?
+    keep_log_private(path)?
 
     // skips the full b-tree walk so opening stays cheap, the file is our own
     let database = bsqlite.Database.open_rw_trusted(path)?
     database.set_busy_timeout(std.time.millis(BUSY_TIMEOUT_IN_MILLISECONDS))
 
-    match (try prepare_connection(mut database)) {
+    match (try prepare_connection(mut database, path)) {
         .Ok(_) => database
         .Err(error) => {
             bsqlite.Database.close(move database)
@@ -36,14 +37,30 @@ fn open_once(path: str) -> bsqlite.Database needs { std.sys.Fs } fails { bsqlite
     }
 }
 
-fn prepare_connection(mut database: bsqlite.Database) needs { std.sys.Fs } fails { bsqlite.Error } {
+fn prepare_connection(mut database: bsqlite.Database, path: str) needs { std.sys.Fs } fails { bsqlite.Error } {
     let _ = database.exec("PRAGMA synchronous=NORMAL")?
 
     let migrations = schema_migrations()
     if read_schema_version(mut database)?.to_u64() < migrations.len() {
         let _ = database.exec("PRAGMA journal_mode=WAL")?
+        keep_log_private(path)?
         migrate_schema(mut database, migrations)?
     }
+
+    // another writer closing last may have removed the log before this one opened it
+    keep_log_private(path)?
+}
+
+// a new database is not in wal mode yet, and switching it needs the log name free
+fn keep_log_private(path: str) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let secured = try make_log_private_once_used(path)
+    if secured is .Err(_) { fail bsqlite.Error.Io }
+}
+
+fn make_log_private_once_used(path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    if std.sys.Fs.stat(path)?.len == 0 { return }
+
+    make_log_private(path)?
 }
 
 // bsqlite would create it readable by others

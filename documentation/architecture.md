@@ -145,7 +145,7 @@ Those memories come back from the journals. After `SessionStart` has printed, `r
 
 ### Private files
 
-The journal folder and the folder of the database are `0700`, journals and the database `0600`. bsqlite creates the `-wal` and `-shm` files with the default mode, so the folder is what keeps them private. A folder that another user owns, such as `/tmp`, is left as it is.
+Journals, the database, `-wal` and `-shm` are `0600`. bsqlite creates the last two readable by others, so Etch creates them first and bsqlite keeps their mode; a log an older version left readable is restricted on the next open. A folder Etch creates is `0700`, and so is `.etch`. A folder that already existed, such as the project that holds `--database ./x.db`, keeps its mode.
 
 ### Limits of bsqlite 0.0.23
 
