@@ -1,5 +1,7 @@
 namespace etch
 
+const DIRECTORY_MODE: u16 = 0o040000
+
 fn check_database(machine: Machine, configuration: Configuration, mut diagnosis: Diagnosis) needs { std.sys.Clock, std.sys.Fs } {
     let path = configuration.database_path
     let source = database_source_name(configuration.database_source)
@@ -19,8 +21,21 @@ fn check_database(machine: Machine, configuration: Configuration, mut diagnosis:
         diagnosis.lines.push("  ${count?} memories, ${render_size(size)}")
     } catch {
         std.sys.IoError { path, .. } => report_problem(mut diagnosis, "cannot use $path", "check the permissions of that folder")
-        error => report_problem(mut diagnosis, "cannot read it ($error)", "mv $path $path.broken")
+        error => report_problem(mut diagnosis, "cannot read it ($error)", suggest_database_fix(path))
     }
+}
+
+fn suggest_database_fix(path: str) -> str needs { std.sys.Fs } {
+    if is_folder(path) { return "set the database to a file, not a folder" }
+
+    "mv $path $path.broken"
+}
+
+fn is_folder(path: str) -> bool needs { std.sys.Fs } {
+    let found: Option<std.sys.Stat> = try std.sys.Fs.stat(path)
+    let .Some(details) = found else { return false }
+
+    (details.mode & FILE_TYPE_MASK) == DIRECTORY_MODE
 }
 
 fn render_size(bytes: u64) -> str {

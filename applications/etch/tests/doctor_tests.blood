@@ -23,6 +23,22 @@ test "doctor is content with a connected agent" {
     }
 }
 
+test "doctor never suggests moving a folder set as the database" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-doctor-folder")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        let configuration = fixture_configuration(home)
+        std.sys.Fs.make_dir_all(configuration.database_path)?
+
+        let diagnosis = examine(fixture_machine(home), configuration, 1000)?
+
+        let report = std.text.join(diagnosis.lines, "\n")
+        assert report.contains("fix: set the database to a file, not a folder")
+        assert !report.contains(".broken")
+    }
+}
+
 test "doctor finds a missing hook and says how to fix it" {
     provide { std.sys.Host } {
         let directory = std.r#test.TempDir.with_prefix("etch-doctor-missing")?
