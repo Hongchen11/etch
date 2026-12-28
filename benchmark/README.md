@@ -41,7 +41,7 @@ The pairs were rewritten once, on 28 December 2026. In the first version both si
 
 ### Dry run
 
-Run on 28 December 2026 at commit 525cf6e on an AMD Ryzen 5 5600X with other work on the machine (load 6 to 12), so **its timings are not results** and are left out here. The other figures do not depend on load. Versions are in `results/dry-run/summary.json`.
+Run on 28 December 2026 on an AMD Ryzen 5 5600X with other work on the machine (load 6 to 12), so **its timings are not results** and are left out here. The other figures do not depend on load. Etch was run at commit b744b66, with `main` up to #72; versions are in `results/dry-run/summary.json`.
 
 Saved again, without saying what is replaced:
 
@@ -82,7 +82,7 @@ All 8 control pairs survived everywhere. Only the MCP memory server leaked betwe
 
 | Tool | Recall | Memory in use | Installed | Tool and instruction tokens | Session start tokens | Tokens per search |
 |---|---|---|---|---|---|---|
-| Etch | 32/36 | 7 MB | 7 MB | 234 | 480 | 382 |
+| Etch | 32/36 | 8 MB | 7 MB | 234 | 480 | 382 |
 | engram | 32/36 | 36 MB | 23 MB | 7,599 | 1,213 | 1,067 |
 | claude-mem | 34/36 | 432 MB | 1,250 MB | 6,151 | 676 | 710 |
 | agentmemory | 34/36 | 389 MB | 1,310 MB | 7,473 | 0 | 1,570 |
