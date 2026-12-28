@@ -28,7 +28,7 @@ fn join_corrections(prompt: str) -> str {
 
 // a stated decision is stored on its own, and a one-off request is not stored
 fn is_lasting_rule(sentence: str) -> bool {
-    is_correction(sentence) && !is_one_off(sentence) && read_decision(sentence).is_none()
+    is_correction(sentence) && !is_one_off(sentence) && !is_explanation_request(std.text.lower(sentence)) && read_decision(sentence).is_none()
 }
 
 // the goal leaves out the rules that are already stored as preferences
@@ -48,7 +48,7 @@ fn is_correction(prompt: str) -> bool {
     let words = normalize_words(prompt)
     if words.starts_with(" no ") || words.starts_with(" no, ") || words.starts_with(" stop ") { return true }
 
-    let markers: Vec<str> = [" always ", " never ", " from now on ", " from now on, ", " going forward ", " instead of ", " i prefer ", " stop using ", " stop doing ", " do not ", " siempre ", " nunca ", " no uses ", " no usar ", " nada de ", " de ahora en ", " en vez de ", " en lugar de ", " prefiero ", " dejá de ", " deja de "]
+    let markers: Vec<str> = [" always ", " never ", " from now on ", " from now on, ", " going forward ", " instead of ", " i prefer ", " stop using ", " stop doing ", " do not ", " siempre ", " nunca ", " no uses ", " no usar ", " nada de ", " de ahora en ", " a partir de ahora ", " en vez de ", " en lugar de ", " prefiero ", " dejá de ", " deja de "]
     for marker in markers {
         if words.contains(marker) { return true }
     }

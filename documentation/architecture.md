@@ -45,7 +45,7 @@ Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not cov
 
 A decision is never taken from a question, a doubt or a hypothetical, reported speech, a quotation, a code block, pasted content, a prompt over 1500 bytes or the agent's answer. Precision comes first, so many ways of stating a decision are missed. A prompt whose turn called `etch_save` yields no decision or preference, the agent already stored it.
 
-Two distilled decisions worded differently, such as "store sessions in Postgres" and "sessions will live in Redis", both stay current: see the limits of replacement below.
+A request to explain a decision counts as a question. "Actually make" and "let's drop" are common in tasks, so they only count when the sentence also says the old value ("not 60") or what stays ("keep the"). The memory body is the whole sentence, which replacement reads as evidence.
 
 ## Agent setup
 
@@ -171,6 +171,7 @@ What replaces what:
 
 - The same title with another body is always a new version. The same title and body is a no-op.
 - `etch.memory.is_replaced_by` compares a new memory with the current ones of the same project and kind. It is conservative, because a wrong replacement hides a true memory. Goals are never replaced. A preference or decision is replaced when the titles differ only in numbers or state another value for the same subject (`X is N`, `X es N`, `X: N`, `X = N`) and both name the same numbered item (`Phase 1` and `Phase 2` are two things), or when they share at least two key terms covering half of the old title and the new title announces a change ("replaces", "moved to", "(was", "ya no", "en vez de"). A change told only in the body does not count, bodies often mention changes to something else. A fix is replaced by a later fix of the same files with a similar title. A preference or decision also goes when the new text moves away from something the old title asks to use ("vitest instead of jest" outdates "use jest").
+- A new preference or decision whose body announces a change and names the value it leaves ("Postgres was too slow", "not 60", "drop Redis") replaces an old one that holds that value, when most of the other words of the old title are also in the new title. "store sessions in Postgres" goes, "Postgres holds the orders" stays. Without the old value in the sentence both stay current.
 - `etch_save` and `etch save` take `replaces: <id>`. If that id was already replaced, its current version is replaced instead. Saving the same title and body again with `replaces` adds no copy, it only links the old memory.
 - When a save leaves current preferences or decisions that look like the same subject, the reply names up to three of them, so the agent can save again with `replaces`. The same happens when the text restates an old version, naming what replaced it.
 
