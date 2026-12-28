@@ -42,16 +42,26 @@ def hook_cases():
     )
 
 
-def cases(folder):
+def cases():
     for name, event, body in hook_cases():
-        yield name, lambda binary, event=event: [binary, "hook", event, "--database", f"{folder}/40/etch.db"], body
+        yield name, lambda binary, folder, event=event: [binary, "hook", event, "--database", f"{folder}/40/etch.db"], lambda run, body=body: body, None
+    for size in ("40", "10k"):
+        yield f"hook Stop, stores a memory, {size}", lambda binary, folder, size=size: [binary, "hook", "Stop", "--database", f"{folder}/{size}/etch.db"], lambda run, size=size: stop_payload(size, run), size
+        yield f"save, {size}", lambda binary, folder, size=size: [binary, "save", "--database", f"{folder}/{size}/etch.db", "--project", PROJECT, "--kind", "decision", "--title", f"measured save {time.time_ns()}", "--body", "measured"], lambda run: None, None
     for size, _, _ in STORE_SIZES:
-        database = f"{folder}/{size}/etch.db"
-        yield f"session start, {size}", lambda binary, database=database: [binary, "hook", "SessionStart", "--database", database], payload()
+        yield f"session start, {size}", lambda binary, folder, size=size: [binary, "hook", "SessionStart", "--database", f"{folder}/{size}/etch.db"], lambda run: payload(), None
     for size, _, _ in STORE_SIZES:
-        arguments = ["search", "--database", f"{folder}/{size}/etch.db", "--project", PROJECT]
         for terms in ("coupon", "stripe webhook retries"):
-            yield f"search {terms}, {size}", lambda binary, arguments=arguments, terms=terms: [binary, *arguments, *terms.split()], None
+            yield f"search {terms}, {size}", lambda binary, folder, size=size, terms=terms: [binary, "search", "--database", f"{folder}/{size}/etch.db", "--project", PROJECT, *terms.split()], lambda run: None, None
+
+
+def stop_payload(size, run):
+    return payload(session_id=f"stored-{size}-{run}", last_assistant_message="Done.")
+
+
+def record_preference(command, size, run, environment):
+    body = payload(session_id=f"stored-{size}-{run}", prompt=f"never deploy service {run} on fridays")
+    subprocess.run([command[0], "hook", "UserPromptSubmit", *command[3:]], input=body, env=environment, stdout=subprocess.DEVNULL, check=True)
 
 
 def time_run(command, body, environment):
@@ -65,12 +75,15 @@ def percentiles(milliseconds):
     return statistics.median(ordered), ordered[max(0, int(len(ordered) * 0.95) - 1)]
 
 
-def measure(binaries, folder, runs, environment):
-    for name, build_command, body in cases(folder):
+def measure(binaries, folders, runs, environment):
+    for name, build_command, build_body, stored_size in cases():
         milliseconds = {binary: [] for binary in binaries}
         for run in range(WARMUP_RUNS + runs):
             for binary in binaries:
-                elapsed = time_run(build_command(binary), body, environment)
+                command = build_command(binary, folders[binary])
+                if stored_size:
+                    record_preference(command, stored_size, run, environment)
+                elapsed = time_run(command, build_body(run), environment)
                 if run >= WARMUP_RUNS:
                     milliseconds[binary].append(elapsed)
         columns = "  ".join("{:8.2f} {:8.2f}".format(*percentiles(milliseconds[binary])) for binary in binaries)
@@ -82,6 +95,12 @@ def fill_stores(binary, folder, environment):
         fill_store(binary, f"{folder}/{size}/etch.db", PROJECT, count, environment, project_count)
     os.sync()
     time.sleep(3)
+
+
+def print_store_sizes(binaries, folders):
+    for size, _, _ in STORE_SIZES:
+        columns = "  ".join(f"{os.path.getsize(f'{folders[binary]}/{size}/etch.db') / 1024:14.0f} KB" for binary in binaries)
+        print(f"{'database file, ' + size:42} {columns}")
 
 
 def parse_arguments():
@@ -100,13 +119,17 @@ def main():
     environment.pop("ETCH_DATABASE", None)
     writer = None
     try:
-        fill_stores(binaries[0], folder, environment)
+        # each binary keeps its own stores, so one schema never serves the other
+        folders = {binary: f"{folder}/{position}" for position, binary in enumerate(binaries)}
+        for binary in binaries:
+            fill_stores(binary, folders[binary], environment)
+        print_store_sizes(binaries, folders)
         if arguments.busy_disk:
             writer = subprocess.Popen([sys.executable, "-c", BUSY_WRITER, f"{folder}/busy"])
             time.sleep(2)
         print(f"milliseconds, p50 and p95 of {arguments.runs} runs per binary, disk {'busy' if writer else 'idle'}, load {os.getloadavg()[0]:.1f}")
         print(f"{'':42} " + "  ".join(f"{os.path.basename(binary):>17}" for binary in binaries))
-        measure(binaries, folder, arguments.runs, environment)
+        measure(binaries, folders, arguments.runs, environment)
     finally:
         if writer:
             writer.kill()

@@ -16,6 +16,10 @@ fn changed_pairs() -> Vec<Pair> {
         pair("Deploy the api to Railway", "Deploy the api to Fly, moved from Railway", "cheaper"),
         pair("Emails are sent with Resend", "Emails are sent with Postmark, replaces Resend", "deliverability"),
         pair("Auth sessions expire after 7 days", "Auth sessions expire after 30 days", "users complained"),
+        pair("Port is 3000", "Port is 4000", "the old one was taken"),
+        pair("El puerto es 3000", "El puerto es 4000", "estaba ocupado"),
+        pair("Timeout: 30", "Timeout: 60", "slow uploads"),
+        pair("MAX_RETRIES = 3", "MAX_RETRIES = 5", "flaky network"),
         pair("Node version in CI is 18", "Node version in CI is 20", "18 is end of life"),
         pair("Cart state lives in localStorage", "Cart state moved to Postgres", "abandoned cart emails"),
         pair("API errors are returned as plain strings", "API errors are no longer plain strings, use problem JSON", "clients need codes"),
@@ -32,6 +36,11 @@ fn changed_pairs() -> Vec<Pair> {
 
 fn unrelated_pairs() -> Vec<Pair> {
     [
+        pair("Phase 1 is done", "Phase 2 is done", "shipped"),
+        pair("La fase 1 esta lista", "La fase 2 esta lista", "entregada"),
+        pair("Step 1: build the image", "Step 2: push the image", "release"),
+        pair("Phase 1 retries: 3", "Phase 2 retries: 5", "per phase"),
+        pair("Port is 3000", "Timeout is 4000", "different settings"),
         pair("Tests run on Vitest", "Lint runs on Biome", "replaces eslint and prettier"),
         pair("Deploy the api to Railway", "Deploy the web app to Vercel instead of Netlify", "moved to vercel"),
         pair("Cart items have a unique index on product", "Cart items snapshot the product price", "prices changed later must not move old orders"),

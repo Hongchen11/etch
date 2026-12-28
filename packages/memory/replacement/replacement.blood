@@ -39,7 +39,8 @@ fn fixed_files(body: str) -> Vec<str> {
 fn is_changed_subject(old: Draft, new: Draft) -> bool {
     let old_terms = subject_terms(old.title)
     let new_terms = subject_terms(new.title)
-    if differs_only_in_numbers(old_terms, new_terms) { return true }
+    let changes_a_number = differs_only_in_numbers(old_terms, new_terms) || states_new_value(old.title, new.title)
+    if changes_a_number && !names_other_items(old.title, new.title) { return true }
 
     announces_change(new) && (has_overlapping_subject(old_terms, new_terms) || drops_what_it_used(old, new))
 }
