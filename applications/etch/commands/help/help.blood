@@ -4,7 +4,7 @@ pub const USAGE: str = """
     Usage: etch <command> [options]
 
       hook <event> [--agent name]     record one agent event (run by hooks)
-      search <query> [--limit n]      find memories of this project
+      search <query> [--limit n]      find memories; --archived adds archived ones
       save <title> <body>             store a memory [--kind k] [--replaces id]
       context                         print what a new session is told
       list [--kind k] [--limit n]     list memories of this project

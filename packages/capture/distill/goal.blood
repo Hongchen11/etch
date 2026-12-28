@@ -64,7 +64,7 @@ fn add_goal(turn: Turn, source: etch.memory.Event, mut drafts: Vec<etch.memory.D
 
     let prefix: str = if turn.is_failing { etch.memory.UNVERIFIED_PREFIX.clone() } else { "" }
     let title = summarize_title(prefix, pick_goal_subject(turn))
-    push_draft(mut drafts, build_draft(.Goal, title, describe_turn(turn), source))
+    push_draft(mut drafts, build_draft(.Goal, title, etch.memory.cap_body(describe_turn(turn)), source))
 }
 
 fn is_useful_turn(turn: Turn) -> bool {
