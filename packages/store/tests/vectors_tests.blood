@@ -99,3 +99,20 @@ test "a new model replaces the vectors of the old one" {
         assert measured_ids(mut store.database, PROJECT, model.view_of(), layout)?.is_empty()
     }
 }
+
+test "a memory without a vector below a newer filled one is still filled" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+        let model = read_model()?
+        let layout = parse_model(model.view_of())?
+
+        let _ = insert_memory(mut store.database, PROJECT, goal("database server error", "s1"), 10)?
+        assert fill_missing_vectors(mut store.database, PROJECT, model.view_of(), layout, 1)? == 1
+        let _ = insert_memory(mut store.database, PROJECT, goal("use pnpm in this repository", "s1"), 20)?
+        let _ = insert_memory(mut store.database, PROJECT, goal("deployment pipeline", "s1"), 30)?
+        assert fill_missing_vectors(mut store.database, PROJECT, model.view_of(), layout, 1)? == 1
+        assert fill_missing_vectors(mut store.database, PROJECT, model.view_of(), layout, 10)? == 1
+        assert measured_ids(mut store.database, PROJECT, model.view_of(), layout)? == [1, 2, 3]
+    }
+}

@@ -40,21 +40,23 @@ fn strict_first_prompt_hits(mut database: bsqlite.Database, workspace: Workspace
 
 fn keep_really_close(ranking: etch.search.Ranking, words: Vec<etch.search.WordScore>, meaning: Vec<etch.search.MeaningScore>) -> etch.search.Ranking {
     let scale = ranking.scale
+    let close_ids = really_close_ids(words, meaning)
     let kept: Vec<etch.search.Ranked> = []
     for entry in ranking.entries {
-        if is_really_close(entry.id, words, meaning) { kept.push(entry) }
+        if close_ids.contains(entry.id) { kept.push(entry) }
     }
 
     etch.search.Ranking { scale: scale, entries: kept }
 }
 
-fn is_really_close(id: i64, words: Vec<etch.search.WordScore>, meaning: Vec<etch.search.MeaningScore>) -> bool {
+fn really_close_ids(words: Vec<etch.search.WordScore>, meaning: Vec<etch.search.MeaningScore>) -> Set<i64> {
+    let ids: Set<i64> = Set.new()
     for word in words {
-        if word.id == id && word.coverage >= STRICT_WORD_COVERAGE { return true }
+        if word.coverage >= STRICT_WORD_COVERAGE { let _ = ids.insert(word.id) }
     }
     for near in meaning {
-        if near.id == id && near.similarity >= STRICT_SIMILARITY { return true }
+        if near.similarity >= STRICT_SIMILARITY { let _ = ids.insert(near.id) }
     }
 
-    false
+    ids
 }
