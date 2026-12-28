@@ -9,14 +9,32 @@ fn cut_to_bytes(text: str, limit_in_bytes: u64) -> str {
 }
 
 fn redact_and_cut(text: str, limit_in_bytes: u64) -> str {
+    redact_head(text, false, limit_in_bytes)
+}
+
+fn redact_command_and_cut(command: str, limit_in_bytes: u64) -> str {
+    redact_head(command, is_plain_command(command), limit_in_bytes)
+}
+
+fn is_plain_command(command: str) -> bool {
+    let marks: Vec<str> = ["\n", "\"", "'", "\\", "$$", "`", "<<"]
+
+    for mark in marks {
+        if command.contains(mark) { return false }
+    }
+
+    true
+}
+
+fn redact_head(text: str, is_plain: bool, limit_in_bytes: u64) -> str {
     let visible = remove_hidden_blocks(text)
 
-    cut_to_bytes(redact_visible_text(take_whole_head(visible)), limit_in_bytes)
+    cut_to_bytes(redact_visible_text(take_whole_head(visible), is_plain), limit_in_bytes)
 }
 
 fn redact_tail(text: str, limit_in_bytes: u64) -> str {
     let visible = remove_hidden_blocks(text)
-    let redacted = redact_visible_text(take_whole_tail(visible))
+    let redacted = redact_visible_text(take_whole_tail(visible), false)
     if redacted.len() <= limit_in_bytes { return redacted }
 
     let start = redacted.floor_char_boundary(redacted.len() - limit_in_bytes)

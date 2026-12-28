@@ -19,3 +19,8 @@ Shared memory for every agent working on this repository. Read it at the start o
 - 2026-12-27: `blood test` runs from the workspace root, so fixtures are read with paths from there. A pure package reads them with `test_caps: [.Fs]`.
 - 2026-12-27: `build_match_expression` emits quoted prefix terms, so the FTS5 table must keep the default `unicode61` tokenizer.
 - 2026-12-27: The npm name `etch` is taken, so the package is `etch-memory`.
+- 2026-12-28: The site is https://tryetch.site.
+- 2026-12-28: In the landing, apply reduced motion only after mount or in CSS, or the server and client render differ.
+- 2026-12-28: macOS release runners can stay queued for long. Rerun only the failed jobs, not the whole release.
+- 2026-12-28: The model at `~/.cache/etch-work/meaning-engine/meaning.bin` in the shared agent brief is format v1 and is ignored. Build one with `tools/meaning/build_model.py`.
+- 2026-12-28: End to end, `install.sh` accepts a `file://` `ETCH_DOWNLOAD_URL` but the npm package needs `http://`. Claude Code can be tried without its user config with `--setting-sources "" --settings <file> --mcp-config <file> --strict-mcp-config` and hooks run as `env HOME=<temporary> etch`.

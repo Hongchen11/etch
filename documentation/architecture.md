@@ -27,12 +27,13 @@ A command failed when the hook says so or its output has an error marker. Comman
 Every body, the tool name and an unknown event name are redacted before they leave the parser, and always before they are cut, so a cut cannot separate a secret from what marks it. Redaction removes `<private>...</private>` and PEM private key blocks, then scans at most 16 KB of whole lines for:
 
 - known key prefixes, JWTs and long mixed-case random strings;
-- values of names containing `KEY`, `TOKEN`, `SECRET` or `PASSWORD` in `NAME=value`;
+- values of names containing `KEY`, `TOKEN`, `SECRET` or `PASSWORD` in `NAME=value`. A value that starts its line is redacted to the line end. The one exception: in a recorded command of a single line with no quote, backslash, `$$`, backtick or `<<`, a value of letters, digits and `-_./+=:` followed by a space ends there, so what the command runs is kept;
 - `name: value` fields (JSON and YAML) and `--name value` flags whose name ends in `password`, `passwd`, `secret`, `token`, `apikey`, `accesskey` or `privatekey`;
 - `Authorization` credentials and long `Bearer` tokens;
-- passwords inside URLs.
+- passwords inside URLs;
+- in a second pass that can only hide more, passwords that the program in front gives away: `curl -u user:password` and `--user`, `mysql -p<password>` (and `mariadb`, `mysqldump`), `sshpass -p`, and `aws configure set aws_secret_access_key` or `aws_session_token`.
 
-Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not covered: fields named only `key` or `auth`, unquoted values with spaces after a colon, short flags such as `-u user:pass` or `-p`, cookies, URL passwords with a raw `/`, lowercase-hex secrets with no name or prefix, and values starting with `$`, `<`, `{` or `[`, which read as placeholders.
+Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not covered: fields named only `key` or `auth`, unquoted values with spaces after a colon, short password flags of any other program, cookies, URL passwords with a raw `/`, lowercase-hex secrets with no name or prefix, and values starting with `$`, `<`, `{` or `[`, which read as placeholders.
 
 ### Distill
 

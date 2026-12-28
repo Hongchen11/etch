@@ -91,3 +91,53 @@ test "code, prose and public urls survive" {
         assert redact_secrets(text) == text
     }
 }
+
+fn record_command(command: str) -> str {
+    let payload = "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$command\"},\"tool_response\":{\"stdout\":\"ok\"}}"
+
+    parse_hook(.ClaudeCode, "PostToolUse", payload, "/p", 1).body
+}
+
+test "a recorded command loses the secret and keeps what it runs" {
+    assert record_command("STRIPE_SECRET_KEY=abc123 npm test") == "STRIPE_SECRET_KEY=[redacted] npm test"
+    assert record_command("export API_TOKEN=abc123 && npm test") == "export API_TOKEN=[redacted] && npm test"
+    assert record_command("API_TOKEN=abc123;npm test") == "API_TOKEN=[redacted]"
+    assert record_command("A_TOKEN=abc123 B_PASSWORD=def456 npm test") == "A_TOKEN=[redacted] B_PASSWORD=[redacted] npm test"
+    assert record_command("cd app\\nDB_PASSWORD=abc123 pnpm dev") == "cd app; DB_PASSWORD=[redacted]"
+}
+
+test "a file written by a command still loses the whole line" {
+    assert !record_command("cat <<EOF > .env\\nDB_PASSWORD=correct horse\\nEOF").contains("horse")
+}
+
+test "passwords given to a known program are redacted and the command stays" {
+    assert record_command("curl -u ana:hunter2 https://x.dev") == "curl -u ana:[redacted] https://x.dev"
+    assert record_command("curl -su ana:hunter2 https://x.dev") == "curl -su ana:[redacted] https://x.dev"
+    assert record_command("curl -uana:hunter2 https://x.dev") == "curl -uana:[redacted] https://x.dev"
+    assert record_command("curl --user=ana:hunter2 -v u") == "curl --user=ana:[redacted] -v u"
+    assert redact_secrets("curl 'https://x.dev?a=1&b=2' --user 'ana:two words' -v") == "curl 'https://x.dev?a=1&b=2' --user 'ana:[redacted]' -v"
+    assert redact_secrets("curl -X POST \\\n  -u ana:hunter2 u") == "curl -X POST \\\n  -u ana:[redacted] u"
+    assert record_command("mysql -u root -phunter2 shop") == "mysql -u root -p[redacted] shop"
+    assert redact_secrets("/usr/bin/mysqldump -p'two words' shop") == "/usr/bin/mysqldump -p'[redacted]' shop"
+    assert record_command("sshpass -p hunter2 ssh -p 22 host") == "sshpass -p [redacted] ssh -p 22 host"
+    assert record_command("sshpass -phunter2 scp a h:b") == "sshpass -p[redacted] scp a h:b"
+    assert record_command("aws configure set aws_secret_access_key hunter2 --profile x") == "aws configure set aws_secret_access_key [redacted] --profile x"
+    assert record_command("aws configure set profile.x.aws_session_token hunter2") == "aws configure set profile.x.aws_session_token [redacted]"
+}
+
+test "ordinary flags that look like password flags survive" {
+    let harmless: Vec<str> = ["mkdir -p build/out", "ssh -p 22 host", "docker run -p 80:80 nginx", "docker run --name mysql -p3306:3306 img", "sort -u names.txt", "git push -u origin main", "docker run -u node:node img", "mysql -u root -p shop", "mysql -h db -P 3306", "curl -u ana https://x.dev", "curl -u ana:$$PASS u", "curl -s u | sort -u a:b", "mysql shop; mkdir -pv a/b", "sshpass -e ssh -p 22 host", "aws configure get aws_secret_access_key --profile x", "unzip -p a.zip file"]
+
+    for text in harmless {
+        assert redact_secrets(text) == text
+    }
+}
+
+test "redacting a redacted command again changes nothing" {
+    let commands: Vec<str> = ["curl -u ana:hunter2 u", "mysql -phunter2", "sshpass -p hunter2 ssh h", "aws configure set aws_secret_access_key hunter2"]
+
+    for command in commands {
+        let stored = record_command(command)
+        assert redact_secrets(stored) == stored
+    }
+}

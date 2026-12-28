@@ -72,3 +72,8 @@ test "only the memories with a close word or meaning stay, in ranking order" {
     assert kept.entries[0].id == 6
     assert kept.entries[1].id == 7
 }
+
+test "a gemini prompt hook prints one json document, with or without memories" {
+    assert choose_hook_output(.Gemini, .Prompt, "", "") == "{}"
+    assert choose_hook_output(.Gemini, .Prompt, "", format_prompt_context(.Gemini, "memory")) == format_prompt_context(.Gemini, "memory")
+}
