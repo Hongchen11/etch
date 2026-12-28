@@ -19,7 +19,7 @@ test "the handshake initializes, lists the tools and calls one" {
 
     let initialized = render_initialized("0", "2025-06-18", "0.1.0")
     let listed = render_tool_list("1")
-    let called = render_tool_text("\"two\"", describe_memories([sample_memory()], 1_000))
+    let called = render_tool_text("\"two\"", describe_memory(sample_memory(), 1_000))
 
     assert is_json_line(initialized) && initialized.contains("\"protocolVersion\":\"2025-06-18\"")
     assert is_json_line(listed) && listed.contains("etch_search") && listed.contains("etch_save") && listed.contains("etch_context")
@@ -38,8 +38,8 @@ test "errors, pongs and tool failures are one line of JSON" {
     assert is_json_line(render_tool_failure("4", "line one\nline two"))
 }
 
-test "instructions and tool definitions stay near 300 tokens" {
-    assert (server_instructions().len() + tool_definitions().len()) / 4 <= 300
+test "instructions and tool definitions stay under 260 tokens" {
+    assert (server_instructions().len() + tool_definitions().len()) / 4 <= 260
     assert is_json_line(tool_definitions())
 }
 
@@ -63,16 +63,13 @@ test "a client is recognised by its name" {
 test "a memory renders as id, kind, title, age and body" {
     let two_days_later = 1_000 + 2 * 86_400
 
-    assert describe_memories([sample_memory()], two_days_later) == "#12 fix cart \"dupes\" (2d ago)\nadded a unique index 🚀"
-    assert describe_memories([], 0) == "no memories found"
+    assert describe_memory(sample_memory(), two_days_later) == "#12 fix cart \"dupes\" (2d ago)\nadded a unique index 🚀"
 }
 
 test "a memory age uses its largest whole unit" {
-    let memory = sample_memory()
-
-    assert describe_memories([sample_memory()], 1_030).contains("(now)")
-    assert describe_memories([sample_memory()], 1_000 + 120).contains("(2m ago)")
-    assert describe_memories([memory], 1_000 + 7_200).contains("(2h ago)")
+    assert describe_age(30) == "now"
+    assert describe_age(120) == "2m ago"
+    assert describe_age(7_200) == "2h ago"
 }
 
 test "saving reports what it replaced and what looks similar" {
@@ -81,14 +78,5 @@ test "saving reports what it replaced and what looks similar" {
     assert describe_saved_memory(5, true, [], []) == "saved #5"
     assert describe_saved_memory(5, false, [], []) == "already saved as #5"
     assert describe_saved_memory(5, true, [old.clone()], []) == "saved #5, replaced #12: cart \"dupes\""
-    assert describe_saved_memory(5, true, [], [old.clone()]).contains("#12 cart")
-}
-
-test "a search hit names what it replaced" {
-    let old = sample_memory()
-    old.superseded_by = .Some(20)
-    let current = sample_memory()
-    current.id = 20
-
-    assert describe_search_hits([current], [old], 1_000).ends_with("\nreplaces #12: cart \"dupes\"")
+    assert describe_saved_memory(5, true, [], [old.clone()]) == "saved #5\nsimilar: #12 cart \"dupes\";\nif one is outdated, save again with replaces: <its id>"
 }

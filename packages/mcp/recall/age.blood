@@ -1,0 +1,17 @@
+namespace etch.mcp
+
+const SECONDS_PER_MINUTE: i64 = 60
+const SECONDS_PER_HOUR: i64 = 3_600
+const SECONDS_PER_DAY: i64 = 86_400
+
+pub fn describe_age(age_in_seconds: i64) -> str {
+    if age_in_seconds < SECONDS_PER_MINUTE { return "now" }
+    if age_in_seconds < SECONDS_PER_HOUR { return "${age_in_seconds / SECONDS_PER_MINUTE}m ago" }
+    if age_in_seconds < SECONDS_PER_DAY { return "${age_in_seconds / SECONDS_PER_HOUR}h ago" }
+
+    "${age_in_seconds / SECONDS_PER_DAY}d ago"
+}
+
+fn describe_day(time_in_seconds: i64) -> str {
+    std.time.format_date(std.time.civil_from_days(time_in_seconds / SECONDS_PER_DAY))
+}

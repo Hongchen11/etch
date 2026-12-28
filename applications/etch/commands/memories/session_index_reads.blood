@@ -9,8 +9,9 @@ fn read_session_index(configuration: Configuration, project: str) -> str needs {
     let database = etch.store.open_store_for_reading(configuration.database_path)?
 
     defer bsqlite.Database.close(move database)
-    let newest = etch.store.list_newest_entries(mut database, project, INDEX_CANDIDATE_LIMIT)?
+    let rules = etch.store.list_newest_rules(mut database, project, INDEX_CANDIDATE_LIMIT)?
+    let work = etch.store.list_newest_work(mut database, project, INDEX_CANDIDATE_LIMIT)?
     let most_used = etch.store.list_most_used_entries(mut database, project, INDEX_CANDIDATE_LIMIT)?
 
-    format_session_index(newest, most_used, configuration.context_budget_in_tokens)
+    format_session_index(rules, work, most_used, configuration.context_budget_in_tokens)
 }

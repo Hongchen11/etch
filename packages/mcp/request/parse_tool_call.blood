@@ -13,7 +13,7 @@ fn read_tool_call(id: str, params: Option<std.json.Cursor>) -> Request fails { s
     match name {
         "etch_search" => read_search(id, arguments)?
         "etch_save" => read_save(id, arguments)?
-        "etch_context" => .Context { id: id.clone() }
+        "etch_context" => read_context(id, arguments)?
         _ => refuse(id, INVALID_PARAMS, "unknown tool")
     }
 }
@@ -35,4 +35,8 @@ fn read_save(id: str, arguments: std.json.Cursor) -> Request fails { std.json.Ba
     let replaces = arguments.opt_i64("replaces")?
 
     .Save { id: id.clone(), title: title, body: body, kind: kind, replaces: replaces }
+}
+
+fn read_context(id: str, arguments: std.json.Cursor) -> Request fails { std.json.Bad } {
+    .Context { id: id.clone(), memory_id: arguments.opt_i64("id")? }
 }

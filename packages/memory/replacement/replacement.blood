@@ -10,7 +10,7 @@ pub fn is_replaced_by(old: Draft, new: Draft) -> bool {
     match old.kind {
         .Goal => false
         .Fix => is_same_fix(old, new)
-        .Preference | .Decision => is_changed_subject(old, new)
+        .Preference | .Decision => is_same_fact(old, new) || is_changed_subject(old, new)
     }
 }
 
@@ -41,6 +41,7 @@ fn is_changed_subject(old: Draft, new: Draft) -> bool {
     let new_terms = subject_terms(new.title)
     let changes_a_number = differs_only_in_numbers(old_terms, new_terms) || states_new_value(old.title, new.title)
     if changes_a_number && !names_other_items(old.title, new.title) { return true }
+    if serves_other_purpose(old, new) { return false }
 
     if announces_change(new) && (has_overlapping_subject(old_terms, new_terms) || drops_what_it_used(old, new)) { return true }
 
@@ -88,5 +89,5 @@ fn announces_change(draft: Draft) -> bool {
         if text.contains(marker) { return true }
     }
 
-    false
+    read_move(draft.title).is_some()
 }

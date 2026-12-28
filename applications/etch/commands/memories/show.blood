@@ -24,7 +24,7 @@ fn show_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys
 }
 
 fn print_memory(memory: etch.memory.Memory, now_in_seconds: i64) needs { std.sys.Stdio } {
-    print_line(etch.mcp.describe_memories([memory.clone()], now_in_seconds))
+    print_line(etch.mcp.describe_memory(memory, now_in_seconds))
     print_line("\nproject: ${memory.project}")
     print_line("saved: ${describe_origin(memory)}")
 

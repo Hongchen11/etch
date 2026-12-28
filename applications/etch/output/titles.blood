@@ -2,14 +2,6 @@ namespace etch
 
 const ELLIPSIS: str = "..."
 
-// distilled titles start with their kind, which every listing already prints
-fn plain_title(title: str, kind: str) -> str {
-    let prefix = "$kind: "
-    if !title.starts_with(prefix) { return title.clone() }
-
-    title[prefix.len()..title.len()].clone()
-}
-
 fn shorten_text(text: str, limit_in_characters: u64) -> str {
     let shortened = ""
     let count: u64 = 0

@@ -7,7 +7,7 @@ Etch gives coding agents a memory that survives between sessions. It is one Bloo
 1. **Capture.** Claude Code, Codex and other agents run a command on every hook. Etch registers `etch hook <event>` for `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop`. Each call reads the hook JSON from stdin, keeps a compact event (the prompt, the command and whether it failed, the file that changed) and exits. There is no background process.
 2. **Distill.** When the session stops, rules turn its events into memories without calling a model: the goal and the agent's final answer, a fix (a command that failed and later passed, with the files edited in between), and a preference (a correction the user typed, like "no, never round before tax").
 3. **Store.** Events are appended to one journal file per session in `~/.etch/journal`. Memories go into one SQLite file, `~/.etch/etch.db`, through Blood's own SQLite engine.
-4. **Recall.** On the next session start, Etch prints the newest memories of the project. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25, `etch_save` stores a decision, `etch_context` lists the newest ones. Only current memories are ever served, older versions stay as history.
+4. **Recall.** On the next session start, Etch prints a short index of the project's memories. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25, `etch_save` stores a decision, `etch_context` lists the newest ones or reads one by id. Only current memories are ever served, older versions stay as history.
 
 ### Capture
 
@@ -40,7 +40,7 @@ Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not cov
 
 - **Goal:** one for each final answer, holding the prompts that led to it, the answer and the files changed. Turns with nothing useful are dropped. The title leaves out the correcting sentences. A session stores no goal unless it changed a file of the project or ran a command that does more than read (`grep`, `find`, `head`, `git log` and the like do not count), so questions never become facts.
 - **Fix:** a command that failed and later passed, when files were edited in between. A chain such as `cd x; cat test.js; node test.js` is matched by its last command that does real work (`cd`, `ls`, `cat`, `echo`, `printf` and `pwd` are ignored), and a later run that includes that command counts as passing. The title is that command and the error line. The body holds only that command, up to three error lines, what the agent said it did and a last line `files: a, b`. The error lines start at the first line with a known failure marker. Without one, the error is the last line of the output, after anything the chain printed first.
-- **Preference:** only the sentences of a prompt that correct the agent, in English or Spanish. The title holds them whole, and the session index does not shorten it. In a session that did no work, a prompt that asks a question yields none. A request about this turn only, such as "just acknowledge", "do not write code" or "for now", is not a preference unless it says always or never.
+- **Preference:** only the sentences of a prompt that correct the agent, in English or Spanish. The title holds them whole, and the session index gives it more room than other titles. In a session that did no work, a prompt that asks a question yields none. A request about this turn only, such as "just acknowledge", "do not write code" or "for now", is not a preference unless it says always or never.
 - **Decision:** a sentence where the user states one ("we decided to", "let's go with", "change of plan", "we will use", "decidimos", "vamos a usar", "cambio de planes", "mejor usemos"). The title is what follows, without the reason. This is the safety net for an agent that did not call `etch_save`.
 
 A decision is never taken from a question, a doubt or a hypothetical, reported speech, a quotation, a code block, pasted content, a prompt over 1500 bytes or the agent's answer. Precision comes first, so many ways of stating a decision are missed. A prompt whose turn called `etch_save` yields no decision or preference, the agent already stored it.
@@ -76,7 +76,7 @@ The database path is the first of these that is set:
 4. `scope = project` in the same file, which gives `<project>/.etch/etch.db`;
 5. `~/.etch/etch.db`.
 
-The journal folder is `journal/` beside the database. The same file takes `context_budget` (500 tokens) and `retention_days` (7). The project of a folder is the folder that holds `.git`, a linked worktree belongs to its main repository, and a folder outside any repository is its own project. Links are resolved first, so a folder opened through a link is the same project.
+The journal folder is `journal/` beside the database. The same file takes `context_budget` (400 tokens) and `retention_days` (7). The project of a folder is the folder that holds `.git`, a linked worktree belongs to its main repository, and a folder outside any repository is its own project. Links are resolved first, so a folder opened through a link is the same project.
 
 ### The hook path
 
@@ -166,7 +166,7 @@ Journals, the database, `-wal` and `-shm` are `0600`. bsqlite creates the last t
 
 ### Replaced memories
 
-A memory is never edited. A new version is inserted and the old row points to it with `superseded_by`. Search, context, the session index and `etch list` read only current rows. `etch show <id>` prints every older version with its date and agent, and a search hit that replaced something ends with `replaces #<id>: <title>`.
+A memory is never edited. A new version is inserted and the old row points to it with `superseded_by`. Search, context, the session index and `etch list` read only current rows. `etch show <id>` prints every older version with its date and agent, `etch_context` with an id returns the same history to the agent, and a search hit that replaced something is marked `(replaces #<id>)`.
 
 What replaces what:
 
@@ -184,7 +184,11 @@ What this does not do: a value told in a goal or a fix is history and is never r
 
 ### MCP server
 
-`initialize` answers with short `instructions` that tell the agent when to save, and the three tool definitions. A test keeps both under 300 tokens at four characters per token, about 260 today. A save is attributed to the agent named by `clientInfo.name`, matched against `claude`, `codex`, `cursor`, `gemini` and `opencode`. A client that names none of them, and `etch save` in a terminal, count as Claude Code.
+`etch_search` and `etch_context` without an id reply within 2400 bytes, at most about 600 tokens of memories, and short memories do not grow to fill it. Each hit is its id, its kind, its title and the sentences of its body that share the words of the query, best hit first with the most room. A title the body already opens with is printed once, and a sentence an earlier hit printed is not repeated. Every place where text was left out is marked with `…`, so sentences that were apart never read as one. `etch_context` with an id returns the whole memory, then every version it replaced with its date and agent. It only reads memories of the current project.
+
+The session index lists standing preferences and decisions first, then at most five fixes and goals, which keep a quarter of the budget. It leaves out titles that say the same words in the same order, and goals such as "continue" that mean nothing without their session. The budget counts three bytes per token, so a real tokenizer stays under it.
+
+`initialize` answers with short `instructions` that tell the agent when to save, and the three tool definitions. A test keeps both under 260 tokens at four characters per token, about 220 today with `o200k_base`. A save is attributed to the agent named by `clientInfo.name`, matched against `claude`, `codex`, `cursor`, `gemini` and `opencode`. A client that names none of them, and `etch save` in a terminal, count as Claude Code.
 
 ### Measurements
 

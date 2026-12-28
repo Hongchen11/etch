@@ -12,7 +12,7 @@ pub enum Request {
     ListTools { id: str }
     Search { id: str, query: str, limit: u64 }
     Save { id: str, title: str, body: str, kind: etch.memory.Kind, replaces: Option<i64> }
-    Context { id: str }
+    Context { id: str, memory_id: Option<i64> }
     Ping { id: str }
     Notification
     Invalid { id: str, code: i64, message: str }
