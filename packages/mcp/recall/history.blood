@@ -6,7 +6,7 @@ const MOST_OLDER_VERSIONS: u64 = 8
 
 pub fn describe_history(memory: etch.memory.Memory, older: Vec<etch.memory.Memory>) -> str {
     let text = describe_version(memory, older)
-    text.push("\n${memory.draft.body}")
+    text.push("\n${shown_body(memory)}")
     if memory.superseded_by is .Some(newer) { text.push("\nreplaced by #$newer, read that one for the current value") }
     if older.is_empty() { return text }
 
@@ -14,7 +14,7 @@ pub fn describe_history(memory: etch.memory.Memory, older: Vec<etch.memory.Memor
     for position in 0..std.num.min(older.len(), MOST_OLDER_VERSIONS) {
         text.push("\n${describe_version(older[position], older)}")
         if older[position].superseded_by is .Some(newer) { text.push(" until ${describe_replacement_day(memory, older, newer)}") }
-        text.push("\n${pick_excerpt(split_fragments(older[position].draft.body), Set.new(), [], Map.new(), false, OLDER_BODY_BUDGET_IN_BYTES)}")
+        text.push("\n${pick_excerpt(split_shown_fragments(older[position]), Set.new(), [], Map.new(), false, OLDER_BODY_BUDGET_IN_BYTES)}")
     }
     if older.len() > MOST_OLDER_VERSIONS { text.push("\nand ${older.len() - MOST_OLDER_VERSIONS} older versions") }
 
@@ -23,10 +23,12 @@ pub fn describe_history(memory: etch.memory.Memory, older: Vec<etch.memory.Memor
 
 fn describe_version(memory: etch.memory.Memory, older: Vec<etch.memory.Memory>) -> str {
     let kind = etch.memory.kind_name(memory.draft.kind)
-    let title = plain_title(memory.draft.title, memory.draft.kind)
+    let title = plain_title(shown_title(memory), memory.draft.kind)
     let agent = etch.memory.agent_name(memory.draft.agent)
 
-    "#${memory.id} $kind $title (${describe_day(memory.created_at_in_seconds)}, $agent)"
+    let origin = describe_provenance(memory.created_at_in_seconds, etch.memory.is_automatic(memory.draft.session_id))
+
+    "#${memory.id} $kind $title ($origin, $agent)"
 }
 
 // a version stopped being true on the day its replacement was saved

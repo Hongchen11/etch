@@ -9,7 +9,7 @@ fn measure_sentences(configuration: Configuration, memories: Vec<etch.memory.Mem
     let .Some(question) = etch.meaning.embed_text(map.view_of(), layout, query) else { return closeness }
 
     for memory in memories {
-        for sentence in etch.mcp.split_fragments(memory.draft.body) {
+        for sentence in etch.mcp.split_shown_fragments(memory) {
             let .Some(vector) = etch.meaning.embed_text(map.view_of(), layout, sentence) else { continue }
             closeness.insert(sentence.clone(), etch.meaning.similarity_to_packed(question, etch.meaning.pack_vector(vector).view_of()).to_f64())
         }

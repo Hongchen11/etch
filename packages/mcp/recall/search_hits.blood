@@ -60,19 +60,32 @@ fn has_more_to_read(hit: CompactHit) -> bool {
 }
 
 fn compact_hit(memory: etch.memory.Memory, replaced: Vec<etch.memory.Memory>, newer: Option<i64>) -> CompactHit {
-    let head = "#${memory.id} ${etch.memory.kind_name(memory.draft.kind)}"
+    let head = "#${memory.id} ${etch.memory.kind_name(memory.draft.kind)} ${describe_origin(memory)}"
     if find_replaced_by(replaced, memory.id) is .Some(older) { head.push(" (replaces #${older})") }
     if newer is .Some(newer_id) { head.push(" (older than #${newer_id})") }
     head.push(" ")
 
-    let title = plain_title(memory.draft.title, memory.draft.kind)
+    let title = plain_title(shown_title(memory), memory.draft.kind)
+    let said = etch.memory.drop_unverified_prefix(title)
     // a distilled body often opens with its own title, which is then not printed twice
-    if std.text.lower(memory.draft.body).starts_with(std.text.lower(title)) {
-        return CompactHit { head: head, fallback: cut_at_word(title, LONGEST_HIT_TITLE_IN_BYTES), fragments: split_fragments(memory.draft.body) }
+    if opens_with(memory.draft.body, said) {
+        if said != title { head.push("unverified ") }
+        return CompactHit { head: head, fallback: etch.memory.cut_at_word(said, LONGEST_HIT_TITLE_IN_BYTES), fragments: split_shown_fragments(memory) }
     }
 
-    head.push(cut_at_word(title, LONGEST_HIT_TITLE_IN_BYTES))
-    CompactHit { head: head, fallback: "", fragments: drop_repeated(split_fragments(memory.draft.body), title) }
+    head.push(etch.memory.cut_at_word(title, LONGEST_HIT_TITLE_IN_BYTES))
+    CompactHit { head: head, fallback: "", fragments: drop_repeated(split_shown_fragments(memory), title) }
+}
+
+fn describe_origin(memory: etch.memory.Memory) -> str {
+    describe_provenance(memory.created_at_in_seconds, etch.memory.is_automatic(memory.draft.session_id))
+}
+
+// a cut title still opens its body up to the mark
+fn opens_with(body: str, title: str) -> bool {
+    let kept: str = title.split(etch.memory.CUT_MARK).get_cloned(0).unwrap_or("")
+
+    std.text.lower(body).starts_with(std.text.lower(kept))
 }
 
 fn drop_repeated(fragments: Vec<str>, title: str) -> Vec<str> {

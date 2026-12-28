@@ -61,3 +61,15 @@ test "a repeated prompt yields one memory per title" {
 
     assert count_of_kind(distill_session_events(events), .Preference) == 1
 }
+
+test "a goal whose last command failed is marked unverified" {
+    let events: Vec<etch.memory.Event> = [event_of(.Prompt, "Make the tests pass"), event_of(.FileChange, "/code/shop/a.ts"), event_of(.FailedCommand, "pnpm test\nError: 2 failed"), event_of(.Command, "grep -n total a.ts"), event_of(.Answer, "All tests pass.")]
+
+    assert distill_session_events(events)[0].title == "unverified: Make the tests pass"
+}
+
+test "a goal whose last command passed is not marked" {
+    let events: Vec<etch.memory.Event> = [event_of(.Prompt, "Make the tests pass"), event_of(.FailedCommand, "pnpm test\nError: 2 failed"), event_of(.FileChange, "/code/shop/a.ts"), event_of(.Command, "pnpm test"), event_of(.Answer, "All tests pass.")]
+
+    assert distill_session_events(events)[0].title == "Make the tests pass"
+}

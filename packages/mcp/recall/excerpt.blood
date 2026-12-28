@@ -24,7 +24,7 @@ fn pick_excerpt(fragments: Vec<str>, printed: Set<str>, query_terms: Vec<str>, c
     }
 
     // a body that may be cut keeps room for the marks around its sentences
-    let mark_in_bytes = if fits_whole(fragments, printed, budget_in_bytes) { 0 } else { CUT_MARK.len() + 1 }
+    let mark_in_bytes = if fits_whole(fragments, printed, budget_in_bytes) { 0 } else { etch.memory.CUT_MARK.len() + 1 }
     let room_in_bytes = std.num.max(budget_in_bytes, mark_in_bytes) - mark_in_bytes
     let used_in_bytes: u64 = 0
     let ranked_fragments = rank_fragments(fragments, score_fragments(fragments, query_terms), closeness)
@@ -36,7 +36,7 @@ fn pick_excerpt(fragments: Vec<str>, printed: Set<str>, query_terms: Vec<str>, c
         if fragments[ranked.position].len() < free_in_bytes {
             taken[ranked.position] = fragments[ranked.position].clone()
         } else if free_in_bytes >= SHORTEST_CUT_IN_BYTES {
-            taken[ranked.position] = cut_at_word(fragments[ranked.position], free_in_bytes - 1)
+            taken[ranked.position] = cut_fragment(fragments[ranked.position], free_in_bytes - 1)
         }
         if !taken[ranked.position].is_empty() { used_in_bytes += taken[ranked.position].len() + 1 + mark_in_bytes }
     }
@@ -88,10 +88,10 @@ fn join_taken(taken: Vec<str>) -> str {
 }
 
 fn mark_cut(mut text: str) {
-    if text.ends_with(CUT_MARK) { return }
+    if text.ends_with(etch.memory.CUT_MARK) { return }
     if !text.is_empty() { text.push(" ") }
 
-    text.push(CUT_MARK)
+    text.push(etch.memory.CUT_MARK)
 }
 
 // words and meaning add up, a sentence the model puts far from the question adds nothing

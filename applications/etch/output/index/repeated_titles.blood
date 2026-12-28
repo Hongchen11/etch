@@ -13,7 +13,7 @@ struct ListedTitle {
 }
 
 fn describe_listed_title(title: str) -> ListedTitle {
-    let terms = etch.search.split_terms(title)
+    let terms = etch.search.split_terms(etch.memory.drop_unverified_prefix(title))
     let wording = std.text.join(terms, " ")
 
     ListedTitle { terms: terms, wording: wording }
