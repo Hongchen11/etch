@@ -23,8 +23,7 @@ pub fn fill_unmeasured_vectors(mut database: bsqlite.Database, project: str, mod
 }
 
 fn fill_unstored_vectors(mut database: bsqlite.Database, project: str, model: [u8], layout: etch.meaning.Layout, stored: Set<u64>, limit: u64) -> u64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    let after_id = find_fill_start(mut database, project, stored)?
-    let missing = list_missing_ids(mut database, project, stored, after_id)?
+    let missing = list_missing_ids(mut database, project, stored)?
     if missing.is_empty() || limit == 0 { return 0 }
 
     let pending = embed_memories(mut database, missing, model, layout, limit)?
@@ -42,24 +41,10 @@ fn fill_unstored_vectors(mut database: bsqlite.Database, project: str, model: [u
     }
 }
 
-// fills go newest first, so once the oldest memory has a vector only newer ones can lack one
-fn find_fill_start(mut database: bsqlite.Database, project: str, stored: Set<u64>) -> i64 needs { std.sys.Fs } fails { bsqlite.Error } {
-    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project)]
-    let oldest = database.query_params("SELECT id FROM memories WHERE project = ? AND superseded_by IS NULL ORDER BY id LIMIT 1", parameters.view_of())?
-    if oldest.len() == 0 || !stored.contains(integer_at(oldest, 0, 0).to_u64()) { return 0 }
-
-    let newest_id: u64 = 0
-    for id in stored.items_view() {
-        newest_id = std.num.max(newest_id, id)
-    }
-
-    newest_id.to_i64()
-}
-
 // newest first, so a partial fill serves what an agent most likely asks about
-fn list_missing_ids(mut database: bsqlite.Database, project: str, stored: Set<u64>, after_id: i64) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), .Int(after_id)]
-    let rows = database.query_params("SELECT id FROM memories WHERE project = ? AND superseded_by IS NULL AND id > ?", parameters.view_of())?
+fn list_missing_ids(mut database: bsqlite.Database, project: str, stored: Set<u64>) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project)]
+    let rows = database.query_params("SELECT id FROM memories WHERE project = ? AND superseded_by IS NULL", parameters.view_of())?
     let missing: Vec<i64> = []
 
     for row in 0..rows.len() {
