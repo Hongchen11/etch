@@ -1,0 +1,8 @@
+[
+  {"id": "supermemory", "tool": "supermemory (local server 0.0.9)", "reason": "needs an LLM API key, its installer says so before the first run"},
+  {"id": "openmemory", "tool": "OpenMemory (mem0)", "reason": "runs as Docker containers and needs an OpenAI API key"},
+  {"id": "letta", "tool": "Letta", "reason": "needs a model provider to create the agents that hold memory"},
+  {"id": "graphiti", "tool": "Zep / Graphiti", "reason": "Zep Cloud needs an account, Graphiti needs an LLM API key and a graph database"},
+  {"id": "cognee", "tool": "cognee", "reason": "needs an LLM API key to build its memory"},
+  {"id": "memro", "tool": "Memro", "reason": "a cloud service that needs an account, nothing was sent to it"}
+]

@@ -2,7 +2,11 @@ import json
 import os
 
 DATASET_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "dataset")
-SEED_MEMORIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "results", "llm_memories.json")
+SEED_MEMORIES = os.path.join(DATASET_FOLDER, "seed_memories.json")
+SESSIONS_FOLDER = os.path.join(DATASET_FOLDER, "sessions")
+CHANGES = os.path.join(DATASET_FOLDER, "changes", "decisions.json")
+CONTROLS = os.path.join(DATASET_FOLDER, "changes", "controls.json")
+ISOLATION = os.path.join(DATASET_FOLDER, "changes", "isolation.json")
 QUESTIONS = os.path.join(DATASET_FOLDER, "questions.json")
 
 
@@ -11,10 +15,10 @@ def read_json(path):
         return json.load(json_file)
 
 
-def hook_payload(sandbox, event, session_id="bench-session", **fields):
+def hook_payload(sandbox, event, session_id="bench-session", folder=None, **fields):
     transcript = os.path.join(sandbox.folder, "transcript.jsonl")
     open(transcript, "a").close()
-    common = {"session_id": session_id, "transcript_path": transcript, "cwd": sandbox.project, "hook_event_name": event, "permission_mode": "default"}
+    common = {"session_id": session_id, "transcript_path": transcript, "cwd": folder or sandbox.project, "hook_event_name": event, "permission_mode": "default"}
     return json.dumps({**common, **fields}).encode()
 
 

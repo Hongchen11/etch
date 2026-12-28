@@ -7,10 +7,11 @@ PROTOCOL = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {
 
 
 class McpClient:
-    def __init__(self, command, sandbox):
-        self.process = subprocess.Popen(command, env=sandbox.environment(), cwd=sandbox.project, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    def __init__(self, command, sandbox, folder=None, extra_environment=None):
+        self.process = subprocess.Popen(command, env={**sandbox.environment(), **(extra_environment or {})}, cwd=folder or sandbox.project, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.next_id = 0
         self.pending = b""
+        self.answers = []
         started = time.perf_counter()
         self.initialized = self.request("initialize", PROTOCOL)
         self.send({"method": "notifications/initialized"})
@@ -52,6 +53,7 @@ class McpClient:
         text = "\n".join(part.get("text", "") for part in answer.get("content", []))
         if answer.get("isError"):
             raise RuntimeError(f"{name}: {text[:500]}")
+        self.answers.append(text)
         return text
 
     def close(self):

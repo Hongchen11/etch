@@ -27,18 +27,18 @@ def command_line(hook, variables):
     return ["/bin/sh", "-c", substitute(hook["command"])]
 
 
-def start_hook(hook, body, sandbox, variables):
+def start_hook(hook, body, sandbox, variables, folder):
     environment = {**sandbox.environment(), **variables}
     captured = tempfile.TemporaryFile()
-    process = subprocess.Popen(command_line(hook, variables), env=environment, cwd=sandbox.project, stdin=subprocess.PIPE, stdout=captured, stderr=subprocess.DEVNULL, start_new_session=True)
+    process = subprocess.Popen(command_line(hook, variables), env=environment, cwd=folder or sandbox.project, stdin=subprocess.PIPE, stdout=captured, stderr=subprocess.DEVNULL, start_new_session=True)
     process.stdin.write(body)
     process.stdin.close()
     return process, captured
 
 
-def run_hooks(hooks, body, sandbox, variables, timeout_in_seconds=120):
+def run_hooks(hooks, body, sandbox, variables, folder=None, timeout_in_seconds=120):
     started = time.perf_counter()
-    running = [start_hook(hook, body, sandbox, variables) for hook in hooks]
+    running = [start_hook(hook, body, sandbox, variables, folder) for hook in hooks]
     blocking_milliseconds = 0.0
     for index in sorted(range(len(hooks)), key=lambda position: bool(hooks[position].get("async"))):
         wait_for_exit(running[index][0], timeout_in_seconds)
