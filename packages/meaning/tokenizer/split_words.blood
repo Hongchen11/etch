@@ -1,0 +1,57 @@
+namespace etch.meaning
+
+const LARGEST_WORD_IN_CHARACTERS: u64 = 100
+
+struct WordSplitter {
+    word: std.bytes.Bytes
+    character_count: u64
+    tokens: Vec<u64>
+}
+
+// normalises and splits the way BertNormalizer and BertPreTokenizer do
+fn split_into_tokens(model: [u8], layout: Layout, text: str, mut splitter: WordSplitter) {
+    for scalar in text.chars() {
+        match classify_character(model, layout, scalar) {
+            .Removed => {}
+            .Space => take_word(model, layout, mut splitter)
+            .Isolated => {
+                take_word(model, layout, mut splitter)
+                add_character(model, layout, scalar, mut splitter)
+                take_word(model, layout, mut splitter)
+            }
+            .Word => add_character(model, layout, scalar, mut splitter)
+        }
+    }
+
+    take_word(model, layout, mut splitter)
+}
+
+fn add_character(model: [u8], layout: Layout, scalar: u32, mut splitter: WordSplitter) {
+    let written = splitter.word.len()
+    push_lowercased(model, layout, scalar, mut splitter.word)
+
+    splitter.character_count += count_characters(splitter.word.view_of()[written..splitter.word.len()])
+    if splitter.character_count >= LARGEST_WORD_IN_CHARACTERS { take_word(model, layout, mut splitter) }
+}
+
+fn count_characters(bytes: [u8]) -> u64 {
+    let count: u64 = 0
+
+    for position in 0..bytes.len() {
+        if is_character_start(bytes[position]) { count += 1 }
+    }
+
+    count
+}
+
+fn is_character_start(byte: u8) -> bool {
+    byte & 0xC0 != 0x80
+}
+
+fn take_word(model: [u8], layout: Layout, mut splitter: WordSplitter) {
+    if splitter.word.is_empty() { return }
+
+    add_word_pieces(model, layout, splitter.word.view_of(), mut splitter.tokens)
+    splitter.word.clear()
+    splitter.character_count = 0
+}

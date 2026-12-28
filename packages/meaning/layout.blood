@@ -1,0 +1,25 @@
+namespace etch.meaning
+
+// where each section of a parsed model file starts, every field checked against the file length
+pub struct Layout {
+    pub dimensions: u64
+    pub token_count: u64
+    pub vector_count: u64
+    pub slot_count: u64
+    pub longest_token_in_bytes: u64
+    pub class_range_count: u64
+    pub case_mapping_count: u64
+    pub class_ranges_at: u64
+    pub case_mappings_at: u64
+    pub slots_at: u64
+    pub token_offsets_at: u64
+    pub strings_at: u64
+    pub string_bytes: u64
+    pub scales_at: u64
+    pub vectors_at: u64
+    pub fingerprint: u64
+}
+
+pub struct InvalidModel {
+    pub reason: str
+}

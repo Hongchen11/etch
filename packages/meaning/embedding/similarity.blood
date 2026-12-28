@@ -1,0 +1,41 @@
+namespace etch.meaning
+
+const PACKED_HEADER_BYTES: u64 = 4
+
+pub fn packed_vector_bytes(dimensions: u64) -> u64 {
+    PACKED_HEADER_BYTES + dimensions
+}
+
+pub fn pack_vector(vector: Vector) -> Vec<u8> {
+    let packed = std.bytes.Bytes.with_capacity(packed_vector_bytes(vector.components.len()))
+    packed.push_u32_le(std.f32.to_bits(vector.inverse_length))
+    packed.push_bytes(vector.components.view_of())
+
+    std.bytes.Bytes.into_vec(move packed)
+}
+
+// cosine similarity, zero when the stored bytes do not hold a vector of the same size
+pub fn similarity_to_packed(query: Vector, packed: [u8]) -> f32 {
+    if packed.len() != packed_vector_bytes(query.components.len()) { return 0.0 }
+
+    let inverse_length = std.f32.from_bits(std.bytes.load_u32_le(packed, 0))
+    let similarity = dot_product(query.components.view_of(), packed[PACKED_HEADER_BYTES..packed.len()]).to_f32() * query.inverse_length * inverse_length
+    if !(similarity >= -1.5 && similarity <= 1.5) { return 0.0 }
+
+    similarity
+}
+
+// both sides hold the same multiple of sixteen bytes
+fn dot_product(left: [u8], right: [u8]) -> i32 {
+    let totals: simd<i32, 8> = std.simd.i32x8.splat(0)
+
+    loop (at: u64 = 0) {
+        if at + 16 > left.len() { break }
+        let left_lanes = std.simd.i16x16.widen_i8(std.simd.i8x16.load(left, at))
+        let right_lanes = std.simd.i16x16.widen_i8(std.simd.i8x16.load(right, at))
+        totals = std.simd.i32x8.wrapping_add(totals, std.simd.i16x16.madd(left_lanes, right_lanes))
+        continue(at + 16)
+    }
+
+    std.simd.i32x8.reduce_add(totals)
+}

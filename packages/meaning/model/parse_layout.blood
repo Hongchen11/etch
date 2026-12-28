@@ -1,0 +1,86 @@
+namespace etch.meaning
+
+const MAGIC: str = "ETCHMEAN"
+const FORMAT_VERSION: u64 = 1
+const HEADER_BYTES: u64 = 64
+const RECORD_BYTES: u64 = 12
+const VECTOR_ALIGNMENT: u64 = 16
+const SIMD_LANES: u64 = 16
+const LARGEST_DIMENSIONS: u64 = 1024
+const LARGEST_TOKEN_COUNT: u64 = 1048576
+const LARGEST_SECTION_COUNT: u64 = 65536
+const LARGEST_STRING_BYTES: u64 = 33554432
+
+pub fn parse_layout(model: [u8]) -> Layout fails { InvalidModel } {
+    if model.len() < HEADER_BYTES { fail InvalidModel { reason: "shorter than its header" } }
+    if !has_magic(model) { fail InvalidModel { reason: "not a model file" } }
+    if read_u32(model, 8) != FORMAT_VERSION { fail InvalidModel { reason: "unknown format version" } }
+
+    let layout = place_sections(model)?
+    if std.bytes.load_u64_le(model, 48) != model.len() { fail InvalidModel { reason: "length does not match its header" } }
+    if layout.vectors_at + layout.vector_count * layout.dimensions != model.len() { fail InvalidModel { reason: "sections do not fill the file" } }
+
+    layout
+}
+
+fn has_magic(model: [u8]) -> bool {
+    let magic = std.bytes.of_str(MAGIC)
+
+    std.slice.eq(model[0..magic.len()], magic.view_of())
+}
+
+// counts are bounded first, so no offset below can overflow
+fn place_sections(model: [u8]) -> Layout fails { InvalidModel } {
+    let dimensions = read_bounded(model, 12, LARGEST_DIMENSIONS)?
+    let token_count = read_bounded(model, 16, LARGEST_TOKEN_COUNT)?
+    let vector_count = read_bounded(model, 20, token_count)?
+    let slot_count = read_bounded(model, 24, LARGEST_TOKEN_COUNT * 4)?
+    let class_range_count = read_bounded(model, 32, LARGEST_SECTION_COUNT)?
+    let case_mapping_count = read_bounded(model, 36, LARGEST_SECTION_COUNT)?
+    let string_bytes = std.bytes.load_u64_le(model, 40)
+
+    if dimensions == 0 || dimensions % SIMD_LANES != 0 { fail InvalidModel { reason: "unusable vector size" } }
+    if slot_count <= token_count || slot_count & (slot_count - 1) != 0 { fail InvalidModel { reason: "unusable token table" } }
+    if string_bytes > LARGEST_STRING_BYTES { fail InvalidModel { reason: "token text too large" } }
+
+    let class_ranges_at = HEADER_BYTES
+    let case_mappings_at = class_ranges_at + class_range_count * RECORD_BYTES
+    let slots_at = case_mappings_at + case_mapping_count * RECORD_BYTES
+    let token_offsets_at = slots_at + slot_count * 4
+    let strings_at = token_offsets_at + (token_count + 1) * 4
+    let scales_at = align_up(strings_at + string_bytes)
+
+    Layout {
+        dimensions: dimensions,
+        token_count: token_count,
+        vector_count: vector_count,
+        slot_count: slot_count,
+        longest_token_in_bytes: read_u32(model, 28),
+        class_range_count: class_range_count,
+        case_mapping_count: case_mapping_count,
+        class_ranges_at: class_ranges_at,
+        case_mappings_at: case_mappings_at,
+        slots_at: slots_at,
+        token_offsets_at: token_offsets_at,
+        strings_at: strings_at,
+        string_bytes: string_bytes,
+        scales_at: scales_at,
+        vectors_at: scales_at + vector_count * 4,
+        fingerprint: std.bytes.load_u64_le(model, 56),
+    }
+}
+
+fn read_bounded(model: [u8], at: u64, largest: u64) -> u64 fails { InvalidModel } {
+    let count = read_u32(model, at)
+    if count > largest { fail InvalidModel { reason: "count out of range" } }
+
+    count
+}
+
+fn read_u32(model: [u8], at: u64) -> u64 {
+    std.bytes.load_u32_le(model, at).to_u64()
+}
+
+fn align_up(offset: u64) -> u64 {
+    (offset + VECTOR_ALIGNMENT - 1) / VECTOR_ALIGNMENT * VECTOR_ALIGNMENT
+}
