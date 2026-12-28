@@ -54,12 +54,16 @@ def describe(samples):
 
 def measure_interleaved(entries, rounds):
     samples = {name: {} for name in entries}
-    recorder, chooser = ActivityRecorder(), random.Random(7)
+    recorder, chooser, failures = ActivityRecorder(), random.Random(7), {}
     for round_number in range(WARMUP_ROUNDS + rounds):
         order = chooser.sample(sorted(entries), len(entries))
         collected = samples if round_number >= WARMUP_ROUNDS else {name: {} for name in entries}
         for name in order:
-            sample_tool(entries[name], round_number, collected[name])
+            if name not in failures:
+                try:
+                    sample_tool(entries[name], round_number, collected[name])
+                except Exception as error:
+                    failures[name] = str(error)[:300]
         if round_number % 5 == 0:
             recorder.sample()
-    return {name: describe(samples[name]) for name in entries}, recorder.summarize()
+    return {name: describe(samples[name]) for name in entries if name not in failures}, recorder.summarize(), failures

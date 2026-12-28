@@ -35,15 +35,15 @@ class Tool(Adapter):
 
 
 class McpMemorySession(McpSession):
-    def save(self, title, body, kind="decision", evolving=False):
+    def save(self, title, body, kind="decision", topic=None):
         answer = self.mcp.call("create_entities", {"entities": [{"name": title, "entityType": kind, "observations": [body]}]})
         if "already exists" in answer:
             self.mcp.call("add_observations", {"observations": [{"entityName": title, "contents": [body]}]})
         return title
 
-    def change(self, identifier, title, old_body, new_body):
-        self.mcp.call("delete_observations", {"deletions": [{"entityName": title, "observations": [old_body]}]})
-        self.mcp.call("add_observations", {"observations": [{"entityName": title, "contents": [new_body]}]})
+    def change(self, identifier, pair):
+        self.mcp.call("delete_entities", {"entityNames": [pair["old_title"]]})
+        self.save(pair["new_title"], pair["new_body"])
 
     def search(self, query, limit=5):
         matches, entities = {}, {}

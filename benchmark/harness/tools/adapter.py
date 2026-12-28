@@ -44,17 +44,17 @@ class Session:
         self.project = project
         self.folder = sandbox.create_project(project)
 
-    def save(self, title, body, kind="decision", evolving=False):
+    def save(self, title, body, kind="decision", topic=None):
         raise NotImplementedError
 
     def search(self, query, limit=5):
         raise NotImplementedError
 
-    def change(self, identifier, title, old_body, new_body):
-        self.save(title, new_body, evolving=True)
+    def change(self, identifier, pair):
+        self.save(pair["new_title"], pair["new_body"], topic=pair["topic"])
 
-    def history(self, identifier, title, query):
-        return "\n".join(self.search(query, 10))
+    def history(self, identifier, pair):
+        return "\n".join(self.search(pair["question"], 10))
 
     def finish_seeding(self):
         pass

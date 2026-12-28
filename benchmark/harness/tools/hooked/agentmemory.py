@@ -58,7 +58,7 @@ class Tool(Adapter):
 
 
 class AgentMemorySession(McpSession):
-    def save(self, title, body, kind="decision", evolving=False):
+    def save(self, title, body, kind="decision", topic=None):
         self.mcp.call("memory_save", {"content": f"{title}: {body}", "project": self.project})
 
     def search(self, query, limit=5):

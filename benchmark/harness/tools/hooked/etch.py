@@ -41,7 +41,7 @@ class Tool(Adapter):
 
 
 class EtchSession(McpSession):
-    def save(self, title, body, kind="decision", evolving=False, replaces=None):
+    def save(self, title, body, kind="decision", topic=None, replaces=None):
         arguments = {"title": title, "body": body, "kind": kind if kind in ETCH_KINDS else "decision"}
         if replaces is not None:
             arguments["replaces"] = replaces
@@ -51,12 +51,12 @@ class EtchSession(McpSession):
             raise RuntimeError(f"etch_save answered: {answer}")
         return int(found.group(1))
 
-    def change(self, identifier, title, old_body, new_body):
-        self.save(title, new_body, replaces=identifier)
+    def change(self, identifier, pair):
+        self.save(pair["new_title"], pair["new_body"], replaces=identifier)
 
     def search(self, query, limit=5):
         answer = self.mcp.call("etch_search", {"query": query, "limit": limit})
         return [part.strip() for part in MEMORY_HEADER.split(answer) if part.startswith("#")]
 
-    def history(self, identifier, title, query):
+    def history(self, identifier, pair):
         return self.sandbox.run([self.tool.binary(self.sandbox), "show", str(identifier)], folder=self.folder, check=False)

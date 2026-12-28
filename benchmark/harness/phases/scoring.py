@@ -12,9 +12,18 @@ def contains_every_keyword(text, keywords):
     return all(keyword.lower() in lowered for keyword in keywords)
 
 
-def judge_change(results, old_value, new_value):
-    text = "\n".join(results).lower()
-    old_position, new_position = text.find(old_value.lower()), text.find(new_value.lower())
+def squeeze(text):
+    return " ".join(text.lower().split())
+
+
+def first_position(text, markers):
+    found = [text.find(squeeze(marker)) for marker in markers]
+    return min((position for position in found if position >= 0), default=-1)
+
+
+def judge_change(results, old_markers, new_markers):
+    text = squeeze("\n".join(results))
+    old_position, new_position = first_position(text, old_markers), first_position(text, new_markers)
     return {
         "current_first": new_position >= 0 and (old_position < 0 or new_position < old_position),
         "current_returned": new_position >= 0,

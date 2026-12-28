@@ -25,15 +25,16 @@ class NotesSession(Session):
     def notes_file(self):
         return os.path.join(self.folder, "NOTES.md")
 
-    def save(self, title, body, kind="decision", evolving=False):
+    def save(self, title, body, kind="decision", topic=None):
         with open(self.notes_file(), "a") as notes:
             notes.write(f"- {title}: {' '.join(body.split())}\n")
 
-    def change(self, identifier, title, old_body, new_body):
+    def change(self, identifier, pair):
         with open(self.notes_file()) as notes:
-            text = notes.read()
+            lines = notes.readlines()
         with open(self.notes_file(), "w") as notes:
-            notes.write(text.replace(" ".join(old_body.split()), " ".join(new_body.split())))
+            notes.writelines(line for line in lines if not line.startswith(f"- {pair['old_title']}:"))
+        self.save(pair["new_title"], pair["new_body"])
 
     def search(self, query, limit=5):
         words = content_words(query)

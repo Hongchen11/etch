@@ -44,14 +44,14 @@ class Mem0Session(Session):
         Mem0Session.bridge.stdin.flush()
         return json.loads(Mem0Session.bridge.stdout.readline())
 
-    def save(self, title, body, kind="decision", evolving=False):
+    def save(self, title, body, kind="decision", topic=None):
         return self.request(operation="add", text=f"{title}: {body}")
 
-    def change(self, identifier, title, old_body, new_body):
-        self.request(operation="update", identifier=identifier, text=f"{title}: {new_body}")
+    def change(self, identifier, pair):
+        self.request(operation="update", identifier=identifier, text=f"{pair['new_title']}: {pair['new_body']}")
 
     def search(self, query, limit=5):
         return self.request(operation="search", text=query, limit=limit)
 
-    def history(self, identifier, title, query):
+    def history(self, identifier, pair):
         return json.dumps(self.request(operation="history", identifier=identifier))

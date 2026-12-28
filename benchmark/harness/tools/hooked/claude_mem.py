@@ -55,7 +55,7 @@ class Tool(Adapter):
 
 
 class ClaudeMemSession(McpSession):
-    def save(self, title, body, kind="decision", evolving=False):
+    def save(self, title, body, kind="decision", topic=None):
         self.mcp.call("save_memory", {"title": title, "text": body, "project": self.project})
 
     def finish_seeding(self):

@@ -58,10 +58,10 @@ class EngramSession(McpSession):
         self.session_id = f"benchmark-{project}-{os.getpid()}"
         self.mcp.call("mem_session_start", {"id": self.session_id, "directory": self.folder})
 
-    def save(self, title, body, kind="decision", evolving=False):
+    def save(self, title, body, kind="decision", topic=None):
         arguments = {"title": title, "content": body, "type": TYPES.get(kind, "discovery"), "session_id": self.session_id}
-        if evolving:
-            arguments["topic_key"] = "decision/" + re.sub(r"[^a-z0-9]+", "-", title.lower())
+        if topic:
+            arguments["topic_key"] = "decision/" + re.sub(r"[^a-z0-9]+", "-", topic.lower())
         found = re.search(r"#(\d+)|\"id\"\s*:\s*(\d+)", self.mcp.call("mem_save", arguments))
         return int(found.group(1) or found.group(2)) if found else None
 
@@ -69,7 +69,7 @@ class EngramSession(McpSession):
         answer = self.mcp.call("mem_search", {"query": query, "limit": limit, "match_mode": "any"})
         return [part.strip() for part in RESULT_HEADER.split(json.loads(answer).get("result", "")) if part.startswith("[")]
 
-    def history(self, identifier, title, query):
-        found = re.search(r"#(\d+)", "\n".join(self.search(query)))
+    def history(self, identifier, pair):
+        found = re.search(r"#(\d+)", "\n".join(self.search(pair["question"])))
         number = identifier or (int(found.group(1)) if found else 0)
         return self.mcp.call("mem_get_observation", {"id": number, "include_history": True})

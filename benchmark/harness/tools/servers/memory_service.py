@@ -35,18 +35,18 @@ class Tool(Adapter):
 
 
 class MemoryServiceSession(McpSession):
-    def save(self, title, body, kind="decision", evolving=False):
+    def save(self, title, body, kind="decision", topic=None):
         answer = self.mcp.call("memory_store", {"content": f"{title}: {body}", "metadata": {"tags": [self.project]}})
         found = re.search(r"\b[0-9a-f]{64}\b", answer)
         return found.group(0) if found else None
 
-    def change(self, identifier, title, old_body, new_body):
-        self.mcp.call("memory_update", {"content_hash": identifier, "versioned": True, "updates": {"content": f"{title}: {new_body}"}})
+    def change(self, identifier, pair):
+        self.mcp.call("memory_update", {"content_hash": identifier, "versioned": True, "updates": {"content": f"{pair['new_title']}: {pair['new_body']}"}})
 
     def search(self, query, limit=5):
         answer = self.mcp.call("memory_search", {"query": query, "limit": limit, "tags": [self.project]})
         return [part.strip() for part in RESULT_NUMBER.split(answer) if RESULT_NUMBER.match(part)]
 
-    def history(self, identifier, title, query):
-        return self.mcp.call("memory_search", {"query": query, "limit": 10, "tags": [self.project], "include_superseded": True})
+    def history(self, identifier, pair):
+        return self.mcp.call("memory_search", {"query": pair["question"], "limit": 10, "tags": [self.project], "include_superseded": True})
 

@@ -1,28 +1,30 @@
 from core.payloads import CHANGES, CONTROLS, read_json
-from phases.scoring import judge_change
+from phases.scoring import judge_change, squeeze
 
 
 def attempt_pair(session, pair, mode):
     documented = mode == "documented_update"
     identifier = None
+    topic = pair["topic"] if documented else None
     try:
-        identifier = session.save(pair["title"], pair["old_body"], evolving=documented)
+        identifier = session.save(pair["old_title"], pair["old_body"], topic=topic)
         if documented:
-            session.change(identifier, pair["title"], pair["old_body"], pair["new_body"])
+            session.change(identifier, pair)
         else:
-            session.save(pair["title"], pair["new_body"])
+            session.save(pair["new_title"], pair["new_body"])
     except (RuntimeError, ValueError) as error:
         return identifier, str(error)[:160]
     return identifier, None
 
 
 def judge_pair(session, pair, identifier):
-    verdict = judge_change(session.search(pair["question"], 5), pair["old_value"], pair["new_value"])
+    results = session.search(pair["question"], 5)
+    verdict = judge_change(results, (pair["old_title"], pair["old_body"]), (pair["new_title"], pair["new_body"]))
     try:
-        history = session.history(identifier, pair["title"], pair["question"])
+        history = session.history(identifier, pair)
     except (RuntimeError, ValueError):
         history = ""
-    return {"id": pair["id"], **verdict, "history_readable": pair["old_value"].lower() in history.lower()}
+    return {"id": pair["id"], **verdict, "history_readable": squeeze(pair["old_body"]) in squeeze(history)}
 
 
 def score_changes(session, mode):
@@ -30,7 +32,9 @@ def score_changes(session, mode):
     session.finish_seeding()
     rows = [{**judge_pair(session, pair, identifier), **({"save_error": error} if error else {})} for pair, identifier, error in saved]
     counts = {key: sum(row[key] for row in rows) for key in ("current_first", "current_returned", "outdated_returned", "history_readable")}
-    return {"pairs": len(rows), **counts, "save_errors": sum("save_error" in row for row in rows), "rows": rows}
+    missed = [row["id"] for row in rows if not row["current_first"]]
+    outdated = [row["id"] for row in rows if row["outdated_returned"]]
+    return {"pairs": len(rows), **counts, "not_current_first": missed, "outdated_pairs": outdated, "save_errors": sum("save_error" in row for row in rows), "rows": rows}
 
 
 def score_controls(session):
