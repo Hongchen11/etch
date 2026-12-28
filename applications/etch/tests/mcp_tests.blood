@@ -21,3 +21,25 @@ test "the server answers initialize, list and call over stdio" {
         }
     }
 }
+
+test "context reads one memory and its history, only inside its project" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-mcp")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let fixture = fixture_in(directory.path())
+        let other = Fixture { database: fixture.database.clone(), project: "${directory.path()}/blog" }
+        provide { std.sys.Env.Fixed(environment_with_home(directory.path())?), std.sys.Stdio.Capture } {
+            std.sys.Stdio.Capture.feed_text("{\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_save\",\"arguments\":{\"title\":\"queue is bullmq\",\"body\":\"redis\"}}}\n")
+            std.sys.Stdio.Capture.feed_text("{\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_save\",\"arguments\":{\"title\":\"queue is pg-boss\",\"body\":\"no redis\",\"replaces\":1}}}\n")
+            std.sys.Stdio.Capture.feed_text("{\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_context\",\"arguments\":{\"id\":2}}}\n")
+
+            assert run_mcp(memory_arguments(fixture, [])) == EXIT_SUCCESS
+            assert std.sys.Stdio.Capture.stdout_text()?.contains("it replaced:\\n#1 decision queue is bullmq")
+
+            std.sys.Stdio.Capture.feed_text("{\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_context\",\"arguments\":{\"id\":2}}}\n")
+
+            assert run_mcp(memory_arguments(other, [])) == EXIT_SUCCESS
+            assert std.sys.Stdio.Capture.stdout_text()?.contains("this project has no memory #2")
+        }
+    }
+}

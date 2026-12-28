@@ -45,7 +45,10 @@ grep -q 'saved #2, replaced #1' <<<"$reply" || fail "agent B did not replace the
 ask_agent_a "$(call etch_search '{"query":"api port"}')"
 grep -q '4000' <<<"$reply" || fail "agent A does not see the new value: $reply"
 grep -q '3000' <<<"$reply" && fail "agent A still sees the old value: $reply"
-grep -q 'replaces #1: api port' <<<"$reply" || fail "the hit does not name what it replaced: $reply"
+grep -q '(replaces #1)' <<<"$reply" || fail "the hit does not mark what it replaced: $reply"
+
+ask_agent_a "$(call etch_context '{"id":2}')"
+grep -q '3000' <<<"$reply" || fail "agent A cannot read what was replaced: $reply"
 
 history="$("$etch" show 2 --project "$project")"
 grep -q 'by codex' <<<"$history" || fail "the new version is not attributed to Codex: $history"

@@ -8,18 +8,31 @@ pub struct IndexEntry {
 }
 
 pub fn list_newest_entries(mut database: bsqlite.Database, project: str, limit: u64) -> Vec<IndexEntry> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let oldest_wanted = find_oldest_wanted_time(mut database, project, limit)?
+    list_newest_matching(mut database, project, "", limit)?
+}
 
-    query_entries(mut database, "created_at DESC, id DESC", " AND created_at >= $oldest_wanted", project, limit)?
+// preferences and decisions stay true until replaced, the other kinds record past work
+pub fn list_newest_rules(mut database: bsqlite.Database, project: str, limit: u64) -> Vec<IndexEntry> needs { std.sys.Fs } fails { bsqlite.Error } {
+    list_newest_matching(mut database, project, " AND kind IN ('preference', 'decision')", limit)?
+}
+
+pub fn list_newest_work(mut database: bsqlite.Database, project: str, limit: u64) -> Vec<IndexEntry> needs { std.sys.Fs } fails { bsqlite.Error } {
+    list_newest_matching(mut database, project, " AND kind IN ('fix', 'goal')", limit)?
+}
+
+fn list_newest_matching(mut database: bsqlite.Database, project: str, condition: str, limit: u64) -> Vec<IndexEntry> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let oldest_wanted = find_oldest_wanted_time(mut database, project, condition, limit)?
+
+    query_entries(mut database, "created_at DESC, id DESC", "$condition AND created_at >= $oldest_wanted", project, limit)?
 }
 
 // bsqlite sorts every row before a limit, so a large project is first narrowed to a time range
-fn find_oldest_wanted_time(mut database: bsqlite.Database, project: str, limit: u64) -> i64 needs { std.sys.Fs } fails { bsqlite.Error } {
+fn find_oldest_wanted_time(mut database: bsqlite.Database, project: str, condition: str, limit: u64) -> i64 needs { std.sys.Fs } fails { bsqlite.Error } {
     if list_live_ids(mut database, project, SMALL_PROJECT_LIMIT + 1)?.len() <= SMALL_PROJECT_LIMIT { return std.i64.MIN }
 
     // the rows last written are at least that old, rowid order stops at the limit
     let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), .Int(limit.to_i64())]
-    let rows = database.query_params("SELECT min(created_at) FROM (SELECT created_at FROM memories WHERE project = ? AND superseded_by IS NULL ORDER BY id DESC LIMIT ?)", parameters.view_of())?
+    let rows = database.query_params("SELECT min(created_at) FROM (SELECT created_at FROM memories WHERE project = ? AND superseded_by IS NULL$condition ORDER BY id DESC LIMIT ?)", parameters.view_of())?
 
     integer_at(rows, 0, 0)
 }
