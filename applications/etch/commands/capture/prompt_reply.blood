@@ -19,14 +19,7 @@ fn first_prompt_reply(agent: etch.memory.Agent, configuration: Configuration, ev
 }
 
 fn is_first_prompt(configuration: Configuration, event: etch.memory.Event) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
-    // the journal already holds this prompt, so the first one is the only prompt in it
-    let events = etch.store.read_session_events(configuration.journal_folder, event.session_id)?
-    let prompts: u64 = 0
-    for past in events {
-        if past.kind == .Prompt { prompts += 1 }
-    }
-
-    prompts == 1
+    etch.store.mark_session_prompted(configuration.journal_folder, event.session_id)?
 }
 
 fn format_prompt_context(agent: etch.memory.Agent, text: str) -> str {
