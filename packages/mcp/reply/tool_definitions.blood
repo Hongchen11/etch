@@ -2,7 +2,7 @@ namespace etch.mcp
 
 // the agent pays for both texts in every session, a test keeps them near 300 tokens
 pub fn server_instructions() -> str {
-    "Etch is this project's memory, shared with other agents. As soon as a decision, preference or non-obvious fix is settled, call etch_save without being asked, even for a one-line remark. Skip what the code already says. When one changes, save the new value with replaces: the old id. Search before deciding."
+    "Etch is this project's memory, shared with other agents. As soon as a decision, preference or non-obvious fix is settled, call etch_save without being asked, even for a one-line remark. Skip what the code already says. When one changes, save the new value with replaces: the old id. Answer from recorded memories before searching the code."
 }
 
 pub fn tool_definitions() -> str {

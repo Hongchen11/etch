@@ -4,7 +4,7 @@ const BYTES_PER_TOKEN: u64 = 4
 
 const LONGEST_INDEX_TITLE_IN_BYTES: u64 = 100
 
-const INDEX_HEADER: str = "Etch memory of this project:\n"
+const INDEX_HEADER: str = "This project's recorded decisions and notes. Answer from them before searching the code:\n"
 
 const INDEX_FOOTER: str = "Call etch_search with a question to read any of these.\n"
 

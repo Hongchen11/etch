@@ -1,0 +1,44 @@
+namespace etch.capture
+
+struct DecisionMarker {
+    phrase: str
+    verb: str
+}
+
+struct MarkerMatch {
+    start: u64
+    end: u64
+    verb: str
+}
+
+fn marker(phrase: str, verb: str) -> DecisionMarker {
+    DecisionMarker { phrase: phrase.clone(), verb: verb.clone() }
+}
+
+// the verb rewrites the clause so the title states the value, such as "use Redis"
+fn decision_markers() -> Vec<DecisionMarker> {
+    [
+        marker("decided to go with ", "use "), marker("we decided to ", ""), marker("we've decided to ", ""), marker("we have decided to ", ""),
+        marker("we decided on ", "use "), marker("we decided that ", ""), marker("we are going with ", "use "), marker("we're going with ", "use "),
+        marker("we will go with ", "use "), marker("we'll go with ", "use "), marker("let's go with ", "use "), marker("lets go with ", "use "),
+        marker("we will use ", "use "), marker("we'll use ", "use "), marker("we are switching to ", "switch to "), marker("we're switching to ", "switch to "),
+        marker("we switched to ", "switch to "), marker("we chose ", "use "), marker("we picked ", "use "), marker("change of plan", ""),
+        marker("decidimos ", ""), marker("hemos decidido ", ""), marker("vamos a usar ", "usar "), marker("mejor usemos ", "usar "),
+        marker("vamos con ", "usar "), marker("nos quedamos con ", "usar "), marker("optamos por ", "usar "), marker("elegimos ", "usar "),
+        marker("cambio de planes", ""),
+    ]
+}
+
+fn find_decision_marker(lowered: str) -> Option<MarkerMatch> {
+    let found: Option<MarkerMatch> = .None
+    let earliest_start = lowered.len()
+
+    for candidate in decision_markers() {
+        let parts = lowered.split(candidate.phrase)
+        if parts.len() < 2 || parts[0].len() >= earliest_start { continue }
+        earliest_start = parts[0].len()
+        found = .Some(MarkerMatch { start: earliest_start, end: earliest_start + candidate.phrase.len(), verb: candidate.verb.clone() })
+    }
+
+    found
+}
