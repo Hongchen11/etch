@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.12"
 # dependencies = ["tokenizers==0.23.3", "safetensors==0.8.0", "numpy==2.5.5", "huggingface_hub==2.8.0"]
 # ///
 import argparse
