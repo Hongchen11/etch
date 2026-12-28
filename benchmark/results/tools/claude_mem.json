@@ -31,7 +31,7 @@
   "session_start": {
     "hooks": 3,
     "injected_tokens": 676,
-    "injected_characters": 2654
+    "injected_characters": 2655
   },
   "changes_documented_update": {
     "pairs": 24,
@@ -77,35 +77,35 @@
   ],
   "complete": true,
   "latency": {
-    "prompt": {"agent_waits": {"p50_ms": 98.5, "p95_ms": 112.91, "runs": 200}, "all_processes": {"p50_ms": 98.5, "p95_ms": 112.91, "runs": 200}},
-    "command": {"agent_waits": {"p50_ms": 79.93, "p95_ms": 88.45, "runs": 200}, "all_processes": {"p50_ms": 168.81, "p95_ms": 187.44, "runs": 200}},
-    "edit": {"agent_waits": {"p50_ms": 0.0, "p95_ms": 0.0, "runs": 200}, "all_processes": {"p50_ms": 88.06, "p95_ms": 99.8, "runs": 200}},
-    "session_start": {"agent_waits": {"p50_ms": 142.73, "p95_ms": 706.65, "runs": 200}, "all_processes": {"p50_ms": 300.57, "p95_ms": 706.67, "runs": 200}},
-    "search": {"agent_waits": {"p50_ms": 17.19, "p95_ms": 23.16, "runs": 200}, "all_processes": {"p50_ms": 17.19, "p95_ms": 23.16, "runs": 200}}
+    "prompt": {"agent_waits": {"p50_ms": 98.6, "p95_ms": 117.41, "runs": 200}, "all_processes": {"p50_ms": 98.6, "p95_ms": 117.41, "runs": 200}},
+    "command": {"agent_waits": {"p50_ms": 80.68, "p95_ms": 85.97, "runs": 200}, "all_processes": {"p50_ms": 169.47, "p95_ms": 189.16, "runs": 200}},
+    "edit": {"agent_waits": {"p50_ms": 0.0, "p95_ms": 0.0, "runs": 200}, "all_processes": {"p50_ms": 88.5, "p95_ms": 95.14, "runs": 200}},
+    "session_start": {"agent_waits": {"p50_ms": 140.69, "p95_ms": 689.99, "runs": 200}, "all_processes": {"p50_ms": 297.08, "p95_ms": 690.02, "runs": 200}},
+    "search": {"agent_waits": {"p50_ms": 16.82, "p95_ms": 20.12, "runs": 200}, "all_processes": {"p50_ms": 16.82, "p95_ms": 20.12, "runs": 200}}
   },
   "activity": {
-    "load": {"median": 2.21, "highest": 3.23},
-    "read_mb_per_s": {"median": 0.01, "highest": 1.45},
-    "written_mb_per_s": {"median": 1.76, "highest": 7.34}
+    "load": {"median": 2.29, "highest": 2.89},
+    "read_mb_per_s": {"median": 0.0, "highest": 0.06},
+    "written_mb_per_s": {"median": 1.49, "highest": 6.74}
   },
   "quiet": true,
   "memory_while_used": {
-    "megabytes": 597.9,
-    "processes": [{"command": "bun --no-install worker-service.cjs --daemon", "megabytes": 197.6}, {"command": "node mcp-server.cjs", "megabytes": 51.1}, {"command": "bun embedding-host.cjs granite-embedding-97m-multilingual-r2 vector-v1", "megabytes": 349.2}]
+    "megabytes": 601.4,
+    "processes": [{"command": "bun --no-install worker-service.cjs --daemon", "megabytes": 191.1}, {"command": "node mcp-server.cjs", "megabytes": 60.9}, {"command": "bun embedding-host.cjs granite-embedding-97m-multilingual-r2 vector-v1", "megabytes": 349.2}]
   },
   "memory_after_idle": {
-    "megabytes": 583.7,
-    "processes": [{"command": "bun --no-install worker-service.cjs --daemon", "megabytes": 186.0}, {"command": "node mcp-server.cjs", "megabytes": 50.1}, {"command": "bun embedding-host.cjs granite-embedding-97m-multilingual-r2 vector-v1", "megabytes": 347.6}],
+    "megabytes": 588.6,
+    "processes": [{"command": "bun --no-install worker-service.cjs --daemon", "megabytes": 181.9}, {"command": "node mcp-server.cjs", "megabytes": 59.6}, {"command": "bun embedding-host.cjs granite-embedding-97m-multilingual-r2 vector-v1", "megabytes": 347.1}],
     "idle_seconds": 300
   },
-  "installed_bytes": 1250848768,
+  "installed_bytes": 1250873344,
   "disk_breakdown": {
     "prefix/package.json": 4096,
-    "prefix/node_modules": 91996160,
+    "prefix/node_modules": 91975680,
     "prefix/package-lock.json": 36864,
-    "home/.claude": 708259840,
+    "home/.claude": 708280320,
     "home/.local": 81342464,
     "home/.claude-mem": 450301952,
-    "home/.bun": 19091456
+    "home/.bun": 19095552
   }
 }

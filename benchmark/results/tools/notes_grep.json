@@ -69,12 +69,12 @@
   ],
   "complete": true,
   "latency": {
-    "search": {"agent_waits": {"p50_ms": 1.32, "p95_ms": 1.6, "runs": 200}, "all_processes": {"p50_ms": 1.32, "p95_ms": 1.6, "runs": 200}}
+    "search": {"agent_waits": {"p50_ms": 1.34, "p95_ms": 1.56, "runs": 200}, "all_processes": {"p50_ms": 1.34, "p95_ms": 1.56, "runs": 200}}
   },
   "activity": {
-    "load": {"median": 2.21, "highest": 3.23},
-    "read_mb_per_s": {"median": 0.01, "highest": 1.45},
-    "written_mb_per_s": {"median": 1.76, "highest": 7.34}
+    "load": {"median": 2.29, "highest": 2.89},
+    "read_mb_per_s": {"median": 0.0, "highest": 0.06},
+    "written_mb_per_s": {"median": 1.49, "highest": 6.74}
   },
   "quiet": true,
   "memory_while_used": {

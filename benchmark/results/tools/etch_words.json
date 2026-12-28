@@ -1,7 +1,7 @@
 {
   "id": "etch_words",
   "tool": "Etch without the model",
-  "version": "etch 0.1.0, commit e99ae1a",
+  "version": "etch 0.1.0, commit 39957b9",
   "capture_method": "hooks record every event, rules keep what matters, search by words only",
   "date": "2026-12-28",
   "inputs": "8fc26062d720",
@@ -80,28 +80,28 @@
   "latency": {
     "prompt": {"agent_waits": {"p50_ms": 1.44, "p95_ms": 1.7, "runs": 200}, "all_processes": {"p50_ms": 1.44, "p95_ms": 1.7, "runs": 200}},
     "command": {"agent_waits": {"p50_ms": 1.24, "p95_ms": 1.42, "runs": 200}, "all_processes": {"p50_ms": 1.24, "p95_ms": 1.42, "runs": 200}},
-    "edit": {"agent_waits": {"p50_ms": 1.22, "p95_ms": 1.39, "runs": 200}, "all_processes": {"p50_ms": 1.22, "p95_ms": 1.39, "runs": 200}},
-    "session_start": {"agent_waits": {"p50_ms": 4.41, "p95_ms": 5.34, "runs": 200}, "all_processes": {"p50_ms": 4.41, "p95_ms": 5.34, "runs": 200}},
-    "search": {"agent_waits": {"p50_ms": 2.24, "p95_ms": 3.07, "runs": 200}, "all_processes": {"p50_ms": 2.24, "p95_ms": 3.07, "runs": 200}}
+    "edit": {"agent_waits": {"p50_ms": 1.22, "p95_ms": 1.4, "runs": 200}, "all_processes": {"p50_ms": 1.23, "p95_ms": 1.4, "runs": 200}},
+    "session_start": {"agent_waits": {"p50_ms": 4.43, "p95_ms": 5.36, "runs": 200}, "all_processes": {"p50_ms": 4.43, "p95_ms": 5.36, "runs": 200}},
+    "search": {"agent_waits": {"p50_ms": 2.35, "p95_ms": 10.97, "runs": 200}, "all_processes": {"p50_ms": 2.35, "p95_ms": 10.97, "runs": 200}}
   },
   "activity": {
-    "load": {"median": 2.21, "highest": 3.23},
-    "read_mb_per_s": {"median": 0.01, "highest": 1.45},
-    "written_mb_per_s": {"median": 1.76, "highest": 7.34}
+    "load": {"median": 2.29, "highest": 2.89},
+    "read_mb_per_s": {"median": 0.0, "highest": 0.06},
+    "written_mb_per_s": {"median": 1.49, "highest": 6.74}
   },
   "quiet": true,
   "memory_while_used": {
-    "megabytes": 8.5,
-    "processes": [{"command": "etch mcp", "megabytes": 8.5}]
+    "megabytes": 7.3,
+    "processes": [{"command": "etch mcp", "megabytes": 7.3}]
   },
   "memory_after_idle": {
-    "megabytes": 8.5,
-    "processes": [{"command": "etch mcp", "megabytes": 8.5}],
+    "megabytes": 7.0,
+    "processes": [{"command": "etch mcp", "megabytes": 7.0}],
     "idle_seconds": 300
   },
-  "installed_bytes": 7696384,
+  "installed_bytes": 6483968,
   "disk_breakdown": {
-    "prefix/bin": 7671808,
+    "prefix/bin": 6459392,
     "home/.claude.json": 4096,
     "home/.etch": 3932160,
     "home/.claude": 8192

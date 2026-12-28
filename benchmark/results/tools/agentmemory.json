@@ -24,9 +24,9 @@
     "hits_in_top_5": 34,
     "recall_at_5": 0.944,
     "right_memory_first": 26,
-    "tokens_per_search": 1564,
+    "tokens_per_search": 1566,
     "misses": ["q09", "q35"],
-    "rows": [{"id": "q01", "hit": true, "rank": 1, "tokens": 1585}, {"id": "q02", "hit": true, "rank": 3, "tokens": 1625}, {"id": "q03", "hit": true, "rank": 1, "tokens": 1540}, {"id": "q04", "hit": true, "rank": 1, "tokens": 1675}, {"id": "q05", "hit": true, "rank": 5, "tokens": 1608}, {"id": "q06", "hit": true, "rank": 1, "tokens": 1558}, {"id": "q07", "hit": true, "rank": 1, "tokens": 1393}, {"id": "q08", "hit": true, "rank": 1, "tokens": 1449}, {"id": "q09", "hit": false, "rank": null, "tokens": 1582}, {"id": "q10", "hit": true, "rank": 2, "tokens": 1652}, {"id": "q11", "hit": true, "rank": 1, "tokens": 1535}, {"id": "q12", "hit": true, "rank": 1, "tokens": 1475}, {"id": "q13", "hit": true, "rank": 1, "tokens": 1717}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1704}, {"id": "q15", "hit": true, "rank": 1, "tokens": 1727}, {"id": "q16", "hit": true, "rank": 1, "tokens": 1694}, {"id": "q17", "hit": true, "rank": 1, "tokens": 1566}, {"id": "q18", "hit": true, "rank": 2, "tokens": 1650}, {"id": "q19", "hit": true, "rank": 1, "tokens": 1542}, {"id": "q20", "hit": true, "rank": 1, "tokens": 1577}, {"id": "q21", "hit": true, "rank": 4, "tokens": 1650}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1692}, {"id": "q23", "hit": true, "rank": 1, "tokens": 1570}, {"id": "q24", "hit": true, "rank": 1, "tokens": 1712}, {"id": "q25", "hit": true, "rank": 1, "tokens": 1609}, {"id": "q26", "hit": true, "rank": 1, "tokens": 1615}, {"id": "q27", "hit": true, "rank": 3, "tokens": 1635}, {"id": "q28", "hit": true, "rank": 1, "tokens": 1730}, {"id": "q29", "hit": true, "rank": 2, "tokens": 1750}, {"id": "q30", "hit": true, "rank": 2, "tokens": 1635}, {"id": "q31", "hit": true, "rank": 1, "tokens": 1553}, {"id": "q32", "hit": true, "rank": 1, "tokens": 1697}, {"id": "q33", "hit": true, "rank": 1, "tokens": 1533}, {"id": "q34", "hit": true, "rank": 1, "tokens": 956}, {"id": "q35", "hit": false, "rank": null, "tokens": 1505}, {"id": "q36", "hit": true, "rank": 1, "tokens": 614}]
+    "rows": [{"id": "q01", "hit": true, "rank": 1, "tokens": 1587}, {"id": "q02", "hit": true, "rank": 3, "tokens": 1631}, {"id": "q03", "hit": true, "rank": 1, "tokens": 1546}, {"id": "q04", "hit": true, "rank": 1, "tokens": 1680}, {"id": "q05", "hit": true, "rank": 5, "tokens": 1605}, {"id": "q06", "hit": true, "rank": 1, "tokens": 1562}, {"id": "q07", "hit": true, "rank": 1, "tokens": 1391}, {"id": "q08", "hit": true, "rank": 1, "tokens": 1451}, {"id": "q09", "hit": false, "rank": null, "tokens": 1578}, {"id": "q10", "hit": true, "rank": 2, "tokens": 1654}, {"id": "q11", "hit": true, "rank": 1, "tokens": 1538}, {"id": "q12", "hit": true, "rank": 1, "tokens": 1481}, {"id": "q13", "hit": true, "rank": 1, "tokens": 1718}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1708}, {"id": "q15", "hit": true, "rank": 1, "tokens": 1730}, {"id": "q16", "hit": true, "rank": 1, "tokens": 1690}, {"id": "q17", "hit": true, "rank": 1, "tokens": 1565}, {"id": "q18", "hit": true, "rank": 2, "tokens": 1648}, {"id": "q19", "hit": true, "rank": 1, "tokens": 1543}, {"id": "q20", "hit": true, "rank": 1, "tokens": 1581}, {"id": "q21", "hit": true, "rank": 4, "tokens": 1649}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1697}, {"id": "q23", "hit": true, "rank": 1, "tokens": 1575}, {"id": "q24", "hit": true, "rank": 1, "tokens": 1710}, {"id": "q25", "hit": true, "rank": 1, "tokens": 1606}, {"id": "q26", "hit": true, "rank": 1, "tokens": 1617}, {"id": "q27", "hit": true, "rank": 3, "tokens": 1639}, {"id": "q28", "hit": true, "rank": 1, "tokens": 1730}, {"id": "q29", "hit": true, "rank": 2, "tokens": 1756}, {"id": "q30", "hit": true, "rank": 2, "tokens": 1637}, {"id": "q31", "hit": true, "rank": 1, "tokens": 1556}, {"id": "q32", "hit": true, "rank": 1, "tokens": 1696}, {"id": "q33", "hit": true, "rank": 1, "tokens": 1533}, {"id": "q34", "hit": true, "rank": 1, "tokens": 956}, {"id": "q35", "hit": false, "rank": null, "tokens": 1509}, {"id": "q36", "hit": true, "rank": 1, "tokens": 613}]
   },
   "session_start": {
     "hooks": 1,
@@ -71,9 +71,9 @@
     "hits_in_top_5": 20,
     "recall_at_5": 0.556,
     "right_memory_first": 12,
-    "tokens_per_search": 1816,
+    "tokens_per_search": 1822,
     "misses": ["q02", "q03", "q05", "q06", "q08", "q09", "q11", "q16", "q20", "q24", "q27", "q28", "q29", "q31", "q33", "q35"],
-    "rows": [{"id": "q01", "hit": true, "rank": 4, "tokens": 1974}, {"id": "q02", "hit": false, "rank": null, "tokens": 2118}, {"id": "q03", "hit": false, "rank": null, "tokens": 2167}, {"id": "q04", "hit": true, "rank": 1, "tokens": 1594}, {"id": "q05", "hit": false, "rank": null, "tokens": 1901}, {"id": "q06", "hit": false, "rank": null, "tokens": 1868}, {"id": "q07", "hit": true, "rank": 1, "tokens": 2061}, {"id": "q08", "hit": false, "rank": null, "tokens": 1622}, {"id": "q09", "hit": false, "rank": null, "tokens": 1973}, {"id": "q10", "hit": true, "rank": 2, "tokens": 1741}, {"id": "q11", "hit": false, "rank": null, "tokens": 1771}, {"id": "q12", "hit": true, "rank": 1, "tokens": 1894}, {"id": "q13", "hit": true, "rank": 3, "tokens": 1669}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1897}, {"id": "q15", "hit": true, "rank": 1, "tokens": 1705}, {"id": "q16", "hit": false, "rank": null, "tokens": 1866}, {"id": "q17", "hit": true, "rank": 3, "tokens": 1843}, {"id": "q18", "hit": true, "rank": 1, "tokens": 1873}, {"id": "q19", "hit": true, "rank": 4, "tokens": 1688}, {"id": "q20", "hit": false, "rank": null, "tokens": 1666}, {"id": "q21", "hit": true, "rank": 1, "tokens": 1575}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1807}, {"id": "q23", "hit": true, "rank": 3, "tokens": 2005}, {"id": "q24", "hit": false, "rank": null, "tokens": 1872}, {"id": "q25", "hit": true, "rank": 1, "tokens": 1924}, {"id": "q26", "hit": true, "rank": 1, "tokens": 1795}, {"id": "q27", "hit": false, "rank": null, "tokens": 1875}, {"id": "q28", "hit": false, "rank": null, "tokens": 1834}, {"id": "q29", "hit": false, "rank": null, "tokens": 1596}, {"id": "q30", "hit": true, "rank": 1, "tokens": 1747}, {"id": "q31", "hit": false, "rank": null, "tokens": 1583}, {"id": "q32", "hit": true, "rank": 2, "tokens": 1664}, {"id": "q33", "hit": false, "rank": null, "tokens": 1802}, {"id": "q34", "hit": true, "rank": 2, "tokens": 1933}, {"id": "q35", "hit": false, "rank": null, "tokens": 1915}, {"id": "q36", "hit": true, "rank": 1, "tokens": 1575}]
+    "rows": [{"id": "q01", "hit": true, "rank": 4, "tokens": 1956}, {"id": "q02", "hit": false, "rank": null, "tokens": 2117}, {"id": "q03", "hit": false, "rank": null, "tokens": 2152}, {"id": "q04", "hit": true, "rank": 1, "tokens": 1604}, {"id": "q05", "hit": false, "rank": null, "tokens": 1905}, {"id": "q06", "hit": false, "rank": null, "tokens": 1874}, {"id": "q07", "hit": true, "rank": 1, "tokens": 2078}, {"id": "q08", "hit": false, "rank": null, "tokens": 1622}, {"id": "q09", "hit": false, "rank": null, "tokens": 1981}, {"id": "q10", "hit": true, "rank": 2, "tokens": 1742}, {"id": "q11", "hit": false, "rank": null, "tokens": 1770}, {"id": "q12", "hit": true, "rank": 1, "tokens": 1911}, {"id": "q13", "hit": true, "rank": 3, "tokens": 1675}, {"id": "q14", "hit": true, "rank": 1, "tokens": 1915}, {"id": "q15", "hit": true, "rank": 1, "tokens": 1714}, {"id": "q16", "hit": false, "rank": null, "tokens": 1859}, {"id": "q17", "hit": true, "rank": 3, "tokens": 1834}, {"id": "q18", "hit": true, "rank": 1, "tokens": 1859}, {"id": "q19", "hit": true, "rank": 4, "tokens": 1706}, {"id": "q20", "hit": false, "rank": null, "tokens": 1667}, {"id": "q21", "hit": true, "rank": 1, "tokens": 1602}, {"id": "q22", "hit": true, "rank": 1, "tokens": 1799}, {"id": "q23", "hit": true, "rank": 3, "tokens": 2032}, {"id": "q24", "hit": false, "rank": null, "tokens": 1879}, {"id": "q25", "hit": true, "rank": 1, "tokens": 1923}, {"id": "q26", "hit": true, "rank": 1, "tokens": 1797}, {"id": "q27", "hit": false, "rank": null, "tokens": 1875}, {"id": "q28", "hit": false, "rank": null, "tokens": 1844}, {"id": "q29", "hit": false, "rank": null, "tokens": 1605}, {"id": "q30", "hit": true, "rank": 1, "tokens": 1756}, {"id": "q31", "hit": false, "rank": null, "tokens": 1598}, {"id": "q32", "hit": true, "rank": 2, "tokens": 1661}, {"id": "q33", "hit": false, "rank": null, "tokens": 1822}, {"id": "q34", "hit": true, "rank": 2, "tokens": 1938}, {"id": "q35", "hit": false, "rank": null, "tokens": 1910}, {"id": "q36", "hit": true, "rank": 1, "tokens": 1592}]
   },
   "notes": [
     "Run without a model provider, which is its default without an API key.",
@@ -81,34 +81,34 @@
   ],
   "complete": true,
   "latency": {
-    "prompt": {"agent_waits": {"p50_ms": 89.7, "p95_ms": 98.03, "runs": 200}, "all_processes": {"p50_ms": 89.7, "p95_ms": 98.03, "runs": 200}},
-    "command": {"agent_waits": {"p50_ms": 90.28, "p95_ms": 97.93, "runs": 200}, "all_processes": {"p50_ms": 90.28, "p95_ms": 97.93, "runs": 200}},
-    "edit": {"agent_waits": {"p50_ms": 113.19, "p95_ms": 122.88, "runs": 200}, "all_processes": {"p50_ms": 113.19, "p95_ms": 122.89, "runs": 200}},
-    "session_start": {"agent_waits": {"p50_ms": 72.09, "p95_ms": 77.68, "runs": 200}, "all_processes": {"p50_ms": 72.09, "p95_ms": 77.68, "runs": 200}},
-    "search": {"agent_waits": {"p50_ms": 11.97, "p95_ms": 15.06, "runs": 200}, "all_processes": {"p50_ms": 11.97, "p95_ms": 15.06, "runs": 200}}
+    "prompt": {"agent_waits": {"p50_ms": 87.21, "p95_ms": 95.33, "runs": 200}, "all_processes": {"p50_ms": 87.21, "p95_ms": 95.33, "runs": 200}},
+    "command": {"agent_waits": {"p50_ms": 87.71, "p95_ms": 93.62, "runs": 200}, "all_processes": {"p50_ms": 87.71, "p95_ms": 93.63, "runs": 200}},
+    "edit": {"agent_waits": {"p50_ms": 110.54, "p95_ms": 117.0, "runs": 200}, "all_processes": {"p50_ms": 110.55, "p95_ms": 117.0, "runs": 200}},
+    "session_start": {"agent_waits": {"p50_ms": 69.34, "p95_ms": 75.13, "runs": 200}, "all_processes": {"p50_ms": 69.34, "p95_ms": 75.13, "runs": 200}},
+    "search": {"agent_waits": {"p50_ms": 11.76, "p95_ms": 14.5, "runs": 200}, "all_processes": {"p50_ms": 11.76, "p95_ms": 14.5, "runs": 200}}
   },
   "activity": {
-    "load": {"median": 2.27, "highest": 3.49},
-    "read_mb_per_s": {"median": 0.0, "highest": 8.32},
-    "written_mb_per_s": {"median": 0.73, "highest": 10.21}
+    "load": {"median": 1.93, "highest": 2.42},
+    "read_mb_per_s": {"median": 0.0, "highest": 4.09},
+    "written_mb_per_s": {"median": 0.69, "highest": 6.73}
   },
   "quiet": true,
   "memory_while_used": {
-    "megabytes": 386.2,
-    "processes": [{"command": "iii:c:agentmemory-3111 compose --namespace agentmemory-3111", "megabytes": 14.8}, {"command": "iii-compose-reaper", "megabytes": 1.6}, {"command": "iii:e:agentmemory-3111 --config engine-config.yaml", "megabytes": 88.5}, {"command": "state", "megabytes": 37.2}, {"command": "http", "megabytes": 12.1}, {"command": "sh -c index.mjs'", "megabytes": 0.1}, {"command": "node index.mjs", "megabytes": 176.4}, {"command": "node cli.mjs mcp", "megabytes": 55.4}]
+    "megabytes": 398.4,
+    "processes": [{"command": "iii:c:agentmemory-3111 compose --namespace agentmemory-3111", "megabytes": 15.1}, {"command": "iii-compose-reaper", "megabytes": 1.6}, {"command": "iii:e:agentmemory-3111 --config engine-config.yaml", "megabytes": 90.1}, {"command": "http", "megabytes": 12.2}, {"command": "state", "megabytes": 38.4}, {"command": "sh -c index.mjs'", "megabytes": 0.2}, {"command": "node index.mjs", "megabytes": 181.0}, {"command": "node cli.mjs mcp", "megabytes": 59.9}]
   },
   "memory_after_idle": {
-    "megabytes": 309.8,
-    "processes": [{"command": "iii:c:agentmemory-3111 compose --namespace agentmemory-3111", "megabytes": 14.8}, {"command": "iii-compose-reaper", "megabytes": 1.6}, {"command": "iii:e:agentmemory-3111 --config engine-config.yaml", "megabytes": 85.4}, {"command": "state", "megabytes": 37.2}, {"command": "http", "megabytes": 12.1}, {"command": "sh -c index.mjs'", "megabytes": 0.1}, {"command": "node index.mjs", "megabytes": 103.6}, {"command": "node cli.mjs mcp", "megabytes": 54.9}],
+    "megabytes": 321.3,
+    "processes": [{"command": "iii:c:agentmemory-3111 compose --namespace agentmemory-3111", "megabytes": 15.1}, {"command": "iii-compose-reaper", "megabytes": 1.6}, {"command": "iii:e:agentmemory-3111 --config engine-config.yaml", "megabytes": 87.3}, {"command": "http", "megabytes": 12.2}, {"command": "state", "megabytes": 38.4}, {"command": "sh -c index.mjs'", "megabytes": 0.2}, {"command": "node index.mjs", "megabytes": 107.1}, {"command": "node cli.mjs mcp", "megabytes": 59.4}],
     "idle_seconds": 300
   },
-  "installed_bytes": 1310359552,
+  "installed_bytes": 1310269440,
   "disk_breakdown": {
     "prefix/package.json": 4096,
-    "prefix/node_modules": 1223860224,
+    "prefix/node_modules": 1223786496,
     "prefix/package-lock.json": 118784,
     "home/.agentmemory": 32837632,
     "home/.iii": 28672,
-    "home/.local": 53501952
+    "home/.local": 53485568
   }
 }

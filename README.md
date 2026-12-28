@@ -28,12 +28,12 @@ The memories people use today are either heavy or forgetful. claude-mem records 
 
 | | Etch | engram | claude-mem |
 |---|---|---|---|
-| Hook per tool call | 1.2 ms | no hook | 80 ms |
+| Hook per tool call | 1.2 ms | no hook | 81 ms |
 | Hook per prompt | 1.4 ms | 59 ms | 99 ms |
 | Search | 2.9 ms | 5.0 ms | 17 ms |
 | Tools and instructions | 227 tokens | 7,599 tokens | 6,151 tokens |
-| Memory in use | 9 MB | 37 MB | 598 MB |
-| Installed | 34 MB | 24 MB | 1,251 MB |
+| Memory in use | 8 MB | 37 MB | 601 MB |
+| Installed | 20 MB | 24 MB | 1,251 MB |
 | Right memory in the top 5 | 32 of 36 | 32 of 36 | 34 of 36 |
 
 Ten setups were measured, and other tools beat Etch on some measures. Every figure, every loss and how to reproduce them are in the [benchmark](benchmark/README.md). How the other two work is in [documentation/comparison.md](documentation/comparison.md).

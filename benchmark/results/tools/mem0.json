@@ -70,28 +70,28 @@
   ],
   "complete": true,
   "latency": {
-    "search": {"agent_waits": {"p50_ms": 10.41, "p95_ms": 11.98, "runs": 200}, "all_processes": {"p50_ms": 10.41, "p95_ms": 11.98, "runs": 200}}
+    "search": {"agent_waits": {"p50_ms": 9.87, "p95_ms": 11.41, "runs": 200}, "all_processes": {"p50_ms": 9.87, "p95_ms": 11.41, "runs": 200}}
   },
   "activity": {
-    "load": {"median": 2.27, "highest": 3.49},
-    "read_mb_per_s": {"median": 0.0, "highest": 8.32},
-    "written_mb_per_s": {"median": 0.73, "highest": 10.21}
+    "load": {"median": 1.93, "highest": 2.42},
+    "read_mb_per_s": {"median": 0.0, "highest": 4.09},
+    "written_mb_per_s": {"median": 0.69, "highest": 6.73}
   },
   "quiet": true,
   "memory_while_used": {
-    "megabytes": 341.3,
-    "processes": [{"command": "python -B mem0_bridge.py", "megabytes": 341.3}]
+    "megabytes": 318.3,
+    "processes": [{"command": "python -B mem0_bridge.py", "megabytes": 318.3}]
   },
   "memory_after_idle": {
-    "megabytes": 329.4,
-    "processes": [{"command": "python -B mem0_bridge.py", "megabytes": 329.4}],
+    "megabytes": 318.3,
+    "processes": [{"command": "python -B mem0_bridge.py", "megabytes": 318.3}],
     "idle_seconds": 300
   },
-  "installed_bytes": 274788352,
+  "installed_bytes": 274747392,
   "disk_breakdown": {
-    "prefix/venv": 274608128,
+    "prefix/venv": 274624512,
     "home/mem0-data": 798720,
     "home/.mem0": 8192,
-    "home/.cache": 163840
+    "home/.cache": 106496
   }
 }
