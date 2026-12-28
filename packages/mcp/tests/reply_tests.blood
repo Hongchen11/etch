@@ -48,12 +48,16 @@ test "initialize sends the instructions" {
 }
 
 test "a client is recognised by its name" {
-    assert identify_client_agent("claude-code") == .Some(.ClaudeCode)
-    assert identify_client_agent("codex-mcp-client") == .Some(.Codex)
-    assert identify_client_agent("cursor-vscode") == .Some(.Cursor)
-    assert identify_client_agent("gemini-cli-mcp-client") == .Some(.Gemini)
-    assert identify_client_agent("opencode") == .Some(.Opencode)
-    assert identify_client_agent("some-editor") == .None
+    assert identify_client_agent("claude-code") == .ClaudeCode
+    assert identify_client_agent("codex-mcp-client") == .Codex
+    assert identify_client_agent("cursor-vscode") == .Cursor
+    assert identify_client_agent("gemini-cli-mcp-client") == .Gemini
+    assert identify_client_agent("opencode") == .Opencode
+    assert identify_client_agent("copilot-cli") == .Copilot
+    assert identify_client_agent("Zed") == .Zed
+    assert identify_client_agent("amp-mcp-client") == .Amp
+    assert identify_client_agent("some-editor") == .Unknown
+    assert identify_client_agent("authorized-client") == .Unknown
 }
 
 test "a memory renders as id, kind, title, age and body" {

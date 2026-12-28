@@ -1,0 +1,91 @@
+namespace etch.setup
+
+// adding an agent that only speaks MCP takes one arm of agent_profile
+pub struct AgentProfile {
+    pub title: str
+    pub programs: Vec<str>
+    pub home_folder: str
+    pub home_variable: Option<str>
+    pub captures_automatically: bool
+    servers_path: Vec<str>
+    entry_type: Option<str>
+    lists_every_tool: bool
+    server_file: str
+    preferred_server_file: Option<str>
+}
+
+pub fn supported_agents() -> Vec<etch.memory.Agent> {
+    [.ClaudeCode, .Codex, .Cursor, .Gemini, .Opencode, .Copilot, .Windsurf, .Zed, .Amp]
+}
+
+pub fn agent_profile(agent: etch.memory.Agent) -> AgentProfile {
+    match agent {
+        .ClaudeCode => capturing("Claude Code", ["claude"], ".claude")
+        .Codex => with_home_variable(capturing("Codex", ["codex"], ".codex"), "CODEX_HOME")
+        .Cursor => with_entry_type(capturing("Cursor", ["cursor", "cursor-agent"], ".cursor"), "stdio")
+        .Gemini => capturing("Gemini CLI", ["gemini"], ".gemini")
+        .Opencode => with_entry_type(with_servers_path(capturing("opencode", ["opencode"], ".config/opencode"), ["mcp", "servers"]), "local")
+        .Copilot => copilot_profile()
+        .Windsurf => mcp_only("Devin Desktop (Windsurf)", ["devin"], ".config/devin", "mcp_config.json", ["mcpServers"])
+        .Zed => mcp_only("Zed", ["zed", "zeditor"], ".config/zed", "settings.json", ["context_servers"])
+        .Amp => with_preferred_file(mcp_only("Amp", ["amp"], ".config/amp", "settings.json", ["amp.mcpServers"]), "settings.jsonc")
+        .Unknown => mcp_only("an unknown agent", [], "", "", [])
+    }
+}
+
+fn copilot_profile() -> AgentProfile {
+    let profile = mcp_only("GitHub Copilot", ["copilot"], ".copilot", "mcp-config.json", ["mcpServers"])
+    profile.lists_every_tool = true
+
+    with_entry_type(with_home_variable(move profile, "COPILOT_HOME"), "local")
+}
+
+fn capturing(title: str, programs: Vec<str>, home_folder: str) -> AgentProfile {
+    AgentProfile {
+        title: title.clone(),
+        programs: programs.clone(),
+        home_folder: home_folder.clone(),
+        home_variable: .None,
+        captures_automatically: true,
+        servers_path: ["mcpServers"],
+        entry_type: .None,
+        lists_every_tool: false,
+        server_file: "",
+        preferred_server_file: .None,
+    }
+}
+
+fn mcp_only(title: str, programs: Vec<str>, home_folder: str, file_name: str, servers_path: Vec<str>) -> AgentProfile {
+    let profile = with_servers_path(capturing(title, programs, home_folder), servers_path)
+    profile.captures_automatically = false
+    profile.server_file = "$home_folder/$file_name"
+
+    profile
+}
+
+fn with_servers_path(move profile: AgentProfile, servers_path: Vec<str>) -> AgentProfile {
+    profile.servers_path = servers_path.clone()
+
+    profile
+}
+
+fn with_entry_type(move profile: AgentProfile, entry_type: str) -> AgentProfile {
+    let owned: str = entry_type.clone()
+    profile.entry_type = .Some(owned)
+
+    profile
+}
+
+fn with_home_variable(move profile: AgentProfile, variable: str) -> AgentProfile {
+    let owned: str = variable.clone()
+    profile.home_variable = .Some(owned)
+
+    profile
+}
+
+fn with_preferred_file(move profile: AgentProfile, file_name: str) -> AgentProfile {
+    let preferred: str = "${profile.home_folder}/$file_name"
+    profile.preferred_server_file = .Some(preferred)
+
+    profile
+}

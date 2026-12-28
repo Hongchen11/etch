@@ -4,8 +4,21 @@ fn read_machine(scope: etch.setup.Scope, project: str, configuration: Configurat
     let home = std.sys.Env.var("HOME") ?? ""
     // empty when unknown, only connecting an agent needs it
     let binary = find_etch_binary(home)? ?? ""
-    let codex_home = std.sys.Env.var_non_empty("CODEX_HOME")
+    let moved_folders = read_moved_folders()
     let keeps_database_in_project = configuration.database_source is .ProjectScope
 
-    Machine { home: home, project: project.clone(), search_path: search_path_folders(), codex_home: codex_home, binary: binary, scope: scope, keeps_database_in_project: keeps_database_in_project }
+    Machine { home: home, project: project.clone(), search_path: search_path_folders(), moved_folders: moved_folders, binary: binary, scope: scope, keeps_database_in_project: keeps_database_in_project }
+}
+
+fn read_moved_folders() -> Vec<MovedFolder> needs { std.sys.Env } {
+    let moved: Vec<MovedFolder> = []
+
+    for agent in etch.setup.supported_agents() {
+        let profile = etch.setup.agent_profile(agent)
+        let .Some(variable) = profile.home_variable.clone() else { continue }
+        let .Some(path) = std.sys.Env.var_non_empty(variable) else { continue }
+        moved.push(MovedFolder { folder: profile.home_folder.clone(), path: path })
+    }
+
+    moved
 }

@@ -44,7 +44,7 @@ Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not cov
 
 ## Agent setup
 
-`etch.setup` works on text only: the binary reads and writes the files. `plan_agent_setup` lists the files of one agent, relative to the home directory or the project root, and `add_etch`, `remove_etch` and `has_etch` edit or inspect one of them. Edits are spliced into the existing bytes, so keys, comments, indentation and the hooks of other tools stay, and removing what was added returns the original file. A file that cannot be parsed is refused and left as it was.
+`etch.setup` works on text only: the binary reads and writes the files. `plan_agent_setup` lists the files of one agent, relative to the home directory or the project root, and `add_etch`, `remove_etch` and `has_etch` edit or inspect one of them. Edits are spliced into the existing bytes, so keys, comments, indentation and the hooks of other tools stay, and removing what was added returns the original file. A file that cannot be parsed is refused and left as it was. Comments and trailing commas are kept. `agent_profile` holds what differs between agents: the title, how to detect it, and for agents that only speak MCP, their file and entry shape.
 
 | Agent | Hooks | MCP server, user scope | MCP server, project scope |
 |---|---|---|---|
@@ -53,6 +53,7 @@ Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not cov
 | Cursor | `.cursor/hooks.json` | `.cursor/mcp.json` | `.cursor/mcp.json` |
 | Gemini CLI | `.gemini/settings.json` | `.gemini/settings.json` | `.gemini/settings.json` |
 | opencode | `.config/opencode/plugins/etch.ts`, project `.opencode/plugins/etch.ts` | `.config/opencode/opencode.json` | `opencode.json` |
+| Copilot, Devin Desktop, Zed, Amp | none | see `documentation/agents.md` | none |
 
 opencode has no shell hooks, so its hooks file is the plugin. Its source in `packages/setup/plugin` is a copy of `applications/opencode/plugin/etch.ts`, with the path of the installed binary filled in.
 
@@ -70,7 +71,7 @@ The database path is the first of these that is set:
 4. `scope = project` in the same file, which gives `<project>/.etch/etch.db`;
 5. `~/.etch/etch.db`.
 
-The journal folder is `journal/` beside the database. The same file takes `context_budget` (500 tokens) and `retention_days` (7). The project of a folder is the folder that holds `.git`, a linked worktree belongs to its main repository, and a folder outside any repository is its own project.
+The journal folder is `journal/` beside the database. The same file takes `context_budget` (500 tokens) and `retention_days` (7). The project of a folder is the folder that holds `.git`, a linked worktree belongs to its main repository, and a folder outside any repository is its own project. Links are resolved first, so a folder opened through a link is the same project.
 
 ### The hook path
 

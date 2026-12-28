@@ -9,7 +9,7 @@ fn print_hook_reply(agent: etch.memory.Agent, kind: etch.memory.EventKind, sessi
 
 fn format_hook_reply(agent: etch.memory.Agent, kind: etch.memory.EventKind, session_index: str) -> str {
     match agent {
-        .ClaudeCode | .Codex | .Opencode => session_index.trim().clone()
+        .ClaudeCode | .Codex | .Opencode | .Copilot | .Windsurf | .Zed | .Amp | .Unknown => session_index.trim().clone()
         .Cursor => format_cursor_reply(kind, session_index)
         .Gemini => format_gemini_reply(session_index)
     }

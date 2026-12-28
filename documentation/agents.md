@@ -1,8 +1,28 @@
 # Agents
 
-What each agent sends to Etch, where its configuration lives and what a hook must print. Read on 2026-12-27 from the official documentation and, where it was silent, from the source. Nothing here was recorded from a real session.
+What each agent gets from Etch, where its configuration lives and what a hook must print. Read on 2026-12-27 from the official documentation and, where it was silent, from the source.
 
-Every hook runs `etch hook <event> --agent <name>` with the event JSON on stdin. `<name>` is `claude-code`, `codex`, `cursor`, `gemini` or `opencode`. Exit code 0 always: exit code 2 blocks the action in every agent.
+## What works today
+
+`etch init` connects every agent it finds. All of them read and write the same database, so a rule given to Claude Code is found by Codex in the same repository, and the other way round.
+
+| Agent | Automatic capture | Search and save (MCP) | Checked with |
+|---|---|---|---|
+| Claude Code 2.1.352 | yes | yes | real sessions against a scripted model |
+| Codex 0.180.0 | yes, after `/hooks` | yes | real sessions against a scripted model |
+| Gemini CLI 0.74.1 | yes | yes | real sessions against a scripted model |
+| opencode 2.6.4 | yes | yes | real sessions against a scripted model |
+| Cursor (cursor-agent 2026.04.17) | written from the documentation, not run | yes, the CLI lists the three tools | a session needs a login |
+| GitHub Copilot CLI 1.0.129 | no | yes | real session against a scripted model |
+| Devin Desktop (Windsurf) | no | yes | documentation only |
+| Zed | no | yes | documentation and source only |
+| Amp | no | yes | `amp mcp add` writes the same entry, a session needs a login |
+
+"Real sessions against a scripted model" means the agent binary ran with a temporary home and a local server in place of the model, so hooks, tool calls and MCP are the agent's own, and no account was used.
+
+MCP only means nothing is recorded by itself: the agent finds memories and saves them when it calls the tools.
+
+Every hook runs `etch hook <event> --agent <name>` with the event JSON on stdin. `<name>` is `claude-code`, `codex`, `cursor`, `gemini` or `opencode`. A client of `etch mcp` that names none of the supported agents is recorded as `unknown`. Exit code 0 always: exit code 2 blocks the action in every agent.
 
 ## What parses to what
 
@@ -42,7 +62,8 @@ Sources: [hooks](https://learn.chatgpt.com/docs/hooks), [MCP](https://learn.chat
 - **Fields read:** `session_id`, `cwd`, `prompt`, `last_assistant_message`, `tool_name`, `tool_input.command`, `tool_response`.
 - **Tools:** shell and unified exec report as `Bash`, with `tool_response` as the output text and no exit code, so a failure is found from error markers only. Edits report as `apply_patch`, with the patch in `tool_input.command`.
 - **Hooks file:** `~/.codex/hooks.json` (`$CODEX_HOME/hooks.json`), `.codex/hooks.json` (trusted projects). Same shape as Claude Code, `timeout` in seconds. `[hooks]` in `config.toml` also works; use one of the two.
-- **Trust:** new or changed hooks are skipped until the user approves them with `/hooks`. `etch init` must say so.
+- **Trust:** new or changed hooks are skipped until the user approves them with `/hooks`. `etch init` says so.
+- **Tool calls:** with models that run code, shell and MCP calls happen inside an `exec` tool, and `PostToolUse` still fires for each command.
 - **MCP:** `~/.codex/config.toml`, project `.codex/config.toml` (trusted):
 
 ```toml
@@ -93,6 +114,9 @@ Sources: [hooks](https://geminicli.com/docs/hooks/reference/), [MCP](https://gem
 ```
 
 - **Stdout:** only JSON, never plain text. `SessionStart` takes `{"hookSpecificOutput": {"additionalContext": "..."}}`. Print `{}` elsewhere.
+- **Context in the prompt:** Gemini puts that context inside `<hook_context>` at the start of the next `BeforeAgent` prompt. Etch removes it before storing the prompt.
+- **Trust:** in a folder that is not trusted, Gemini CLI disables MCP servers, the user ones too.
+- Gemini CLI says it has been succeeded by Antigravity CLI, which Etch does not set up.
 
 ## opencode
 
@@ -110,4 +134,25 @@ opencode has no shell hooks. `applications/opencode/plugin/etch.ts` turns its pl
 { "mcp": { "servers": { "etch": { "type": "local", "command": ["etch", "mcp"] } } } }
 ```
 
-- **Stdout:** plain text from `session.created`. The plugin keeps it and pushes it to `event.system` in a `ctx.session.hook("context", ...)` hook. Not run against a real opencode yet. Print nothing on the others.
+- **Stdout:** plain text from `session.created`. The plugin keeps it and pushes it to `event.system` in a `ctx.session.hook("context", ...)` hook. Print nothing on the others.
+
+## Agents with MCP only
+
+These get `etch mcp` in their user configuration and no hooks. `etch init --project` skips them.
+
+| Agent (`--agent`) | File | Entry |
+|---|---|---|
+| GitHub Copilot (`copilot`) | `~/.copilot/mcp-config.json`, moved by `COPILOT_HOME` | `mcpServers.etch`: `type: "local"`, `command`, `args`, `tools: ["*"]` |
+| Devin Desktop, formerly Windsurf (`windsurf`) | `~/.config/devin/mcp_config.json` | `mcpServers.etch`: `command`, `args` |
+| Zed (`zed`) | `~/.config/zed/settings.json` | `context_servers.etch`: `command`, `args` |
+| Amp (`amp`) | `~/.config/amp/settings.json`, or `settings.jsonc` | `amp.mcpServers.etch`: `command`, `args` |
+
+The Copilot file is read by Copilot CLI and by the Copilot agent of VS Code. The older Windsurf path `~/.codeium/windsurf/mcp_config.json` is not written, because the current documentation no longer names it.
+
+Sources: [VS Code MCP configuration](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration), [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers), [Devin](https://docs.devin.ai/desktop/cascade/mcp), [Zed](https://zed.dev/docs/ai/mcp) and its [paths](https://github.com/zed-industries/zed/blob/main/crates/paths/src/paths.rs), [Amp](https://ampcode.com/docs/markdown/customize/mcp).
+
+Cline is not set up: its documentation gives the file of the CLI only, not the one of the editor extension most people use.
+
+## Adding an agent with MCP only
+
+Add the name to `etch.memory.Agent`, then one arm to `agent_profile` in `packages/setup/agents/agent_profile.blood`. The compiler names the other places that match on the enum.

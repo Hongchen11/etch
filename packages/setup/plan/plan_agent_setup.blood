@@ -7,6 +7,8 @@ pub fn plan_agent_setup(agent: etch.memory.Agent, scope: Scope) -> Vec<Configura
         .Cursor => plan_hooks_and_server(".cursor/hooks.json", ".cursor/mcp.json", .Json)
         .Gemini => [json_file(".gemini/settings.json", true, true)]
         .Opencode => plan_opencode(scope)
+        .Copilot | .Windsurf | .Zed | .Amp => plan_server_only(agent_profile(agent), scope)
+        .Unknown => []
     }
 }
 
@@ -33,6 +35,16 @@ fn plan_opencode(scope: Scope) -> Vec<ConfigurationFile> {
     let plugin = ConfigurationFile { path: plugins.clone(), preferred_path: .None, format: .OpencodePlugin, has_hooks: true, has_mcp: false }
 
     [server, plugin]
+}
+
+// agents with MCP only are set up for the user, never inside a project
+fn plan_server_only(profile: AgentProfile, scope: Scope) -> Vec<ConfigurationFile> {
+    if scope is .Project { return [] }
+
+    let server = json_file(profile.server_file, false, true)
+    server.preferred_path = profile.preferred_server_file.clone()
+
+    [server]
 }
 
 priv fn json_file(path: str, has_hooks: bool, has_mcp: bool) -> ConfigurationFile {

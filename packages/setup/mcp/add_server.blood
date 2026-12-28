@@ -2,7 +2,7 @@ namespace etch.setup
 
 fn add_server(text: str, agent: etch.memory.Agent, binary: str) -> str fails { Refusal } {
     let document = parse_json_document(text)?
-    let path = servers_path(agent)
+    let path = agent_profile(agent).servers_path.clone()
     let node = document.root
 
     for depth in 0..path.len() {

@@ -8,9 +8,9 @@ export const SETUP_COMMANDS_PAGE: DocumentationPage = {
   blocks: [
     heading("init"),
     code("etch init"),
-    paragraph("Finds your agents and asks which to connect."),
+    paragraph("Finds your agents and asks which to connect. Without a terminal it connects all of them."),
     table([
-      ["--agent <name>", "claude-code, codex, cursor, gemini or opencode."],
+      ["--agent <name>", "claude-code, codex, cursor, gemini, opencode, copilot, windsurf, zed or amp."],
       ["--yes", "Connect every agent found without asking."],
       ["--project", "Write the project's own files."],
       ["--remove", "Take the Etch entries back out."],

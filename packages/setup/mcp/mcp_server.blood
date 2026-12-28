@@ -3,29 +3,24 @@ namespace etch.setup
 const SERVER_NAME: str = "etch"
 
 fn server_entry(agent: etch.memory.Agent, binary: str) -> JsonContent {
-    let arguments: JsonContent = .Array { contents: [json_text("mcp")] }
+    let profile = agent_profile(agent)
+    let members: Vec<JsonMember> = []
+    if profile.entry_type is .Some(entry_type) { members.push(json_member("type", json_text(entry_type))) }
 
     if agent == .Opencode {
         let command: JsonContent = .Array { contents: [json_text(binary), json_text("mcp")] }
-        return .Object { members: [json_member("type", json_text("local")), json_member("command", command)] }
+        members.push(json_member("command", command))
+        return .Object { members: members }
     }
-
-    let members: Vec<JsonMember> = []
-    if agent == .Cursor { members.push(json_member("type", json_text("stdio"))) }
     members.push(json_member("command", json_text(binary)))
-    members.push(json_member("args", arguments))
+    members.push(json_member("args", .Array { contents: [json_text("mcp")] }))
+    if profile.lists_every_tool { members.push(json_member("tools", .Array { contents: [json_text("*")] })) }
 
     .Object { members: members }
 }
 
-fn servers_path(agent: etch.memory.Agent) -> Vec<str> {
-    if agent == .Opencode { return ["mcp", "servers"] }
-
-    ["mcpServers"]
-}
-
 fn servers_member(agent: etch.memory.Agent, binary: str) -> JsonMember {
-    let path = servers_path(agent)
+    let path = agent_profile(agent).servers_path.clone()
     let entry = json_member(SERVER_NAME, server_entry(agent, binary))
     let listed: Vec<JsonMember> = [entry]
     let servers: JsonContent = .Object { members: listed }
