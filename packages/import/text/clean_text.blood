@@ -8,7 +8,7 @@ fn clean_title(title: str, fallback: str) -> str {
     let visible = etch.capture.redact_secrets(title).trim().clone()
     let chosen = if visible.is_empty() { etch.capture.redact_secrets(fallback).trim().clone() } else { visible }
 
-    etch.memory.cut_at_word(first_line(chosen), TITLE_LIMIT_IN_BYTES)
+    cut_text(first_line(chosen), TITLE_LIMIT_IN_BYTES)
 }
 
 fn clean_body(parts: Vec<str>) -> str {
