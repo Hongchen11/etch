@@ -1,0 +1,50 @@
+name: benchmark
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  latency-and-recall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BLOOD_TOOLCHAIN_AUTO: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: install blood 0.0.23
+        run: |
+          curl -fsSLO --retry 3 --retry-all-errors https://github.com/anomalyco/blood/raw/v0.0.23/tools/install/install.sh
+          sh install.sh --version 0.0.23
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: build this change
+        run: blood pkg fetch && blood build etch.main --release -o build/etch
+      - name: build the base branch
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add ../base "$BASE"
+          cd ../base
+          blood pkg fetch
+          blood build etch.main --release -o build/etch
+      - name: compare hook latency and recall
+        run: python3 benchmark/ci/compare.py ../base/build/etch build/etch benchmark-report.md
+      - name: post the numbers on the pull request
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          test -f benchmark-report.md || exit 0
+          cat benchmark-report.md >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$NUMBER" --body-file benchmark-report.md --edit-last --create-if-none

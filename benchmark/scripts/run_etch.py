@@ -119,4 +119,5 @@ def main():
     print(json.dumps({key: value for key, value in result.items() if key != "rows"}))
 
 
-main()
+if __name__ == "__main__":
+    main()
