@@ -9,3 +9,10 @@ fn read_gemini_content(cursor: std.json.Cursor, mut outcome: ToolOutcome) {
     }
     outcome.stdout = content.clone()
 }
+
+// gemini puts the session start context in front of the first prompt, etch must not store its own index
+fn remove_hook_context(prompt: str) -> str {
+    if !prompt.starts_with("<hook_context>") { return prompt.clone() }
+
+    text_after(prompt, "</hook_context>").trim().clone()
+}

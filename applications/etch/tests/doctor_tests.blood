@@ -61,3 +61,18 @@ test "doctor sees an agent connected in the project only" {
         assert std.text.join(diagnosis.lines, "\n").contains("Claude Code: hooks ok, MCP ok")
     }
 }
+
+test "doctor expects no hooks from an agent with MCP only" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-doctor-mcp-only")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let home = directory.path().clone()
+        let lines: Vec<str> = []
+        assert connect_agents(fixture_machine(home), [.Zed], mut lines)? == 0
+
+        let diagnosis = diagnose(home)?
+
+        assert !diagnosis.is_broken
+        assert std.text.join(diagnosis.lines, "\n").contains("Zed: MCP ok, MCP only, no automatic capture")
+    }
+}

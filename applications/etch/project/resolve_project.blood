@@ -2,14 +2,16 @@ namespace etch
 
 // the project of a folder is the main repository that holds it, or the folder itself
 pub fn resolve_project(directory: str) -> str needs { std.sys.Fs } {
-    let folder = strip_trailing_slash(directory)
+    // a folder opened through a link has to reach the same memory
+    let real_directory = std.sys.Fs.resolve(directory) catch { std.sys.IoError { .. } => directory.clone() }
+    let folder = strip_trailing_slash(real_directory)
 
     while !folder.is_empty() {
         if repository_root(folder) is .Some(root) { return root.clone() }
         folder = parent_of(folder)
     }
 
-    strip_trailing_slash(directory)
+    strip_trailing_slash(real_directory)
 }
 
 fn repository_root(folder: str) -> Option<str> needs { std.sys.Fs } {

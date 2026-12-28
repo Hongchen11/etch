@@ -1,0 +1,61 @@
+namespace etch.setup
+
+const ZED_SETTINGS: str = r#"// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+{
+  "ui_font_size": 16, // keep me
+  /* and me */
+  "context_servers": {
+    "files": { "command": "files-mcp", "args": [], },
+  },
+}
+"#
+
+fn mcp_only_agents() -> Vec<etch.memory.Agent> {
+    [.Copilot, .Windsurf, .Zed, .Amp]
+}
+
+test "agents with MCP only have one server file and no project file" {
+    let agents = mcp_only_agents()
+    for index in 0..agents.len() {
+        let file = file_of(agents[index], .User, 0)
+
+        assert plan_agent_setup(agents[index], .User).len() == 1
+        assert !file.has_hooks && file.has_mcp
+        assert plan_agent_setup(agents[index], .Project).is_empty()
+        assert round_trips(agents[index], file, "")
+        assert round_trips(agents[index], file, "{}\n")
+    }
+}
+
+test "each agent with MCP only gets the shape its documentation shows" {
+    let copilot = added(.Copilot, file_of(.Copilot, .User, 0), "")
+    let zed = added(.Zed, file_of(.Zed, .User, 0), "")
+    let amp = added(.Amp, file_of(.Amp, .User, 0), "")
+
+    assert copilot.contains("\"mcpServers\"") && copilot.contains("\"type\": \"local\"") && copilot.contains("\"tools\": [")
+    assert zed.contains("\"context_servers\"") && !zed.contains("\"type\"")
+    assert amp.contains("\"amp.mcpServers\"")
+    assert file_of(.Windsurf, .User, 0).path == ".config/devin/mcp_config.json"
+    assert file_of(.Amp, .User, 0).preferred_path == .Some(".config/amp/settings.jsonc")
+}
+
+test "zed settings with comments and trailing commas are restored byte for byte" {
+    let file = file_of(.Zed, .User, 0)
+    let installed = added(.Zed, file, ZED_SETTINGS)
+
+    assert round_trips(.Zed, file, ZED_SETTINGS)
+    assert installed.contains("// keep me") && installed.contains("files-mcp") && installed.contains("\"etch\"")
+}
+
+test "a broken file of an agent with MCP only is refused" {
+    let agents = mcp_only_agents()
+    for index in 0..agents.len() {
+        let file = file_of(agents[index], .User, 0)
+
+        assert is_refused(agents[index], file, "{\"theme\": ")
+        assert is_refused(agents[index], file, "[]")
+    }
+}

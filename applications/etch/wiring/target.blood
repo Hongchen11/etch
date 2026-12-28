@@ -18,18 +18,24 @@ fn plan_targets(machine: Machine, agent: etch.memory.Agent) -> Vec<Target> needs
 
 fn choose_path(machine: Machine, file: etch.setup.ConfigurationFile) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
     if file.preferred_path is .Some(preferred) {
-        let preferred_full_path = full_path(machine, preferred)
+        let preferred_full_path = full_path(machine, machine.scope, preferred)
         if std.sys.Fs.exists(preferred_full_path)? { return preferred_full_path }
     }
 
-    full_path(machine, file.path)
+    full_path(machine, machine.scope, file.path)
 }
 
-fn full_path(machine: Machine, relative: str) -> str {
-    let is_codex_file = machine.scope is .User && relative.starts_with(".codex/")
-    if is_codex_file && machine.codex_home is .Some(folder) { return "$folder${relative[6..relative.len()]}" }
+fn full_path(machine: Machine, scope: etch.setup.Scope, relative: str) -> str {
+    if scope is .Project { return "${machine.project}/$relative" }
 
-    "${scope_root(machine)}/$relative"
+    for index in 0..machine.moved_folders.len() {
+        let folder = machine.moved_folders[index].folder.clone()
+        if relative != folder && !relative.starts_with("$folder/") { continue }
+
+        return "${machine.moved_folders[index].path}${relative[folder.len()..relative.len()]}"
+    }
+
+    "${machine.home}/$relative"
 }
 
 // a dotfile manager links these files, writing to the link itself would replace it

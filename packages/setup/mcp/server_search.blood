@@ -6,7 +6,7 @@ struct ServerMatch {
 }
 
 fn find_server(document: JsonDocument, agent: etch.memory.Agent) -> Option<ServerMatch> {
-    if find_server_at(document, agent, servers_path(agent)) is .Some(found) { return .Some(found) }
+    if find_server_at(document, agent, agent_profile(agent).servers_path.clone()) is .Some(found) { return .Some(found) }
     if agent != .Opencode { return .None }
 
     find_server_at(document, agent, ["mcp"])

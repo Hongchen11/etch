@@ -1,0 +1,41 @@
+namespace etch
+
+fn render_connection(machine: Machine, agent: etch.memory.Agent, reports: Vec<FileReport>, mut lines: Vec<str>) {
+    let title = agent_title(agent)
+    if reports.is_empty() {
+        lines.push("$title: skipped, MCP only agents are set up without --project")
+        return
+    }
+
+    let status = if has_problem(reports) { "needs your help" } else if has_change(reports) { "connected" } else { "already connected" }
+    lines.push("$title: $status, ${capture_word(agent)}")
+    if !has_problem(reports) { return }
+
+    for index in 0..reports.len() {
+        if reports[index].outcome is .Changed { continue }
+        render_file_report(machine, reports[index], mut lines)
+    }
+}
+
+fn capture_word(agent: etch.memory.Agent) -> str {
+    if etch.setup.agent_profile(agent).captures_automatically { return "automatic capture" }
+
+    "MCP only (search and save, no automatic capture)"
+}
+
+fn describe_next_steps(connected: Vec<etch.memory.Agent>, changed: Vec<etch.memory.Agent>, mut lines: Vec<str>) {
+    if connected.is_empty() {
+        lines.push("Nothing connected.")
+        return
+    }
+
+    lines.push("")
+    if changed.is_empty() {
+        lines.push("Nothing to change. Check it with: etch doctor")
+        return
+    }
+    lines.push("Next: restart your agents. They all share one memory per project.")
+    if changed.contains(.Codex) { lines.push("In Codex, run /hooks once and approve the Etch hooks.") }
+    if changed.contains(.Cursor) { lines.push("In Cursor, approve the etch MCP server when asked.") }
+    lines.push("Undo with: etch uninstall")
+}
