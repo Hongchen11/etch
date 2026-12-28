@@ -30,9 +30,10 @@ Every body, the tool name and an unknown event name are redacted before they lea
 - values of names containing `KEY`, `TOKEN`, `SECRET` or `PASSWORD` in `NAME=value`. In a recorded command an unquoted value ends at the first space, so what the command runs is kept; in other text, and in a command with a here document, a value that starts its line is redacted to the line end;
 - `name: value` fields (JSON and YAML) and `--name value` flags whose name ends in `password`, `passwd`, `secret`, `token`, `apikey`, `accesskey` or `privatekey`;
 - `Authorization` credentials and long `Bearer` tokens;
-- passwords inside URLs.
+- passwords inside URLs;
+- passwords that the program in front gives away: `curl -u user:password` and `--user`, `mysql -p<password>` (and `mariadb`, `mysqldump`), `sshpass -p`, and `aws configure set aws_secret_access_key` or `aws_session_token`.
 
-Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not covered: fields named only `key` or `auth`, unquoted values with spaces after a colon, short flags such as `-u user:pass` or `-p`, cookies, URL passwords with a raw `/`, lowercase-hex secrets with no name or prefix, and values starting with `$`, `<`, `{` or `[`, which read as placeholders.
+Git shas, UUIDs, file paths, type names and `key: value` prose are kept. Not covered: fields named only `key` or `auth`, unquoted values with spaces after a colon, short password flags of any other program, cookies, URL passwords with a raw `/`, lowercase-hex secrets with no name or prefix, and values starting with `$`, `<`, `{` or `[`, which read as placeholders.
 
 ### Distill
 

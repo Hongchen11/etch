@@ -1,0 +1,42 @@
+namespace etch.capture
+
+fn list_words_before(text: str, bytes: [u8], end: u64) -> Vec<str> {
+    let segment = text[find_segment_start(bytes, end)..end].clone().replace("\\\n", " ").replace("\t", " ")
+    let words: Vec<str> = []
+
+    for word in segment.split(" ") {
+        let bare = word.replace("\"", "").replace("'", "")
+        if !bare.is_empty() { words.push(bare) }
+    }
+
+    words
+}
+
+// separators inside quotes belong to one command, and a quote never crosses a line
+fn find_segment_start(bytes: [u8], end: u64) -> u64 {
+    let start: u64 = 0
+    let open_quote: u8 = 0
+
+    for at in 0..end {
+        let byte = bytes[at]
+        let is_new_line = byte == '\n' && (at == 0 || bytes[at - 1] != '\\')
+        if is_new_line || (open_quote == 0 && separates_commands(byte)) {
+            start = at + 1
+            open_quote = 0
+        } else if byte == open_quote {
+            open_quote = 0
+        } else if open_quote == 0 && (byte == '"' || byte == '\'') {
+            open_quote = byte
+        }
+    }
+
+    start
+}
+
+fn separates_commands(byte: u8) -> bool {
+    byte == ';' || byte == '|' || byte == '&' || byte == '(' || byte == '`'
+}
+
+fn is_program(word: str, program: str) -> bool {
+    word == program || word.ends_with("/$program")
+}
