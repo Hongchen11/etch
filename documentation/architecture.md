@@ -7,7 +7,7 @@ Etch gives coding agents a memory that survives between sessions. It is one Bloo
 1. **Capture.** Claude Code, Codex and other agents run a command on every hook. Etch registers `etch hook <event>` for `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop`. Each call reads the hook JSON from stdin, keeps a compact event (the prompt, the command and whether it failed, the file that changed) and exits. There is no background process.
 2. **Distill.** When the session stops, rules turn its events into memories without calling a model: the goal and the agent's final answer, a fix (a command that failed and later passed, with the files edited in between), and a preference (a correction the user typed, like "no, never round before tax").
 3. **Store.** Events are appended to one journal file per session in `~/.etch/journal`. Memories go into one SQLite file, `~/.etch/etch.db`, through Blood's own SQLite engine.
-4. **Recall.** On the next session start, Etch prints a short index of the project's memories. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25, `etch_save` stores a decision, `etch_context` lists the newest ones or reads one by id. Only current memories are ever served, older versions stay as history.
+4. **Recall.** On the next session start, Etch prints a short index of the project's memories. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25 and, when the meaning model is installed, by closeness of meaning, `etch_save` stores a decision, `etch_context` lists the newest ones or reads one by id. Only current memories are ever served, older versions stay as history.
 
 ### Capture
 
@@ -84,7 +84,7 @@ The journal folder is `journal/` beside the database. The same file takes `conte
 
 When nothing matches, `etch_search` and `etch search` say so and print the newest memories of the project as index lines.
 
-A search does not write to the database, because reading never waits for the disk (see Reading below). It appends the ids it returned to `journal/used-memories`, and the next distill adds them to the use counts.
+A search only reads the database, because reading never waits for the disk (see Reading below), except to fill missing meaning vectors. It appends the ids it returned to `journal/used-memories`, and the next distill adds them to the use counts.
 
 ## The shared types
 
@@ -100,7 +100,7 @@ Blood checks at compile time which host services each package may use. Etch uses
 |---|---|---|---|
 | `packages/memory` | `etch.memory` | none | Event, draft and memory types |
 | `packages/capture` | `etch.capture` | none | Hook payload parsing and distill rules |
-| `packages/search` | `etch.search` | none | Tokens and BM25 |
+| `packages/search` | `etch.search` | none | Tokens, BM25 and the fusion with meaning |
 | `packages/meaning` | `etch.meaning` | none | Model file, tokenizer, text vectors and their similarity |
 | `packages/mcp` | `etch.mcp` | none | JSON-RPC protocol and tool definitions |
 | `packages/setup` | `etch.setup` | none | The edits `etch init` and `etch uninstall` make to agent configuration text |
@@ -232,6 +232,43 @@ The package works on the bytes of that file and needs no capability, so the call
 - Hooks call the absolute path of the running binary, or `~/.etch/bin/etch` when it runs from a temporary folder. The program must be named `etch`.
 - `etch doctor` runs the steps of one hook inside its own process, so the latency it prints leaves out process start. `etch` has no `.Process` capability.
 
-## Planned
+## Meaning search
 
-- Meaning search in `etch search` and `etch_search`, fused with BM25.
+With `~/.etch/model/meaning.bin` installed, `etch search` and `etch_search` rank by words and by meaning. Without it, or with a broken file, they rank by words alone, exactly as before.
+
+### Vectors
+
+Each memory has one vector of its title and body, 268 bytes with its id and length. They live in `vector_chunks`, 256 records per row, per project and per model. At 10,000 memories, reading one row per vector cost 12.9 ms and reading the chunks 1.1 ms. A packed side file mapped from disk was faster still, but it would be a second derived file with its own permissions, locking and crash recovery.
+
+Vectors are filled after a save, after an import and after a `Stop` or `SessionEnd` hook has replied, newest first, up to 512 at a time (an import fills all). A search fills up to 256 when the project has none or a word match lacks one, so memories stored before the model arrived catch up. Tool and prompt hooks never open the model. Texts are embedded outside the write lock. A new model has another version and its vectors replace the old ones. A forgotten memory loses its vector in the same transaction, a replaced one is skipped when scoring, and only the project's chunks are read.
+
+### Fusion
+
+`fuse_scores` returns nothing unless some memory covers 0.15 of the query words or reaches a similarity of 0.23. A memory stays if its similarity is 0.2 or its coverage 0.15. Its score is the similarity plus at most 0.3 for BM25 relevance, and memories more than 0.3 below the best are dropped. Equal weight reciprocal rank fusion was rejected: it ranked worse than this on questions asked in another language than the memory.
+
+`find_closest_memories` in `etch.store` returns the current memories of a project closest to a text, with their similarity.
+
+### Results
+
+`tools/meaning/dev` holds 65 memories and 95 questions in English, Spanish and Portuguese, used to choose the constants. `benchmark/` is held out and never tuned on.
+
+| Questions | Top 1 | Top 3 | Top 5 |
+|---|---|---|---|
+| Development, words | 45 of 83 | 60 | 65 |
+| Development, words and meaning | 63 of 83 | 74 | 76 |
+| Benchmark `rules`, words | 0.667 | 0.833 | 0.861 |
+| Benchmark `rules`, words and meaning | 0.833 | 0.889 | 0.889 |
+| Benchmark `llmonly`, words | 0.722 | 0.833 | 0.889 |
+| Benchmark `llmonly`, words and meaning | 0.694 | 0.889 | 0.889 |
+
+Of the 12 development questions with no answer, words stay silent on 9 and meaning on 8.
+
+`etch search` in one project on a loaded machine, p50 / p95 in ms, and peak memory:
+
+| Memories | Without meaning | With meaning |
+|---|---|---|
+| 100 | 2.4 / 2.7, 8 MB | 2.3 / 2.7, 10 MB |
+| 1,000 | 3.9 / 4.4, 9 MB | 4.4 / 5.0, 11 MB |
+| 10,000 | 5.2 / 6.9, 10 MB | 9.4 / 31.4, 17 MB |
+
+At 10,000 memories the vectors add 3 MB to the database, a `Stop` goes from 26 to 41 ms and a save from 29 to 49 ms. The tool hook stays at 0.8 ms. The binary grows by 90 KB and the model file is 27 MB.
