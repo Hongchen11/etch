@@ -52,7 +52,7 @@ Sources: [hooks](https://code.claude.com/docs/en/hooks), [MCP](https://code.clau
 ```
 
 - **MCP:** user `~/.claude.json`, project `.mcp.json`: `{ "mcpServers": { "etch": { "command": "etch", "args": ["mcp"] } } }`.
-- **Stdout:** plain text from `SessionStart` is added to the context. Print nothing on the others.
+- **Stdout:** plain text from `SessionStart` is added to the context. `UserPromptSubmit` takes `{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "..."}}`, used only for the first prompt of a session when a close memory matches. Print nothing on the others.
 
 ## Codex
 
@@ -72,7 +72,7 @@ command = "etch"
 args = ["mcp"]
 ```
 
-- **Stdout:** `SessionStart` plain text is added as developer context. `Stop` rejects plain text: print nothing, or `{}`. Print nothing elsewhere.
+- **Stdout:** `SessionStart` plain text is added as developer context. `UserPromptSubmit` plain text is added too; Etch sends the same JSON as Claude Code, which Codex also accepts. `Stop` rejects plain text: print nothing, or `{}`. Print nothing elsewhere.
 
 ## Cursor
 
@@ -113,7 +113,7 @@ Sources: [hooks](https://geminicli.com/docs/hooks/reference/), [MCP](https://gem
 }
 ```
 
-- **Stdout:** only JSON, never plain text. `SessionStart` takes `{"hookSpecificOutput": {"additionalContext": "..."}}`. Print `{}` elsewhere.
+- **Stdout:** only JSON, never plain text. `SessionStart` takes `{"hookSpecificOutput": {"additionalContext": "..."}}`. `BeforeAgent` takes the same, with `hookEventName` set to `BeforeAgent`, and adds the text to that turn's prompt. Print `{}` elsewhere.
 - **Context in the prompt:** Gemini puts that context inside `<hook_context>` at the start of the next `BeforeAgent` prompt. Etch removes it before storing the prompt.
 - **Trust:** in a folder that is not trusted, Gemini CLI disables MCP servers, the user ones too.
 - Gemini CLI says it has been succeeded by Antigravity CLI, which Etch does not set up.

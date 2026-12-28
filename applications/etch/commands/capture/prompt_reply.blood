@@ -1,0 +1,36 @@
+namespace etch
+
+// only these agents add the text a prompt hook prints to the prompt
+fn prompt_context_hook_name(agent: etch.memory.Agent) -> Option<str> {
+    match agent {
+        .ClaudeCode | .Codex => .Some("UserPromptSubmit")
+        .Gemini => .Some("BeforeAgent")
+        .Cursor | .Opencode | .Copilot | .Windsurf | .Zed | .Amp | .Unknown => .None
+    }
+}
+
+// the first prompt that says something gets the memories that match it, a later one gets nothing
+fn first_prompt_reply(agent: etch.memory.Agent, configuration: Configuration, event: etch.memory.Event) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, bsqlite.Error } {
+    if prompt_context_hook_name(agent) is .None { return "" }
+    if !is_worth_searching(event.body) || !is_first_prompt(configuration, event)? { return "" }
+
+    let text = first_prompt_text(configuration, event.project, event.body)?
+    format_prompt_context(agent, text)
+}
+
+fn is_first_prompt(configuration: Configuration, event: etch.memory.Event) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    etch.store.mark_session_prompted(configuration.journal_folder, event.session_id)?
+}
+
+fn format_prompt_context(agent: etch.memory.Agent, text: str) -> str {
+    if text.is_empty() { return "" }
+    let .Some(hook_name) = prompt_context_hook_name(agent) else { return "" }
+
+    "{\"hookSpecificOutput\":{\"hookEventName\":\"$hook_name\",\"additionalContext\":${quote_json(text)}}}"
+}
+
+fn print_prompt_reply(reply: str) needs { std.sys.Stdio } {
+    if reply.is_empty() { return }
+
+    print_line(reply)
+}

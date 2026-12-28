@@ -1,0 +1,60 @@
+namespace etch
+
+const FIRST_PROMPT_LIMIT: u64 = 3
+const MIN_PROMPT_TERMS: u64 = 2
+const STRICT_WORD_COVERAGE: f64 = 0.5
+const STRICT_SIMILARITY: f64 = 0.42
+// 150 tokens at BYTES_PER_TOKEN, the heading and the memories share it
+const PROMPT_CONTEXT_BUDGET_IN_BYTES: u64 = 420
+const PROMPT_CONTEXT_HEADING: str = "Etch memories that match this prompt:\n"
+
+fn is_worth_searching(prompt: str) -> bool {
+    etch.search.distinct_terms(prompt).len() >= MIN_PROMPT_TERMS
+}
+
+fn first_prompt_text(configuration: Configuration, project: str, prompt: str) -> str needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, bsqlite.Error } {
+    if !std.sys.Fs.exists(configuration.database_path)? { return "" }
+
+    let workspace = Workspace { configuration: configuration.clone(), project: project.clone() }
+    let database = open_database_for_reading(workspace)?
+    defer bsqlite.Database.close(move database)
+    let hits = strict_first_prompt_hits(mut database, workspace, prompt)?
+    if hits.memories.is_empty() { return "" }
+
+    let replaced = list_newest_replaced(mut database, hits.memories)?
+    "$PROMPT_CONTEXT_HEADING${etch.mcp.describe_hits(hits.memories, replaced, hits.revisions, prompt, hits.closeness, PROMPT_CONTEXT_BUDGET_IN_BYTES)}"
+}
+
+// the ranking of etch_search, then only the memories that are really close stay in it
+fn strict_first_prompt_hits(mut database: bsqlite.Database, workspace: Workspace, prompt: str) -> SearchHits needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+    let expression = etch.search.build_match_expression(prompt)
+    let found = etch.store.find_candidates(mut database, workspace.project, expression, CANDIDATE_LIMIT)?
+    let meaning = score_by_meaning(mut database, workspace, found, prompt)?
+    let words = etch.search.score_candidates(prompt, to_candidates(found))
+    let ranking = keep_really_close(rank_found(prompt, found, meaning), words, meaning)
+    if ranking.entries.is_empty() { return SearchHits { memories: [], revisions: [], closeness: Map.new() } }
+
+    let contenders = read_in_order(mut database, workspace.project, found, etch.search.list_contenders(ranking, CANDIDATE_LIMIT))?
+    order_hits(workspace.configuration, mut ranking, contenders, prompt, FIRST_PROMPT_LIMIT)
+}
+
+fn keep_really_close(ranking: etch.search.Ranking, words: Vec<etch.search.WordScore>, meaning: Vec<etch.search.MeaningScore>) -> etch.search.Ranking {
+    let scale = ranking.scale
+    let kept: Vec<etch.search.Ranked> = []
+    for entry in ranking.entries {
+        if is_really_close(entry.id, words, meaning) { kept.push(entry) }
+    }
+
+    etch.search.Ranking { scale: scale, entries: kept }
+}
+
+fn is_really_close(id: i64, words: Vec<etch.search.WordScore>, meaning: Vec<etch.search.MeaningScore>) -> bool {
+    for word in words {
+        if word.id == id && word.coverage >= STRICT_WORD_COVERAGE { return true }
+    }
+    for near in meaning {
+        if near.id == id && near.similarity >= STRICT_SIMILARITY { return true }
+    }
+
+    false
+}
