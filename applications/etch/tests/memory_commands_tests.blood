@@ -30,6 +30,8 @@ test "save, search, list, show and forget work on one database" {
 test "a command used wrongly exits with the usage code" {
     provide { std.sys.Host } {
         assert run_search([]) == EXIT_USAGE
+        assert run_search([" "]) == EXIT_USAGE
+        assert run_search(["port", "--limit", "0"]) == EXIT_USAGE
         assert run_save(["only a title"]) == EXIT_USAGE
         assert run_show(["abc"]) == EXIT_USAGE
         assert run_list(["--colour", "red"]) == EXIT_USAGE
