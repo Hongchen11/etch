@@ -22,6 +22,7 @@ test "a long body is cut to the sentences that answer the query" {
     assert text.len() <= 300
     assert text.starts_with("#3 fix stripe signature failed\n")
     assert text.contains("mounted before the JSON parser.")
+    assert text.contains("… ")
 }
 
 test "a short body is returned whole and its title is not printed twice" {
@@ -29,6 +30,20 @@ test "a short body is returned whole and its title is not printed twice" {
     let text = describe_hits([memory_of(4, .Preference, "preference: $rule", rule)], [], "money", 1_200)
 
     assert text == "#4 preference never use floats for money"
+}
+
+test "sentences that were apart are never joined as one" {
+    let body = "The cache is off. This middle sentence talks about something else entirely. The queue is on."
+
+    let text = describe_hits([memory_of(5, .Decision, "flags", body)], [], "cache queue", 80)
+
+    assert text == "#5 decision flags\nThe cache is off. … The queue is on."
+}
+
+test "a hit printed whole has no mark" {
+    let text = describe_hits([memory_of(6, .Decision, "flags", "The cache is off. The queue is on.")], [], "cache", 2_400)
+
+    assert text == "#6 decision flags\nThe cache is off. The queue is on."
 }
 
 test "hits stay within the budget, best first" {

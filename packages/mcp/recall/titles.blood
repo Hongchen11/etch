@@ -1,6 +1,6 @@
 namespace etch.mcp
 
-const ELLIPSIS: str = "..."
+const CUT_MARK: str = "…"
 
 // distilled titles start with their kind, which every listing already prints
 pub fn plain_title(title: str, kind: etch.memory.Kind) -> str {
@@ -13,13 +13,13 @@ pub fn plain_title(title: str, kind: etch.memory.Kind) -> str {
 
 pub fn cut_at_word(text: str, limit_in_bytes: u64) -> str {
     if text.len() <= limit_in_bytes { return text.clone() }
-    if limit_in_bytes <= ELLIPSIS.len() { return "" }
+    if limit_in_bytes <= CUT_MARK.len() { return "" }
 
-    let head: str = text[0..text.floor_char_boundary(limit_in_bytes - ELLIPSIS.len())].clone()
+    let head: str = text[0..text.floor_char_boundary(limit_in_bytes - CUT_MARK.len())].clone()
     let words = head.split(" ")
     let whole_words = std.text.join(words.slice(0, words.len() - 1), " ")
     // a very long last word, such as a path, would take most of the text with it
     let cut = if whole_words.len() * 2 < head.len() { head } else { whole_words }
 
-    "$cut$ELLIPSIS"
+    "$cut$CUT_MARK"
 }

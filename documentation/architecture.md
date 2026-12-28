@@ -183,7 +183,7 @@ What this does not do: a value told in a goal or a fix is history and is never r
 
 ### MCP server
 
-`etch_search` and `etch_context` without an id reply within 1600 bytes, about 400 tokens of memories. Each hit is its id, its kind, its title and the sentences of its body that share the words of the query, best hit first with the most room. A title the body already opens with is printed once, and a sentence an earlier hit printed is not repeated. `etch_context` with an id returns the whole memory, then every version it replaced with its date and agent. It only reads memories of the current project.
+`etch_search` and `etch_context` without an id reply within 2400 bytes, at most about 600 tokens of memories, and short memories do not grow to fill it. Each hit is its id, its kind, its title and the sentences of its body that share the words of the query, best hit first with the most room. A title the body already opens with is printed once, and a sentence an earlier hit printed is not repeated. Every place where text was left out is marked with `…`, so sentences that were apart never read as one. `etch_context` with an id returns the whole memory, then every version it replaced with its date and agent. It only reads memories of the current project.
 
 The session index lists standing preferences and decisions first, then at most five fixes and goals, which keep a quarter of the budget. It leaves out titles that say the same words in the same order, and goals such as "continue" that mean nothing without their session. The budget counts three bytes per token, so a real tokenizer stays under it.
 

@@ -1,7 +1,7 @@
 namespace etch.mcp
 
-// about 400 tokens of memories, whatever they hold
-pub const REPLY_BUDGET_IN_BYTES: u64 = 1600
+// a ceiling of about 600 tokens, short memories stay short
+pub const REPLY_BUDGET_IN_BYTES: u64 = 2400
 
 const LONGEST_HIT_TITLE_IN_BYTES: u64 = 120
 
@@ -32,29 +32,19 @@ pub fn describe_hits(memories: Vec<etch.memory.Memory>, replaced: Vec<etch.memor
 
 fn add_hit(mut text: str, mut printed: Set<str>, hit: CompactHit, query_terms: Vec<str>, share_in_bytes: u64) {
     let room_in_bytes = std.num.max(share_in_bytes, hit.head.len() + 1) - hit.head.len() - 1
-    let excerpt = pick_excerpt(drop_printed(hit.fragments, printed), query_terms, room_in_bytes)
+    let excerpt = pick_excerpt(hit.fragments, printed, query_terms, room_in_bytes)
     note_printed(mut printed, hit.fragments, excerpt)
 
     if !text.is_empty() { text.push("\n") }
     text.push(hit.head)
     if excerpt.is_empty() {
         text.push(hit.fallback)
+        if has_more_to_read(hit) { mark_cut(mut text) }
         return
     }
 
     text.push(if hit.head.ends_with(" ") { "" } else { "\n" })
     text.push(excerpt)
-}
-
-// memories of one session often share their answer, which is said once
-fn drop_printed(fragments: Vec<str>, printed: Set<str>) -> Vec<str> {
-    let fresh: Vec<str> = []
-
-    for fragment in fragments {
-        if !printed.contains(without_label(fragment)) { fresh.push(fragment.clone()) }
-    }
-
-    fresh
 }
 
 fn note_printed(mut printed: Set<str>, fragments: Vec<str>, excerpt: str) {
@@ -63,11 +53,9 @@ fn note_printed(mut printed: Set<str>, fragments: Vec<str>, excerpt: str) {
     }
 }
 
-// distilled fixes put their answer after "done: "
-fn without_label(fragment: str) -> str {
-    if !fragment.starts_with("done: ") { return fragment.clone() }
-
-    fragment["done: ".len()..fragment.len()].clone()
+// a title the body opens with says all there is when the body holds nothing else
+fn has_more_to_read(hit: CompactHit) -> bool {
+    !hit.fragments.is_empty() && std.text.join(hit.fragments, " ") != hit.fallback
 }
 
 fn compact_hit(memory: etch.memory.Memory, replaced: Vec<etch.memory.Memory>) -> CompactHit {
