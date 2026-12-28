@@ -5,7 +5,7 @@ const UNMATCHED_INDEX_LIMIT: u64 = 10
 
 // a question in other words still shows the agent what there is to search for
 fn describe_search(mut database: bsqlite.Database, project: str, memories: Vec<etch.memory.Memory>) -> str needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    if !memories.is_empty() { return etch.mcp.describe_search_hits(memories, list_newest_replaced(mut database, memories)?, current_time_in_seconds()) }
+    if !memories.is_empty() { return etch.mcp.describe_search_hits(memories, list_replaced(mut database, memories)?, current_time_in_seconds()) }
 
     let newest = etch.store.list_newest_entries(mut database, project, UNMATCHED_INDEX_LIMIT)?
     if newest.is_empty() { return etch.mcp.describe_memories(memories, current_time_in_seconds()) }
@@ -59,12 +59,12 @@ fn pick_in_order(memories: Vec<etch.memory.Memory>, ids: Vec<i64>) -> Vec<etch.m
     picked
 }
 
-fn list_newest_replaced(mut database: bsqlite.Database, memories: Vec<etch.memory.Memory>) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let replaced: Vec<etch.memory.Memory> = []
-
+// newest first, so the first one found for a hit is the newest it replaced
+fn list_replaced(mut database: bsqlite.Database, memories: Vec<etch.memory.Memory>) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let ids: Vec<i64> = []
     for memory in memories {
-        if etch.store.list_replaced_by(mut database, memory.id)?.get_cloned(0) is .Some(older) { replaced.push(move older) }
+        ids.push(memory.id)
     }
 
-    replaced
+    etch.store.list_replaced_by_any(mut database, ids.view_of())?
 }

@@ -126,7 +126,9 @@ The end of a session calls `insert_memories`, which stores every new draft in on
 
 ### Reading
 
-`SessionStart`, `etch search`, `context`, `list`, `show`, `doctor` and the MCP search and context tools use `open_store_for_reading`, a read only connection. It never checkpoints, so it never calls fsync. Closing a writable connection, even one that only read, runs the whole close protocol and syncs the folder, which cost 90 to 580 ms when another process was writing. A database that is missing, older than the schema or unreadable as it is falls back to `open_store`.
+`SessionStart`, `etch search`, `context`, `list`, `show`, `doctor` and the MCP search and context tools use `open_store_for_reading`, a read only connection. It never checkpoints, so it never calls fsync. Closing a writable connection, even one that only read, runs the whole close protocol and syncs the folder, which cost 90 to 580 ms when another process was writing. A database that is missing, older than the schema or unreadable as it is falls back to `open_store`, so a read that is first to meet an older database migrates it, and waits for the disk that once.
+
+Before opening, the reader creates an empty `-shm` index if there is none. A reader deletes an index it created itself, and closing a deleted file took over a second on a busy disk. The next writer that closes alone removes it.
 
 `etch hook UserPromptSubmit` and `PostToolUse` only append to the journal and never sync. `packages/store-checks/scripts/read_paths_never_sync.sh` runs the read paths under strace in CI.
 
@@ -147,10 +149,11 @@ The journal folder and the folder of the database are `0700`, journals and the d
 
 ### Limits of bsqlite 0.0.23
 
-- `MATCH` has no `OR`, `NOT`, `NEAR` or `bm25`. `find_candidates` takes the `"a" OR "b"` expression from `etch.search`, searches each term on its own and orders by how many terms matched. BM25 ranking happens in `etch.search`.
+- `MATCH` has no `OR`, `NOT`, `NEAR` or `bm25`. `find_candidates` takes the `"a" OR "b"` expression from `etch.search`, searches each term on its own and orders by how many terms matched, newest first. BM25 ranking happens in `etch.search`.
 - There is no `PRAGMA optimize` and no `ANALYZE`.
 - A connection that gets `Busy` can stay busy until it is reopened. `open_store` and `insert_memories` reopen with a short backoff. Other writes retry on the same connection.
-- Closing the last connection always checkpoints the log, which costs an fsync.
+- Closing the last writable connection checkpoints the log, which costs an fsync. A read only one never does.
+- A partial index is not used, so a condition on `superseded_by` reads the whole table. `find_candidates` therefore searches the index for each term, then reads the best matches by id and keeps those of the project.
 - `open_rw_trusted` is used because the default open walks every page of the file.
 
 ### Replaced memories

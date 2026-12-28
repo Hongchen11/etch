@@ -39,6 +39,7 @@ blood build etch.main -o build/etch
 ETCH_BIN=$PWD/build/etch python3 benchmark/scripts/run_etch.py rules /tmp/etch-benchmark/rules/etch.db
 ETCH_BIN=$PWD/build/etch python3 benchmark/scripts/run_etch.py llm /tmp/etch-benchmark/llm/etch.db benchmark/results/llm_memories.json
 python3 benchmark/scripts/measure_etch.py build/etch
+python3 benchmark/scripts/measure_latency.py --busy-disk build/etch
 python3 benchmark/scripts/mcp_handshake.py build/etch
 ```
 
