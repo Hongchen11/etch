@@ -1,7 +1,15 @@
 namespace etch.mcp
 
-// short, the agent only needs ids and titles to settle a contradiction
-pub fn describe_saved_memory(id: i64, is_new: bool, replaced: Vec<etch.memory.Memory>, related: Vec<etch.memory.Memory>) -> str {
+const LONGEST_SHOWN_TITLE_IN_BYTES: u64 = 90
+
+@derive(Copy)
+pub enum ReplaceHint {
+    ToolCall
+    CommandFlag
+}
+
+// short, the agent only needs the old ids, what they say and how to replace one
+pub fn describe_saved_memory(id: i64, is_new: bool, replaced: Vec<etch.memory.Memory>, related: Vec<etch.memory.Memory>, hint: ReplaceHint) -> str {
     let text: str = if is_new { "saved #$id" } else { "already saved as #$id" }
 
     for memory in replaced {
@@ -9,11 +17,20 @@ pub fn describe_saved_memory(id: i64, is_new: bool, replaced: Vec<etch.memory.Me
     }
     if related.is_empty() { return text }
 
-    text.push("\nsimilar:")
+    text.push("\nolder, same subject. If outdated: ${describe_replacement(id, related, hint)}")
     for memory in related {
-        text.push(" #${memory.id} ${memory.draft.title};")
+        text.push("\n#${memory.id} ${cut_at_word(memory.draft.title, LONGEST_SHOWN_TITLE_IN_BYTES)}")
     }
-    text.push("\nif one is outdated, save again with replaces: <its id>")
 
     text
+}
+
+// with one candidate the call is complete as printed
+fn describe_replacement(id: i64, related: Vec<etch.memory.Memory>, hint: ReplaceHint) -> str {
+    let old_id: str = if related.len() == 1 { "${related[0].id}" } else { "<old id>" }
+
+    match hint {
+        .ToolCall => "etch_save {\"id\":$id,\"replaces\":$old_id}"
+        .CommandFlag => "save again with --replaces $old_id"
+    }
 }

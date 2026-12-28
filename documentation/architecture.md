@@ -174,7 +174,9 @@ What replaces what:
 - `etch.memory.is_replaced_by` compares a new memory with the current ones of the same project and kind. It is conservative, because a wrong replacement hides a true memory. Goals are never replaced. A preference or decision is replaced when the titles differ only in numbers or state another value for the same subject (`X is N`, `X es N`, `X: N`, `X = N`) and both name the same numbered item (`Phase 1` and `Phase 2` are two things), or when they share at least two key terms covering half of the old title and the new title announces a change ("replaces", "moved to", "(was", "ya no", "en vez de"). A change told only in the body does not count, bodies often mention changes to something else. A fix is replaced by a later fix of the same files with a similar title. A preference or decision also goes when the new text moves away from something the old title asks to use ("vitest instead of jest" outdates "use jest").
 - A new preference or decision whose body announces a change and names the value it leaves ("Postgres was too slow", "not 60", "drop Redis") replaces an old one that holds that value, when most of the other words of the old title are also in the new title. "store sessions in Postgres" goes, "Postgres holds the orders" stays. Without the old value in the sentence both stay current.
 - `etch_save` and `etch save` take `replaces: <id>`. If that id was already replaced, its current version is replaced instead. Saving the same title and body again with `replaces` adds no copy, it only links the old memory.
-- When a save leaves current preferences or decisions that look like the same subject, the reply names up to three of them, so the agent can save again with `replaces`. The same happens when the text restates an old version, naming what replaced it.
+- When a save leaves current preferences or decisions that look like the same subject, the reply names up to three of them, closest first, with the call that replaces one: `etch_save {"id": <new>, "replaces": <old>}`, which links two stored memories without sending the text again. The same happens when the text restates an old version, naming what replaced it.
+- Without the meaning model, the same subject means shared words. With it, `may_be_outdated` also takes the similarity of the two memories into account: 0.36 alone, 0.2 when the new text announces a change ("now", "moved", "ya no", "agora"), and 0.25 for shared words. Candidates more than 0.1 below the closest are left out. Similarity only asks, it never replaces anything.
+- A decision that the rules store at `Stop` marks nothing for later: the session index already lists both, and a mark would need its own state and a way to dismiss it.
 
 A distilled draft never brings a replaced memory back: it is dropped when the same title and body exists in any version, or when its session already stored that title and it was replaced since. An import skips any title that has a version. So a user who goes back to an old value in the very same words through a hook is not heard. What an agent or a person saves on purpose always wins, and returns the old value as a new version.
 
@@ -251,7 +253,7 @@ With `~/.etch/model/meaning.bin` installed, `etch search` and `etch_search` rank
 
 Each memory has one vector of its title and body, 268 bytes with its id and length. They live in `vector_chunks`, 256 records per row, per project and per model. At 10,000 memories, reading one row per vector cost 12.9 ms and reading the chunks 1.1 ms. A packed side file mapped from disk was faster still, but it would be a second derived file with its own permissions, locking and crash recovery.
 
-Vectors are filled after a save, after an import and after a `Stop` or `SessionEnd` hook has replied, newest first, up to 512 at a time (an import fills all). A search fills up to 256 when the project has none or a word match lacks one, so memories stored before the model arrived catch up. Tool and prompt hooks never open the model. Texts are embedded outside the write lock. A new model has another version and its vectors replace the old ones. A forgotten memory loses its vector in the same transaction, a replaced one is skipped when scoring, and only the project's chunks are read.
+Vectors are filled after a save, after an import and after a `Stop` or `SessionEnd` hook has replied, newest first, up to 512 at a time (an import fills all). Once the oldest memory of a project has a vector, only memories newer than the newest vector are looked for. A search fills up to 256 when the project has none or a word match lacks one, so memories stored before the model arrived catch up. Tool and prompt hooks never open the model. Texts are embedded outside the write lock. A new model has another version and its vectors replace the old ones. A forgotten memory loses its vector in the same transaction, a replaced one is skipped when scoring, and only the project's chunks are read.
 
 ### Fusion
 
@@ -282,4 +284,22 @@ Of the 12 development questions with no answer, words stay silent on 9 and meani
 | 1,000 | 3.9 / 4.4, 9 MB | 4.4 / 5.0, 11 MB |
 | 10,000 | 5.2 / 6.9, 10 MB | 9.4 / 31.4, 17 MB |
 
-At 10,000 memories the vectors add 3 MB to the database, a `Stop` goes from 26 to 41 ms and a save from 29 to 49 ms. The tool hook stays at 0.8 ms. The binary grows by 90 KB and the model file is 27 MB.
+At 10,000 memories the vectors add 3 MB to the database.
+
+`etch_save` in a running server and the `Stop` hook, one project, p50 in ms on a loaded machine:
+
+| Memories | `etch_save`, words | `etch_save`, meaning | `Stop`, words | `Stop`, meaning |
+|---|---|---|---|---|
+| 100 | 4.4 | 5.3 | 4.2 | 6.1 |
+| 1,000 | 12.1 | 12.6 | 10.1 | 12.1 |
+| 10,000 | 13.5 | 14.2 | 11.5 | 14.0 |
+
+`tools/conflicts/measure.py` saves a new memory against the old one and counts when the reply names it. `dev_pairs.json` chose the constants, `unseen_pairs.json` and the 24 pairs of `benchmark/dataset/changes` were never tuned on. Named old memory, without and with the model:
+
+| Pairs | Changed decision | Same subject, both true | Unrelated save |
+|---|---|---|---|
+| Development | 5 then 18 of 30 | 13 then 6 of 23 | 0 then 0 of 16 |
+| Unseen | 6 then 8 of 15 | 5 then 4 of 9 | 0 then 0 of 6 |
+| Benchmark | 10 then 21 of 24 | | |
+
+With all the pairs of a file in one project, an unrelated save names something in 4 of 16 development cases and 0 of 6 unseen ones. The tool hook stays at 0.8 ms. The binary grows by 90 KB and the model file is 27 MB.

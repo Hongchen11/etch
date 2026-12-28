@@ -28,6 +28,12 @@ test "a save defaults to a decision and may replace a memory" {
     assert replaced == .Save { id: "1", title: "a", body: "b", kind: .Fix, replaces: .Some(4) }
 }
 
+test "an id and the memory it outdates link two stored memories" {
+    assert parse_request(call_line("etch_save", "{\"id\":9,\"replaces\":4}")) == .Replace { id: "1", old_id: 4, new_id: 9 }
+    assert error_code(call_line("etch_save", "{\"replaces\":4}")) == INVALID_PARAMS
+    assert error_code(call_line("etch_save", "{\"id\":9}")) == INVALID_PARAMS
+}
+
 test "context needs no arguments" {
     assert parse_request("{\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"etch_context\"}}") == .Context { id: "2", memory_id: .None }
 }
