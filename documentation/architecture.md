@@ -7,7 +7,7 @@ Etch gives coding agents a memory that survives between sessions. It is one Bloo
 1. **Capture.** Claude Code, Codex and other agents run a command on every hook. Etch registers `etch hook <event>` for `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop`. Each call reads the hook JSON from stdin, keeps a compact event (the prompt, the command and whether it failed, the file that changed) and exits. There is no background process.
 2. **Distill.** When the session stops, rules turn its events into memories without calling a model: the goal and the agent's final answer, a fix (a command that failed and later passed, with the files edited in between), and a preference (a correction the user typed, like "no, never round before tax").
 3. **Store.** Events are appended to one journal file per session in `~/.etch/journal`. Memories go into one SQLite file, `~/.etch/etch.db`, through Blood's own SQLite engine.
-4. **Recall.** On the next session start, Etch prints the newest memories of the project. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25, `etch_save` stores a decision, `etch_context` lists the newest ones.
+4. **Recall.** On the next session start, Etch prints the newest memories of the project. During the session the agent can call three MCP tools: `etch_search` ranks memories with BM25, `etch_save` stores a decision, `etch_context` lists the newest ones. Only current memories are ever served, older versions stay as history.
 
 ### Capture
 
@@ -120,9 +120,9 @@ The session id comes from an untrusted payload. An id of at most 100 bytes of `A
 
 ### The database
 
-`open_store` creates the folder and the file, opens it in WAL mode with `synchronous=NORMAL` and applies the numbered migrations recorded in `schema_version`. An up to date database costs one read of that table. A memory title is unique per project. `memories_search` is an FTS5 index over titles and bodies, kept in step by triggers. It uses the plain `unicode61` tokenizer: with `porter`, the quoted prefix terms of `etch.search` stopped matching stored words.
+`open_store` creates the folder and the file, opens it in WAL mode with `synchronous=NORMAL` and applies the numbered migrations recorded in `schema_version`. An up to date database costs one read of that table. A title is unique among the current memories of a project, older versions keep theirs. Migration 2 rebuilds the table to get there, with the same ids, so the history and the search index survive. An older binary can still read an upgraded database but not save to it. `memories_search` is an FTS5 index over titles and bodies, kept in step by triggers. It uses the plain `unicode61` tokenizer: with `porter`, the quoted prefix terms of `etch.search` stopped matching stored words.
 
-The end of a session calls `insert_memories`, which stores every draft in one transaction. When the database is busy it reopens and tries again for up to a minute.
+The end of a session calls `insert_memories`, which stores every new draft in one transaction. When the database is busy it reopens and tries again for up to a minute.
 
 ### Reading
 
@@ -155,7 +155,24 @@ The journal folder and the folder of the database are `0700`, journals and the d
 
 ### Replaced memories
 
-`insert_memory` and `insert_memories` compare a new draft with the current memories of the same project and kind, using `etch.memory.is_replaced_by`. It is conservative. Goals are never replaced. A preference or decision is replaced when the titles differ only in numbers, or when they share at least two key terms covering half of the old title and the new text announces a change ("replaces", "moved to", "(was", "ya no"). A fix is replaced by a later fix of the same files with a similar title. A preference or decision also goes when the new text moves away from something the old title asks to use ("vitest instead of jest" outdates "use jest"). A change that says none of this stays next to the old memory, and so does an old value told in a goal, because goals hold other facts.
+A memory is never edited. A new version is inserted and the old row points to it with `superseded_by`. Search, context, the session index and `etch list` read only current rows. `etch show <id>` prints every older version with its date and agent, and a search hit that replaced something ends with `replaces #<id>: <title>`.
+
+What replaces what:
+
+- The same title with another body is always a new version. The same title and body is a no-op.
+- `etch.memory.is_replaced_by` compares a new memory with the current ones of the same project and kind. It is conservative, because a wrong replacement hides a true memory. Goals are never replaced. A preference or decision is replaced when the titles differ only in numbers, or when they share at least two key terms covering half of the old title and the new title announces a change ("replaces", "moved to", "(was", "ya no", "en vez de"). A change told only in the body does not count, bodies often mention changes to something else. A fix is replaced by a later fix of the same files with a similar title. A preference or decision also goes when the new text moves away from something the old title asks to use ("vitest instead of jest" outdates "use jest").
+- `etch_save` and `etch save` take `replaces: <id>`. If that id was already replaced, its current version is replaced instead. Saving the same title and body again with `replaces` adds no copy, it only links the old memory.
+- When a save leaves current preferences or decisions that look like the same subject, the reply names up to three of them, so the agent can save again with `replaces`. The same happens when the text restates an old version, naming what replaced it.
+
+A distilled draft never brings a replaced memory back: it is dropped when the same title and body exists in any version, or when its session already stored that title and it was replaced since. An import skips any title that has a version. So a user who goes back to an old value in the very same words through a hook is not heard. What an agent or a person saves on purpose always wins, and returns the old value as a new version.
+
+`etch forget` on the newest version makes the one before it current again. Forgetting an older version keeps its predecessors replaced by the newer one.
+
+What this does not do: a value told in a goal or a fix is history and is never replaced, and a change worded without a marker or a shared term stays next to the old memory until someone passes `replaces`.
+
+### MCP server
+
+`initialize` answers with short `instructions` that tell the agent when to save, and the three tool definitions. A test keeps both under 300 tokens at four characters per token, about 260 today. A save is attributed to the agent named by `clientInfo.name`, matched against `claude`, `codex`, `cursor`, `gemini` and `opencode`. A client that names none of them, and `etch save` in a terminal, count as Claude Code.
 
 ### Measurements
 
@@ -179,7 +196,7 @@ Ryzen 5 5600X, ext4, release build.
 | claude-mem | `bugfix` | `feature`, `refactor`, `change`, session summaries | none | the other types | `sensitive` |
 | engram | `bugfix`, `bug` | `session_summary` and activity types | `preference` | the other types | deleted and superseded rows |
 
-The project key is resolved from the folder the source stored (`sdk_sessions.cwd`, `sessions.directory`), the same way a hook resolves its own. A memory without a folder is reported and left out, until `--project <folder>` matches it by the name of that folder. History is inserted as it was, one transaction per project and without marking replacements. A title already stored in the project is skipped, so running an import twice adds nothing. 5,000 claude-mem observations in 10 projects take 0.6 to 0.7 s (Ryzen 5 5600X, release build).
+The project key is resolved from the folder the source stored (`sdk_sessions.cwd`, `sessions.directory`), the same way a hook resolves its own. A memory without a folder is reported and left out, until `--project <folder>` matches it by the name of that folder. History is inserted as it was, one transaction per project and without marking replacements. A title already stored in the project, current or replaced, is skipped, so running an import twice adds nothing. 5,000 claude-mem observations in 10 projects take 0.6 to 0.7 s (Ryzen 5 5600X, release build).
 
 ## Setup commands
 

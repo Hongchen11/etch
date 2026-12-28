@@ -1,0 +1,19 @@
+namespace etch.mcp
+
+// short, the agent only needs ids and titles to settle a contradiction
+pub fn describe_saved_memory(id: i64, is_new: bool, replaced: Vec<etch.memory.Memory>, related: Vec<etch.memory.Memory>) -> str {
+    let text: str = if is_new { "saved #$id" } else { "already saved as #$id" }
+
+    for memory in replaced {
+        text.push(", replaced #${memory.id}: ${memory.draft.title}")
+    }
+    if related.is_empty() { return text }
+
+    text.push("\nsimilar:")
+    for memory in related {
+        text.push(" #${memory.id} ${memory.draft.title};")
+    }
+    text.push(" if #$id outdates one, repeat this save with replaces: <its id>")
+
+    text
+}

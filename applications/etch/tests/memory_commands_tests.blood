@@ -7,21 +7,21 @@ test "save, search, list, show and forget work on one database" {
         let fixture = fixture_in(directory.path())
         provide { std.sys.Env.Fixed(environment_with_home(directory.path())?) } {
             assert run_save(memory_arguments(fixture, ["queue is pg-boss", "we dropped redis"])) == EXIT_SUCCESS
-            assert run_save(memory_arguments(fixture, ["queue is pg-boss", "again"])) == EXIT_FAILURE
+            assert run_save(memory_arguments(fixture, ["queue is pg-boss", "again"])) == EXIT_SUCCESS
             assert run_save(memory_arguments(fixture, ["queue is sqs", "moved", "--replaces", "1"])) == EXIT_SUCCESS
             assert run_save(memory_arguments(fixture, ["other", "body", "--replaces", "99"])) == EXIT_FAILURE
             assert run_search(memory_arguments(fixture, ["queue"])) == EXIT_SUCCESS
             assert run_list(memory_arguments(fixture, ["--kind", "decision"])) == EXIT_SUCCESS
             assert run_context(memory_arguments(fixture, [])) == EXIT_SUCCESS
-            assert run_show(memory_arguments(fixture, ["#2"])) == EXIT_SUCCESS
+            assert run_show(memory_arguments(fixture, ["#3"])) == EXIT_SUCCESS
             assert run_vacuum(memory_arguments(fixture, [])) == EXIT_SUCCESS
 
             let kept = stored_memories(fixture)?
             assert kept.len() == 1
             assert kept[0].draft.title == "queue is sqs"
 
-            assert run_forget(memory_arguments(fixture, ["2"])) == EXIT_SUCCESS
-            assert run_forget(memory_arguments(fixture, ["2"])) == EXIT_FAILURE
+            assert run_forget(memory_arguments(fixture, ["3"])) == EXIT_SUCCESS
+            assert run_forget(memory_arguments(fixture, ["3"])) == EXIT_FAILURE
             assert stored_memories(fixture)?.len() == 1
         }
     }

@@ -1,7 +1,7 @@
 namespace etch.memory
 
 fn filler_words() -> Vec<str> {
-    ["preference", "decision", "fix", "goal", "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is", "it", "of", "on", "or", "our", "that", "the", "to", "we", "with", "use", "used", "uses", "using", "always", "never", "not", "no", "now", "was", "de", "del", "el", "en", "la", "las", "los", "que", "un", "una", "y"]
+    ["preference", "decision", "fix", "goal", "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is", "it", "of", "on", "or", "our", "that", "the", "to", "we", "with", "use", "used", "uses", "using", "always", "never", "not", "no", "now", "was", "de", "del", "el", "en", "la", "las", "los", "que", "un", "una", "y", "al", "con", "es", "para", "se", "son", "usa", "usan", "usamos", "usar", "va"]
 }
 
 fn subject_terms(title: str) -> Vec<str> {

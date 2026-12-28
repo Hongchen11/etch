@@ -4,7 +4,7 @@ pub fn render_initialized(id: str, requested_version: str, server_version: str) 
     let version = negotiate_protocol_version(requested_version)
     let server = "{\"name\":\"etch\",\"version\":${quote_json(server_version)}}"
 
-    render_result(id, "{\"protocolVersion\":\"$version\",\"capabilities\":{\"tools\":{}},\"serverInfo\":$server}")
+    render_result(id, "{\"protocolVersion\":\"$version\",\"capabilities\":{\"tools\":{}},\"serverInfo\":$server,\"instructions\":${quote_json(server_instructions())}}")
 }
 
 pub fn render_tool_list(id: str) -> str {

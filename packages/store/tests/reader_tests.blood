@@ -87,3 +87,18 @@ test "writes with a reader open between them leave no growing log" {
         assert !std.sys.Fs.exists("$path-wal")?
     }
 }
+
+test "a reader that is first to open an older database migrates it" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-reader")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = "${directory.path()}/etch.db"
+        create_version_one_store(path)?
+
+        assert count_from_reader(path)? == 3
+
+        let database = open_store_for_reading(path)?
+        defer bsqlite.Database.close(move database)
+        assert read_schema_version(mut database)? == 2
+    }
+}

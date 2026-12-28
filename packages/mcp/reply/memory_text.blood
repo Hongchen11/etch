@@ -16,11 +16,25 @@ pub fn describe_memories(memories: Vec<etch.memory.Memory>, now_in_seconds: i64)
     text
 }
 
-pub fn describe_saved_memory(saved_id: Option<i64>) -> str {
-    match saved_id {
-        .Some(id) => "saved #$id"
-        .None => "not saved: a memory with this title already exists"
+pub fn describe_search_hits(memories: Vec<etch.memory.Memory>, replaced: Vec<etch.memory.Memory>, now_in_seconds: i64) -> str {
+    if memories.is_empty() { return "no memories found" }
+
+    let text = ""
+    for memory in memories {
+        if !text.is_empty() { text.push("\n\n") }
+        text.push(describe_memory(memory, now_in_seconds))
+        if find_replaced_by(replaced, memory.id) is .Some(older) { text.push("\nreplaces #${older.id}: ${older.draft.title}") }
     }
+
+    text
+}
+
+fn find_replaced_by(replaced: Vec<etch.memory.Memory>, id: i64) -> Option<etch.memory.Memory> {
+    for memory in replaced {
+        if memory.superseded_by == .Some(id) { return .Some(memory.clone()) }
+    }
+
+    .None
 }
 
 fn describe_memory(memory: etch.memory.Memory, now_in_seconds: i64) -> str {

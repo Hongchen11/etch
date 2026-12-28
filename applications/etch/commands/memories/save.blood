@@ -29,7 +29,7 @@ fn read_draft(options: Options) -> etch.memory.Draft fails { UsageError } {
     let body = options.positionals.get_cloned(1) ?? ""
     if title.trim().is_empty() || body.trim().is_empty() || options.positionals.len() > 2 { fail UsageError { message: "save needs a title and a body, each in quotes" } }
 
-    written_draft(title, body, read_kind(options)? ?? .Decision)
+    written_draft(title, body, read_kind(options)? ?? .Decision, .ClaudeCode)
 }
 
 fn read_kind(options: Options) -> Option<etch.memory.Kind> fails { UsageError } {

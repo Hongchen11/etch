@@ -14,7 +14,9 @@ fn insert_history(mut database: bsqlite.Database, memories: Vec<etch.memory.Memo
     let inserted: u64 = 0
 
     for memory in memories {
-        if insert_new_memory(mut database, memory.project, memory.draft, memory.created_at_in_seconds)? { inserted += 1 }
+        if has_title(mut database, memory.project, memory.draft.title)? { continue }
+        let _ = insert_row(mut database, memory.project, memory.draft, memory.created_at_in_seconds)?
+        inserted += 1
     }
 
     execute(mut database, "COMMIT")?
