@@ -1,0 +1,18 @@
+---
+title: Gemini CLI
+description: Hooks record the session and an MCP server lets Gemini search it.
+---
+
+```sh
+etch init --agent gemini
+```
+
+Then start a new session.
+
+## What changes
+
+| File | What goes in it |
+| --- | --- |
+| `~/.gemini/settings.json` | The hooks and the Etch MCP server. |
+
+In a folder that is not trusted, Gemini CLI disables MCP servers.

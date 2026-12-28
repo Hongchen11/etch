@@ -1,0 +1,32 @@
+---
+title: Install
+description: Linux x86_64, Linux arm64 and macOS arm64.
+---
+
+One command installs the binary and the meaning model, then connects your agents.
+
+## With npm
+
+Needs Node 18 or newer. The package is available from the first release.
+
+```sh
+npx etch-memory init
+```
+
+## With the install script
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/francogalfre/etch/main/install.sh | sh
+```
+
+It adds `~/.etch/bin` to your shell profile and runs `etch init`. Open a new shell afterwards. Without a terminal it tells you to run `etch init` yourself.
+
+Both check the SHA-256 of what they download and put the binary in `~/.etch/bin/etch`.
+
+## Check it
+
+```sh
+etch doctor
+```
+
+With npm, `etch` is not added to your `PATH`: run `npx etch-memory doctor`.

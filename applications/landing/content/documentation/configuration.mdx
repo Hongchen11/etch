@@ -1,0 +1,32 @@
+---
+title: Settings
+description: Everything works without a configuration file.
+---
+
+## Database path
+
+The first one set wins.
+
+| Setting | Where |
+| --- | --- |
+| `--database <path>` | For one command. |
+| `ETCH_DATABASE` | An environment variable. |
+| `database` | A line in the configuration file. |
+| `scope = project` | A line in the configuration file: `.etch/etch.db` in the project, added to `.gitignore` by `init`. |
+| `~/.etch/etch.db` | The default. |
+
+## Configuration file
+
+`~/.etch/config`, one `name = value` per line.
+
+```ini
+database = ~/memory/etch.db
+context_budget = 500
+retention_days = 7
+```
+
+| Name | What it sets |
+| --- | --- |
+| `context_budget` | Size of the session index in tokens. 400 by default. |
+| `retention_days` | How long session journals are kept. 7 by default. |
+| `review` | `on` turns on the [session review](/documentation/privacy#session-review). Off by default. |

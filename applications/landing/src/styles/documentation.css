@@ -1,0 +1,52 @@
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+@theme {
+  --color-fd-background: var(--color-night);
+  --color-fd-foreground: var(--color-bone);
+  --color-fd-muted: var(--color-surface);
+  --color-fd-muted-foreground: var(--color-ash);
+  --color-fd-popover: var(--color-surface);
+  --color-fd-popover-foreground: var(--color-bone);
+  --color-fd-card: var(--color-surface);
+  --color-fd-card-foreground: var(--color-bone);
+  --color-fd-border: var(--color-line);
+  --color-fd-primary: var(--color-bone);
+  --color-fd-primary-foreground: var(--color-night);
+  --color-fd-secondary: var(--color-surface);
+  --color-fd-secondary-foreground: var(--color-bone);
+  --color-fd-accent: rgb(243 238 233 / 0.07);
+  --color-fd-accent-foreground: var(--color-bone);
+  --color-fd-ring: var(--color-ash);
+}
+
+#nd-docs-layout {
+  --fd-layout-width: 1000px;
+}
+
+@media (min-width: 48rem) {
+  #nd-docs-layout {
+    --fd-sidebar-width: 14rem !important;
+  }
+}
+
+@media (min-width: 80rem) {
+  #nd-docs-layout {
+    --fd-toc-width: 11rem !important;
+  }
+}
+
+#nd-page :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  font-synthesis: none;
+  font-weight: 400;
+}
+
+#nd-page > h1 {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+#nd-sidebar {
+  background-color: transparent;
+}
