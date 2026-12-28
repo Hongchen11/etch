@@ -1,0 +1,58 @@
+namespace etch.store
+
+@derive(Copy)
+pub struct Closeness {
+    pub id: i64
+    pub similarity: f64
+}
+
+pub struct Neighbour {
+    pub memory: etch.memory.Memory
+    pub similarity: f64
+}
+
+// every stored vector of the project, replaced and forgotten memories are filtered when read
+pub fn measure_closeness(mut database: bsqlite.Database, project: str, layout: etch.meaning.Layout, query: etch.meaning.Vector) -> Vec<Closeness> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let version = model_version(layout)
+    let closeness: Vec<Closeness> = []
+
+    for chunk in read_vector_chunks(mut database, project)? {
+        if chunk.model != version { continue }
+        for position in 0..count_records(chunk) {
+            let packed = chunk.records.view_of()[position * chunk.record_bytes + RECORD_ID_BYTES..(position + 1) * chunk.record_bytes]
+            closeness.push(Closeness { id: record_id(chunk, position).to_i64(), similarity: etch.meaning.similarity_to_packed(query, packed).to_f64() })
+        }
+    }
+
+    closeness
+}
+
+// the closest current memories of the project to a text, closest first
+pub fn find_closest_memories(mut database: bsqlite.Database, project: str, model: [u8], layout: etch.meaning.Layout, text: str, limit: u64) -> Vec<Neighbour> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let .Some(query) = etch.meaning.embed_text(model, layout, text) else { return [] }
+    let closeness = measure_closeness(mut database, project, layout, query)?
+    closeness.sort_by { left, right => order_by_similarity(left, right) }
+
+    let neighbours: Vec<Neighbour> = []
+    for near in closeness {
+        if neighbours.len() == limit { break }
+        let .Some(memory) = read_current_memory(mut database, project, near.id)? else { continue }
+        neighbours.push(Neighbour { memory: memory, similarity: near.similarity })
+    }
+
+    neighbours
+}
+
+pub fn read_current_memory(mut database: bsqlite.Database, project: str, id: i64) -> Option<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let .Some(memory) = read_memory(mut database, id)? else { return .None }
+    if memory.project != project || memory.superseded_by.is_some() { return .None }
+
+    .Some(memory)
+}
+
+fn order_by_similarity(left: Closeness, right: Closeness) -> Ordering {
+    if left.similarity > right.similarity { return .Less }
+    if left.similarity < right.similarity { return .Greater }
+
+    right.id.cmp(left.id)
+}

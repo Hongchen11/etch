@@ -50,6 +50,7 @@ fn delete_and_relink(mut database: bsqlite.Database, id: i64) -> Option<Vec<i64>
 
     let parameters: Vec<bsqlite.OwnedVal> = [.Int(id)]
     let _ = database.exec_params("DELETE FROM memories WHERE id = ?", parameters.view_of())?
+    forget_vector(mut database, memory.project, id)?
 
     let restored_ids: Vec<i64> = []
     for previous in older {

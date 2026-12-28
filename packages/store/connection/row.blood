@@ -42,3 +42,10 @@ fn id_parameters(ids: [i64]) -> Vec<bsqlite.OwnedVal> {
 
     parameters
 }
+
+fn blob_at(rows: bsqlite.RowSet, row: u64, column: u64) -> Vec<u8> {
+    let .Some(cell) = rows.cell(row, column) else { return [] }
+    let .Blob(bytes) = cell else { return [] }
+
+    bytes.clone()
+}

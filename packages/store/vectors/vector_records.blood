@@ -1,0 +1,44 @@
+namespace etch.store
+
+const RECORD_ID_BYTES: u64 = 8
+
+const RECORDS_PER_CHUNK: u64 = 256
+
+struct VectorChunk {
+    id: i64
+    model: i64
+    record_bytes: u64
+    records: Vec<u8>
+}
+
+fn read_vector_chunks(mut database: bsqlite.Database, project: str) -> Vec<VectorChunk> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project)]
+    let rows = database.query_params("SELECT id, model, record_bytes, records FROM vector_chunks WHERE project = ? ORDER BY id", parameters.view_of())?
+    let chunks: Vec<VectorChunk> = []
+
+    for row in 0..rows.len() {
+        let record_bytes = integer_at(rows, row, 2)
+        if record_bytes <= RECORD_ID_BYTES.to_i64() { continue }
+        chunks.push(VectorChunk { id: integer_at(rows, row, 0), model: integer_at(rows, row, 1), record_bytes: record_bytes.to_u64(), records: blob_at(rows, row, 3) })
+    }
+
+    chunks
+}
+
+fn count_records(chunk: VectorChunk) -> u64 {
+    chunk.records.len() / chunk.record_bytes
+}
+
+fn record_id(chunk: VectorChunk, position: u64) -> u64 {
+    std.bytes.load_u64_le(chunk.records.view_of(), position * chunk.record_bytes)
+}
+
+fn push_record(mut records: std.bytes.Bytes, id: i64, packed_vector: [u8]) {
+    records.push_u64_le(id.to_u64())
+    records.push_bytes(packed_vector)
+}
+
+// the sign bit of the fingerprint is dropped so it fits a column
+fn model_version(layout: etch.meaning.Layout) -> i64 {
+    (layout.fingerprint >> 1).to_i64()
+}
