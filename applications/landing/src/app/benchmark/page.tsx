@@ -1,84 +1,59 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { FullTable } from "@/components/benchmark/full-table";
-import { toRecallCharts, toSpeedCharts } from "@/components/benchmark/metric-charts";
-import { MetricSwitcher } from "@/components/charts/metric-switcher";
-import { Section } from "@/components/layout/section";
-import { Entrance } from "@/components/motion/entrance";
+import { ClosestTable } from "@/components/benchmark/closest-table";
+import { MeasureGroups } from "@/components/benchmark/measure-groups";
+import { MorphText } from "@/components/motion/morph-text";
+import { RevealGroup } from "@/components/motion/reveal-group";
 import { TextLink } from "@/components/ui/text-link";
-import { DATASET, MEASURED_TOOLS, MEASUREMENT, RECALL_METRICS, TOOL_METRICS, UNMEASURED_TOOLS } from "@/benchmark/summary";
-import { BENCHMARK_LIMITS } from "@/content/benchmark";
-import { REPOSITORY_URL } from "@/content/site";
+import { MEASUREMENT, UNMEASURED_TOOLS } from "@/benchmark/summary";
+import { BENCHMARK_README_URL } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Benchmark",
-  description: "Latency, memory, installed size, tokens and recall of Etch next to other memory tools.",
+  description: "Latency, memory, installed size, tokens and recall of Etch next to other memory tools, including where they beat it.",
+  alternates: { canonical: "/benchmark" },
 };
 
 export default function BenchmarkPage(): ReactNode {
   return (
-    <main>
-      <Entrance className="space-y-3 px-5 pt-14 text-xs leading-relaxed text-ash sm:px-16 sm:pt-20">
-        <h1 className="font-display text-[42px] leading-none text-bone sm:text-[56px]">Benchmark</h1>
-        <p>
-          {MEASUREMENT.date}, {MEASUREMENT.machine}. {MEASUREMENT.note}
+    <main className="mx-auto max-w-5xl px-6 pb-28 sm:px-12">
+      <header className="py-24 sm:py-32">
+        <h1 className="font-display text-[56px] leading-none sm:text-[84px]">
+          <MorphText text="Benchmark" isByLetter />
+        </h1>
+        <p className="mt-6 max-w-md leading-relaxed text-ash">
+          <MorphText text={`Every tool on the same machine with the same inputs, ${MEASUREMENT.date}.`} startOrder={5} />
         </p>
-        <p>
-          <TextLink href={`${REPOSITORY_URL}/tree/main/benchmark`}>Method and raw results</TextLink>
+      </header>
+
+      <section aria-label="Measures, every tool">
+        <MeasureGroups />
+      </section>
+
+      <section aria-labelledby="closest-title" className="py-28 sm:py-40">
+        <RevealGroup>
+          <h2 id="closest-title" className="mb-12 font-display text-[36px] leading-tight sm:text-[48px]">
+            <MorphText text="Side by side." />
+          </h2>
+          <div className="morph">
+            <ClosestTable />
+          </div>
+        </RevealGroup>
+      </section>
+
+      <details className="group rounded-2xl border border-bone/10 px-5">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-sm">
+          What is not on this page
+          <span aria-hidden="true" className="text-xl text-ash transition-[rotate] duration-300 group-open:rotate-45">
+            +
+          </span>
+        </summary>
+        <p className="pb-5 text-xs leading-relaxed text-ash">
+          {UNMEASURED_TOOLS.length} more tools need an account or an API key, so they were not measured. Versions, method, raw results and every case where another tool beats Etch are in{" "}
+          <TextLink href={BENCHMARK_README_URL}>the benchmark README</TextLink>.
         </p>
-      </Entrance>
-
-      <Section id="speed" title="Speed, weight and tokens">
-        <MetricSwitcher label="Speed, weight and tokens" charts={toSpeedCharts(TOOL_METRICS)} />
-      </Section>
-
-      <Section id="recall" title="Recall" lead={`${DATASET.sessions} synthetic sessions, ${DATASET.events} hook events, ${DATASET.questions} questions.`}>
-        <MetricSwitcher label="Recall" charts={toRecallCharts(RECALL_METRICS)} />
-      </Section>
-
-      <Section id="losses" title="Where others beat Etch">
-        <dl className="divide-y divide-line border-y border-line text-sm">
-          {MEASURED_TOOLS.filter((tool) => tool.beatsEtch.length > 0).map((tool) => (
-            <div key={tool.id} className="grid gap-1 py-4 sm:grid-cols-[12rem_1fr]">
-              <dt>{tool.label}</dt>
-              <dd className="space-y-1 text-ash">
-                {tool.beatsEtch.map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <ul className="mt-6 max-w-xl space-y-2 text-xs leading-relaxed text-ash">
-          {BENCHMARK_LIMITS.map((limit) => (
-            <li key={limit}>{limit}</li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section id="table" title="Every number">
-        <div className="space-y-12">
-          <FullTable label="Speed, weight and tokens, every tool" metrics={TOOL_METRICS} />
-          <FullTable label="Recall, every tool" metrics={RECALL_METRICS} />
-        </div>
-        <h3 className="mt-10 font-display text-xl">Not measured</h3>
-        <ul className="mt-3 space-y-1 text-xs leading-relaxed text-ash">
-          {UNMEASURED_TOOLS.map((tool) => (
-            <li key={tool.id}>
-              {tool.label}: {tool.reason}
-            </li>
-          ))}
-        </ul>
-        <h3 className="mt-10 font-display text-xl">Versions</h3>
-        <ul className="mt-3 space-y-1 text-xs leading-relaxed text-ash">
-          {MEASUREMENT.versions.map((entry) => (
-            <li key={entry.tool}>
-              {entry.tool}: {entry.version}
-            </li>
-          ))}
-        </ul>
-      </Section>
+      </details>
     </main>
   );
 }

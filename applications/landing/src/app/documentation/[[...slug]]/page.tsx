@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { MorphText, orderStyle } from "@/components/motion/morph-text";
 import { CopyPageButton } from "@/components/documentation/copy-page-button";
 import { documentationSource } from "@/documentation/source";
 
@@ -29,7 +30,7 @@ async function findPage(properties: RouteProperties) {
 export async function generateMetadata(properties: RouteProperties): Promise<Metadata> {
   const page = await findPage(properties);
 
-  return { title: page.data.title, description: page.data.description };
+  return { title: page.data.title, description: page.data.description, alternates: { canonical: page.url } };
 }
 
 export default async function DocumentationRoute(properties: RouteProperties): Promise<ReactNode> {
@@ -40,9 +41,13 @@ export default async function DocumentationRoute(properties: RouteProperties): P
   return (
     <DocsPage toc={toc}>
       <CopyPageButton markdown={markdown} />
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription>{page.data.description}</DocsDescription>
-      <DocsBody>
+      <DocsTitle>
+        <MorphText key={page.url} text={page.data.title} />
+      </DocsTitle>
+      <DocsDescription className="morph" style={orderStyle(4)}>
+        {page.data.description}
+      </DocsDescription>
+      <DocsBody className="morph" style={orderStyle(7)}>
         <Body components={defaultComponents} />
       </DocsBody>
     </DocsPage>

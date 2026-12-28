@@ -17,8 +17,6 @@ export type Metric = {
 
 export const MEASUREMENT = summary.measurement;
 
-export const DATASET = summary.dataset;
-
 export const TOOL_METRICS: Metric[] = summary.metrics;
 
 export const RECALL_METRICS: Metric[] = summary.recall;
@@ -59,8 +57,4 @@ export function formatBarText(text: string): string {
 
 export function listMeasuredBars(metricId: string): MeasuredBar[] {
   return findMetric(metricId).bars.filter((bar): bar is MeasuredBar => bar.value !== null && bar.label !== ETCH_WITHOUT_MODEL);
-}
-
-export function listUnmeasuredLabels(metricId: string): string[] {
-  return findMetric(metricId).bars.filter((bar) => bar.value === null).map((bar) => bar.label);
 }

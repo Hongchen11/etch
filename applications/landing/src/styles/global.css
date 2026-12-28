@@ -22,9 +22,9 @@ html {
   color: var(--color-bone);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-bone);
-  outline-offset: 3px;
+::selection {
+  background: var(--color-clot);
+  color: var(--color-bone);
 }
 
 h1,
@@ -35,6 +35,12 @@ h3 {
 
 .font-display {
   font-synthesis: none;
+}
+
+.hero-shade {
+  background:
+    radial-gradient(48% 36% at 50% 48%, rgb(11 8 9 / 0.72), transparent),
+    linear-gradient(to bottom, rgb(11 8 9 / 0.55), transparent 30%, transparent 68%, var(--color-night));
 }
 
 .dissolve {

@@ -50,3 +50,29 @@
 #nd-sidebar {
   background-color: transparent;
 }
+
+#nd-page a.rounded-lg.border:hover {
+  border-color: rgb(243 238 233 / 0.35);
+  background-color: var(--color-surface);
+}
+
+#nd-page a.rounded-lg.border:hover > div:first-child svg {
+  rotate: 0deg;
+  translate: -4px 0;
+}
+
+#nd-page a.rounded-lg.border.text-end:hover > div:first-child svg {
+  translate: 4px 0;
+}
+
+#nd-sidebar a:hover,
+#nd-toc a:hover {
+  translate: 3px 0;
+}
+
+#nd-sidebar a,
+#nd-toc a,
+#nd-page a.rounded-lg.border {
+  transition-property: color, background-color, border-color, translate, scale, outline-offset, outline-color;
+  transition-duration: 220ms;
+}
