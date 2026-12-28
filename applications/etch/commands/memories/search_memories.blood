@@ -7,7 +7,7 @@ const UNMATCHED_INDEX_LIMIT: u64 = 10
 
 // a question in other words still shows the agent what there is to search for
 fn describe_search(mut database: bsqlite.Database, project: str, query: str, hits: SearchHits) -> str needs { std.sys.Fs } fails { bsqlite.Error } {
-    if !hits.memories.is_empty() { return etch.mcp.describe_hits(hits.memories, list_newest_replaced(mut database, hits.memories)?, hits.revisions, query, etch.mcp.REPLY_BUDGET_IN_BYTES) }
+    if !hits.memories.is_empty() { return etch.mcp.describe_hits(hits.memories, list_newest_replaced(mut database, hits.memories)?, hits.revisions, query, hits.closeness, etch.mcp.REPLY_BUDGET_IN_BYTES) }
 
     let newest = etch.store.list_newest_entries(mut database, project, UNMATCHED_INDEX_LIMIT)?
     if newest.is_empty() { return "no memories found" }
@@ -28,7 +28,7 @@ fn search_memories(mut database: bsqlite.Database, workspace: Workspace, query: 
     let ranking = rank_found(query, found, meaning)
     let contenders = read_in_order(mut database, workspace.project, found, etch.search.list_contenders(ranking, std.num.max(limit * 2, FEWEST_CONTENDERS)))?
 
-    order_hits(workspace.configuration, mut ranking, contenders, limit)
+    order_hits(workspace.configuration, mut ranking, contenders, query, limit)
 }
 
 fn rank_found(query: str, found: Vec<etch.memory.Memory>, meaning: Vec<etch.search.MeaningScore>) -> etch.search.Ranking {
