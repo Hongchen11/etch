@@ -38,3 +38,7 @@ export function readVersionFile(home: string): string | undefined {
 function versionFilePath(home: string): string {
     return path.join(home, ".etch", "bin", "etch.version");
 }
+
+export function meaningModelFile(home: string): string {
+    return path.join(home, ".etch", "model", "meaning.bin");
+}
