@@ -6,6 +6,22 @@ Etch gives your coding agent a memory that survives between sessions. It remembe
 
 > Etch is pre-alpha and under construction. It is written in [Blood](https://blood-lang.org) 0.0.23, which is pre-alpha too.
 
+## Install
+
+One command installs the binary and the meaning model, then connects your agents:
+
+```sh
+npx etch-memory init
+```
+
+Or without Node:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/francogalfre/etch/main/install.sh | sh
+```
+
+Check it with `etch doctor` and remove it with `etch uninstall`. The npm package is available from the first release.
+
 ## Why another memory
 
 The memories people use today are either heavy or forgetful. claude-mem records everything, but it keeps a worker running and can send every tool call to a second model. engram is a light binary, but it only remembers what the agent decides to save. Etch records every session and stays a single binary with no daemon.

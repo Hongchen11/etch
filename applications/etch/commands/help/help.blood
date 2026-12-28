@@ -26,3 +26,16 @@ pub fn run_help(arguments: Vec<str>) -> u8 needs { std.sys.Stdio } {
 
     EXIT_SUCCESS
 }
+
+pub fn run_command_help(name: str) -> u8 needs { std.sys.Stdio } {
+    for line in USAGE.trim().lines() {
+        let text = line.trim()
+        if text.starts_with("$name ") {
+            print_line("Usage: etch $text")
+
+            return EXIT_SUCCESS
+        }
+    }
+
+    report_usage_error("unknown command $name")
+}

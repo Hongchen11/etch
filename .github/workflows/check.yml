@@ -79,6 +79,19 @@ jobs:
       - run: npm test
         working-directory: applications/npm
 
+  opencode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun test
+        working-directory: packages/setup/plugin/opencode
+
   rules:
     runs-on: ubuntu-latest
     steps:

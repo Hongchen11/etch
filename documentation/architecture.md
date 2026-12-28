@@ -60,7 +60,7 @@ A request to explain a decision counts as a question. "Actually make" and "let's
 | opencode | `.config/opencode/plugins/etch.ts`, project `.opencode/plugins/etch.ts` | `.config/opencode/opencode.json` | `opencode.json` |
 | Copilot, Devin Desktop, Zed, Amp | none | see `documentation/agents.md` | none |
 
-opencode has no shell hooks, so its hooks file is the plugin. Its source in `packages/setup/plugin` is a copy of `applications/opencode/plugin/etch.ts`, with the path of the installed binary filled in.
+opencode has no shell hooks, so its hooks file is the plugin. Its source is `packages/setup/plugin/opencode/plugin/etch.ts`. `packages/setup/plugin/opencode_template.blood` holds the same text with the binary path left out, and `packages/setup/plugin/opencode/test/template_test.ts` fails when the two differ.
 
 ## Commands
 

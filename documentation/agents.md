@@ -122,7 +122,7 @@ Sources: [hooks](https://geminicli.com/docs/hooks/reference/), [MCP](https://gem
 
 Sources: [plugins](https://opencode.ai/docs/plugins/), [server plugin API](https://opencode.ai/docs/build/plugins/server), [MCP](https://opencode.ai/docs/mcp-servers), [source](https://github.com/anomalyco/opencode). This is the V2 API (opencode 2.x).
 
-opencode has no shell hooks. `applications/opencode/plugin/etch.ts` turns its plugin hooks into `etch hook <event> --agent opencode` calls.
+opencode has no shell hooks. `packages/setup/plugin/opencode/plugin/etch.ts` turns its plugin hooks into `etch hook <event> --agent opencode` calls.
 
 - **Events sent:** `session.created` (on the first prompt of a session), `prompt`, `execute.after`, `session.execution.succeeded`.
 - **Fields read:** `session_id`, `cwd`, `prompt`, `last_assistant_message`, `tool_name`, `tool_input.command`, `.path`, `.patchText`, `tool_response.content`, `tool_response.output.exitCode`, `error.message`.
