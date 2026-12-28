@@ -1,0 +1,25 @@
+namespace etch.store
+
+pub enum LinkOutcome {
+    Linked { id: i64, replaced: Vec<etch.memory.Memory> }
+    Unknown { id: i64 }
+}
+
+// both are already stored, so nothing has to be sent or written again
+pub fn replace_stored_memory(mut database: bsqlite.Database, project: str, old_id: i64, new_id: i64) -> LinkOutcome needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    if read_project_memory(mut database, project, old_id)?.is_none() { return .Unknown { id: old_id } }
+    if read_project_memory(mut database, project, new_id)?.is_none() { return .Unknown { id: new_id } }
+
+    let older_id = find_current_version(mut database, old_id)?
+    let newer_id = find_current_version(mut database, new_id)?
+    if older_id != newer_id { supersede_memory(mut database, older_id, newer_id)? }
+
+    .Linked { id: newer_id, replaced: list_replaced_by(mut database, newer_id)? }
+}
+
+fn read_project_memory(mut database: bsqlite.Database, project: str, id: i64) -> Option<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let .Some(memory) = read_memory(mut database, id)? else { return .None }
+    if memory.project != project { return .None }
+
+    .Some(memory)
+}

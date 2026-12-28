@@ -81,6 +81,10 @@ pub fn make_commits_durable(mut database: bsqlite.Database) needs { std.sys.Fs }
     let _ = database.exec("PRAGMA synchronous=FULL")?
 }
 
+pub fn make_commits_lazy(mut database: bsqlite.Database) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = database.exec("PRAGMA synchronous=NORMAL")?
+}
+
 pub fn compact_store(mut database: bsqlite.Database) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
     execute(mut database, "VACUUM")?
 }

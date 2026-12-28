@@ -1,0 +1,20 @@
+namespace etch
+
+fn measure_draft(mut database: bsqlite.Database, project: str, model: [u8], draft: etch.memory.Draft) -> Vec<etch.store.Closeness> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let .Some(layout) = read_layout(model) else { return [] }
+    let .Some(vector) = etch.meaning.embed_text(model, layout, "${draft.title}\n${draft.body}") else { return [] }
+
+    etch.store.measure_closeness(mut database, project, layout, vector)?
+}
+
+// the memory is already synced, its vector is derived and can be made again
+fn store_saved_vectors(mut database: bsqlite.Database, project: str, model: [u8], measured: Vec<etch.store.Closeness>) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let .Some(layout) = read_layout(model) else { return }
+
+    store_unmeasured_vectors(mut database, project, model, layout, measured) catch { error => log_error("cannot store the meaning vectors, database error ${error}") }
+}
+
+fn store_unmeasured_vectors(mut database: bsqlite.Database, project: str, model: [u8], layout: etch.meaning.Layout, measured: Vec<etch.store.Closeness>) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    etch.store.make_commits_lazy(mut database)?
+    let _ = etch.store.fill_unmeasured_vectors(mut database, project, model, layout, measured, VECTORS_PER_CALL)?
+}

@@ -4,18 +4,31 @@ const RELATED_REPLY_LIMIT: u64 = 3
 
 enum SaveOutcome {
     Saved { id: i64, is_new: bool, replaced: Vec<etch.memory.Memory>, related: Vec<etch.memory.Memory> }
-    MissingReplaced { id: i64 }
+    Missing { id: i64 }
 }
 
-fn save_memory(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, replaces: Option<i64>, now_in_seconds: i64) -> SaveOutcome needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    if replaces is .Some(old_id) && !belongs_to_project(mut database, project, old_id)? { return .MissingReplaced { id: old_id } }
+fn save_memory(mut database: bsqlite.Database, configuration: Configuration, project: str, draft: etch.memory.Draft, replaces: Option<i64>, now_in_seconds: i64) -> SaveOutcome needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+    if replaces is .Some(old_id) && !belongs_to_project(mut database, project, old_id)? { return .Missing { id: old_id } }
+
+    let map = map_model(model_path(configuration))
+    defer unmap_model(move map)
+    // measured before the write, so the new memory is not its own neighbour
+    let closeness = measure_draft(mut database, project, map.view_of(), draft)?
 
     let written = etch.store.save_written_memory(mut database, project, draft, replaces, now_in_seconds)?
     let replaced: Vec<etch.memory.Memory> = []
     if written.is_new || replaces.is_some() { replaced = etch.store.list_replaced_by(mut database, written.id)? }
-    let related = etch.store.find_possible_conflicts(mut database, project, draft, written.id, RELATED_REPLY_LIMIT)?
+    let related = etch.store.find_possible_conflicts(mut database, project, draft, written.id, closeness, RELATED_REPLY_LIMIT)?
+    store_saved_vectors(mut database, project, map.view_of(), closeness)
 
     .Saved { id: written.id, is_new: written.is_new, replaced: replaced, related: related }
+}
+
+fn relink_memory(mut database: bsqlite.Database, project: str, old_id: i64, new_id: i64) -> SaveOutcome needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    match etch.store.replace_stored_memory(mut database, project, old_id, new_id)? {
+        .Linked { id, replaced } => .Saved { id: id, is_new: false, replaced: replaced, related: [] }
+        .Unknown { id } => .Missing { id: id }
+    }
 }
 
 fn belongs_to_project(mut database: bsqlite.Database, project: str, id: i64) -> bool needs { std.sys.Fs } fails { bsqlite.Error } {
@@ -28,9 +41,9 @@ fn written_draft(title: str, body: str, kind: etch.memory.Kind, agent: etch.memo
     etch.memory.Draft { kind: kind, title: etch.capture.redact_secrets(title.trim()), body: etch.capture.redact_secrets(body.trim()), session_id: "", agent: agent }
 }
 
-fn describe_save(outcome: SaveOutcome) -> str {
+fn describe_save(outcome: SaveOutcome, hint: etch.mcp.ReplaceHint) -> str {
     match outcome {
-        .Saved { id, is_new, replaced, related } => etch.mcp.describe_saved_memory(id, is_new, replaced, related)
-        .MissingReplaced { id } => "not saved: there is no memory #$id to replace"
+        .Saved { id, is_new, replaced, related } => etch.mcp.describe_saved_memory(id, is_new, replaced, related, hint)
+        .Missing { id } => "not saved: this project has no memory #$id"
     }
 }

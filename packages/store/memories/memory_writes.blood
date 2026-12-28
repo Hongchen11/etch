@@ -1,7 +1,5 @@
 namespace etch.store
 
-const REPLACEMENT_CANDIDATE_LIMIT: u64 = 500
-
 const SUPERSEDE_MEMORY: str = "UPDATE memories SET superseded_by = ? WHERE id = ? AND id != ?"
 
 // frees the title inside a transaction before the id that replaces it is known
@@ -82,7 +80,11 @@ fn insert_row(mut database: bsqlite.Database, project: str, draft: etch.memory.D
 }
 
 fn mark_replaced_memories(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, new_id: i64) needs { std.sys.Fs } fails { bsqlite.Error } {
-    let older = list_memories(mut database, .Some(project.clone()), .Some(draft.kind), REPLACEMENT_CANDIDATE_LIMIT)?
+    // a goal is history and replaces nothing
+    if draft.kind == .Goal { return }
+
+    let same_kind = " AND kind = '${etch.memory.kind_name(draft.kind)}'"
+    let older = list_newest_written(mut database, project, same_kind, RULE_CANDIDATE_LIMIT)?
 
     for memory in older {
         if memory.id == new_id || !etch.memory.is_replaced_by(memory.draft, draft) { continue }
