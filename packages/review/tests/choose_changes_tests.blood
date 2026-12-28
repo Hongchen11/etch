@@ -32,13 +32,13 @@ test "no more than five memories are added" {
     assert choose_changes(ReviewOutput { drop: [], add: items, replace: [] }, [], [], DraftOrigin { session_id: "s1", agent: .ClaudeCode }).adds.len() == 5
 }
 
-test "a decision is replaced only when the new text states the change" {
+test "a decision or preference shown to the model is replaced by its new version" {
     let decisions = [stored(4, .Decision, "Job queue runs on BullMQ with Redis", "BullMQ queue on redis")]
     let moved: Vec<ReplacedMemory> = [ReplacedMemory { id: 4, kind: "decision", title: "Job queue moved to pg-boss on Postgres; Redis removed", body: "Redis was one more service" }]
-    let unchanged: Vec<ReplacedMemory> = [ReplacedMemory { id: 4, kind: "decision", title: "Job queue runs on BullMQ with Redis again", body: "same queue" }]
+    let shared_words: Vec<ReplacedMemory> = [ReplacedMemory { id: 4, kind: "preference", title: "Queue jobs are logged in English", body: "English logs" }]
 
     assert choose_changes(ReviewOutput { drop: [], add: [], replace: moved }, [], decisions, DraftOrigin { session_id: "s1", agent: .ClaudeCode }).replacements.len() == 1
-    assert choose_changes(ReviewOutput { drop: [], add: [], replace: unchanged }, [], decisions, DraftOrigin { session_id: "s1", agent: .ClaudeCode }).replacements.is_empty()
+    assert choose_changes(ReviewOutput { drop: [], add: [], replace: shared_words }, [], decisions, DraftOrigin { session_id: "s1", agent: .ClaudeCode }).replacements.len() == 1
 }
 
 test "a replacement of a memory that was not shown is ignored" {

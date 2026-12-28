@@ -1,0 +1,12 @@
+namespace etch
+
+pub fn log_usage(folder: str, usage: etch.review.CliUsage) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if !std.sys.Fs.exists(folder)? { std.sys.Fs.make_dir_all(folder)? }
+
+    let path = "$folder/review-usage.log"
+    let text = if std.sys.Fs.exists(path)? { std.sys.Fs.read_text(path)? } else { "" }
+    text.push(etch.review.usage_text(usage))
+    text.push("\n")
+
+    std.sys.write_text(path, text)?
+}

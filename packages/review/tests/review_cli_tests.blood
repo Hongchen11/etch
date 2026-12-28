@@ -20,3 +20,12 @@ test "--bare is never passed because it breaks the login" {
 test "agents without a review CLI are not reviewed" {
     assert review_cli(.Codex).is_none()
 }
+
+test "claude answers in one JSON envelope with the instructions as system prompt" {
+    let command = review_cli(.ClaudeCode).unwrap_or(ReviewCli { program: "", args: [] })
+
+    assert command.args.contains("--output-format")
+    assert command.args.contains("json")
+    assert command.args.contains("--system-prompt")
+    assert !command.args.contains("--bare")
+}

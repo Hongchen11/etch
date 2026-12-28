@@ -39,9 +39,9 @@ pub fn choose_changes(output: ReviewOutput, automatic: [etch.memory.Memory], dec
 
     for index in 0..std.num.min(output.replace.len(), MAXIMUM_REPLACEMENTS) {
         let item = output.replace[index]
-        let .Some(old) = find_memory(decisions, item.id) else { continue }
+        if !contains_memory(decisions, item.id) { continue }
         let .Some(draft) = make_draft(item.kind, item.title, item.body, origin) else { continue }
-        if draft.kind == .Decision && etch.memory.is_replaced_by(old.draft, draft) {
+        if draft.kind == .Decision || draft.kind == .Preference {
             changes.replacements.push(Replacement { old_id: item.id, draft: draft })
         }
     }

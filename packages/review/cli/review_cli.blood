@@ -14,5 +14,5 @@ pub fn review_cli(agent: etch.memory.Agent) -> Option<ReviewCli> {
 }
 
 fn claude_arguments() -> Vec<str> {
-    ["-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence"]
+    ["-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence", "--output-format", "json", "--system-prompt", etch.review.review_instructions()]
 }

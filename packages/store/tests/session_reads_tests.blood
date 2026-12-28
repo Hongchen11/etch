@@ -10,6 +10,6 @@ test "a session's own current memories are listed, and not those of another sess
         let _ = insert_memory(mut store.database, PROJECT, goal("ship it", "s2"), 10)?
         supersede_memory(mut store.database, old, new)?
 
-        assert titles(list_session_memories(mut store.database, "s1")?) == ["add a checkout"]
+        assert titles(list_session_memories(mut store.database, "s1", PROJECT)?) == ["add a checkout"]
     }
 }

@@ -1,20 +1,57 @@
 namespace etch
 
-const DECISION_CANDIDATE_LIMIT: u64 = 50
 const DECISIONS_SHOWN: u64 = 10
-const QUERY_IN_BYTES: u64 = 400
+const NEIGHBOURS_PER_QUERY: u64 = 10
+const AUTOMATIC_QUERIES: u64 = 10
+const REVIEW_CANDIDATE_LIMIT: u64 = 50
+const QUERY_IN_BYTES: u64 = 4000
 
-pub fn closest_decisions(mut database: bsqlite.Database, project: str, events: [etch.memory.Event]) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let expression = etch.search.build_match_expression(prompts_text(events))
-    let found = etch.store.find_candidates(mut database, project, expression, DECISION_CANDIDATE_LIMIT)?
-    let decisions: Vec<etch.memory.Memory> = []
+// the decisions and preferences closest to the session, by meaning when the model is installed, else by words
+pub fn closest_decisions(configuration: Configuration, mut database: bsqlite.Database, project: str, events: [etch.memory.Event], automatic: [etch.memory.Memory]) -> Vec<etch.memory.Memory> needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bsqlite.Error } {
+    let map = map_model(model_path(configuration))
+    defer unmap_model(move map)
+    let .Some(layout) = read_layout(map.view_of()) else { return word_decisions(mut database, project, events)? }
 
-    for index in 0..found.len() {
-        if decisions.len() >= DECISIONS_SHOWN { break }
-        if found[index].draft.kind == .Decision { decisions.push(found[index].clone()) }
+    let shown: Vec<etch.memory.Memory> = []
+    let queries = review_queries(events, automatic)
+    for query in queries {
+        let neighbours = etch.store.find_closest_memories(mut database, project, map.view_of(), layout, query, NEIGHBOURS_PER_QUERY)?
+        for neighbour in neighbours { add_shown(mut shown, neighbour.memory.clone()) }
     }
 
-    decisions
+    shown
+}
+
+fn review_queries(events: [etch.memory.Event], automatic: [etch.memory.Memory]) -> Vec<str> {
+    let queries: Vec<str> = [prompts_text(events)]
+    for index in 0..std.num.min(automatic.len(), AUTOMATIC_QUERIES) {
+        queries.push("${automatic[index].draft.title}. ${automatic[index].draft.body}")
+    }
+
+    queries
+}
+
+fn word_decisions(mut database: bsqlite.Database, project: str, events: [etch.memory.Event]) -> Vec<etch.memory.Memory> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let expression = etch.search.build_match_expression(prompts_text(events))
+    let found = etch.store.find_candidates(mut database, project, expression, REVIEW_CANDIDATE_LIMIT)?
+    let shown: Vec<etch.memory.Memory> = []
+
+    for index in 0..found.len() {
+        add_shown(mut shown, found[index].clone())
+    }
+
+    shown
+}
+
+fn add_shown(mut shown: Vec<etch.memory.Memory>, move memory: etch.memory.Memory) {
+    if shown.len() >= DECISIONS_SHOWN { return }
+    if memory.draft.kind != .Decision && memory.draft.kind != .Preference { return }
+
+    for index in 0..shown.len() {
+        if shown[index].id == memory.id { return }
+    }
+
+    shown.push(memory)
 }
 
 fn prompts_text(events: [etch.memory.Event]) -> str {

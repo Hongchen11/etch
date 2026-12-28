@@ -5,18 +5,19 @@ const REVIEW_PROGRAM_VARIABLE: str = "ETCH_REVIEW_PROGRAM"
 // killed after this, the memories stay as they were
 const REVIEW_TIMEOUT_IN_NANOSECONDS: u64 = 180000000000
 
-pub fn ask_review_cli(cli: etch.review.ReviewCli, prompt: str) -> Option<str> needs { std.sys.Env, std.sys.Process } {
-    let output: Option<std.sys.Output> = try run_review_process(cli, prompt)
+pub fn ask_review_cli(cli: etch.review.ReviewCli, folder: str, prompt: str) -> Option<str> needs { std.sys.Env, std.sys.Process } {
+    let output: Option<std.sys.Output> = try run_review_process(cli, folder, prompt)
     let .Some(finished) = output else { return .None }
     if finished.timed_out || !exited_cleanly(finished.status) { return .None }
 
     .Some(finished.stdout.clone())
 }
 
-fn run_review_process(cli: etch.review.ReviewCli, prompt: str) -> std.sys.Output needs { std.sys.Env, std.sys.Process } fails { std.sys.IoError } {
+fn run_review_process(cli: etch.review.ReviewCli, folder: str, prompt: str) -> std.sys.Output needs { std.sys.Env, std.sys.Process } fails { std.sys.IoError } {
     let program = std.sys.Env.var(REVIEW_PROGRAM_VARIABLE) ?? cli.program.clone()
     let command = std.sys.command(program)
     command.args = cli.args.clone()
+    command.cwd = folder.clone()
     command.timeout_ns = REVIEW_TIMEOUT_IN_NANOSECONDS
 
     let child = std.sys.spawn_stdin(command)?

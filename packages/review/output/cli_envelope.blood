@@ -1,0 +1,28 @@
+namespace etch.review
+
+@derive(std.Json)
+pub struct CliUsage {
+    input_tokens: u64
+    cache_creation_input_tokens: u64
+    cache_read_input_tokens: u64
+    output_tokens: u64
+}
+
+@derive(std.Json)
+pub struct CliEnvelope {
+    is_error: bool
+    result: str
+    usage: CliUsage
+}
+
+pub fn parse_cli_envelope(text: str) -> Option<CliEnvelope> {
+    let parsed: Result<CliEnvelope, std.json.Bad> = try std.json.decode<CliEnvelope>(text.trim())
+    let .Ok(envelope) = parsed else { return .None }
+    if envelope.is_error { return .None }
+
+    .Some(envelope)
+}
+
+pub fn usage_text(usage: CliUsage) -> str {
+    "input=${usage.input_tokens} cache_creation=${usage.cache_creation_input_tokens} cache_read=${usage.cache_read_input_tokens} output=${usage.output_tokens}"
+}

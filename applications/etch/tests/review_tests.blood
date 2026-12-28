@@ -12,6 +12,11 @@ fn write_fake_claude(folder: str, body: str) -> str needs { std.sys.Fs, std.sys.
     script
 }
 
+fn envelope_script(folder: str, result: str) -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let escaped = result.replace("\"", "\\\"")
+    write_fake_claude(folder, "echo '{\"is_error\": false, \"usage\": {\"input_tokens\": 1, \"cache_creation_input_tokens\": 0, \"cache_read_input_tokens\": 0, \"output_tokens\": 1}, \"result\": \"$escaped\"}'")?
+}
+
 fn titles_of(fixture: Fixture) -> Vec<str> needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
     let titles: Vec<str> = []
     for memory in stored_memories(fixture)? {
@@ -44,7 +49,7 @@ test "a review adds what the model asks for and drops only the session's automat
         let directory = std.r#test.TempDir.with_prefix("etch-review")?
         defer { let _ = try std.r#test.TempDir.close(move directory) }
         let fixture = fixture_in(directory.path())
-        let script = write_fake_claude(directory.path(), "echo '{\"drop\": [1], \"add\": [{\"kind\": \"preference\", \"title\": \"Money is kept in cents\", \"body\": \"The user wants every price in cents.\"}], \"replace\": []}'")?
+        let script = envelope_script(directory.path(), "{\"drop\": [1], \"add\": [{\"kind\": \"preference\", \"title\": \"Money is kept in cents\", \"body\": \"The user wants every price in cents.\"}], \"replace\": []}")?
         provide { std.sys.Env.Fixed(environment_with_home(directory.path())?.set("ETCH_REVIEW_PROGRAM", script)?) } {
             record_session(fixture, "s1")
             let before = titles_of(fixture)?
@@ -55,6 +60,8 @@ test "a review adds what the model asks for and drops only the session's automat
             let after = titles_of(fixture)?
             assert after.len() == 1
             assert after[0] == "Money is kept in cents"
+            let usage = std.sys.Fs.read_text("${directory.path()}/.etch/review-usage.log")?
+            assert usage.contains("output=1")
         }
     }
 }
