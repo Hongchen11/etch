@@ -14,7 +14,7 @@ pub fn describe_history(memory: etch.memory.Memory, older: Vec<etch.memory.Memor
     for position in 0..std.num.min(older.len(), MOST_OLDER_VERSIONS) {
         text.push("\n${describe_version(older[position], older)}")
         if older[position].superseded_by is .Some(newer) { text.push(" until ${describe_replacement_day(memory, older, newer)}") }
-        text.push("\n${pick_excerpt(split_fragments(older[position].draft.body), Set.new(), [], OLDER_BODY_BUDGET_IN_BYTES)}")
+        text.push("\n${pick_excerpt(split_fragments(older[position].draft.body), Set.new(), [], Map.new(), false, OLDER_BODY_BUDGET_IN_BYTES)}")
     }
     if older.len() > MOST_OLDER_VERSIONS { text.push("\nand ${older.len() - MOST_OLDER_VERSIONS} older versions") }
 

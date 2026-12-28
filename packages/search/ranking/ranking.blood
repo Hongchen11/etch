@@ -17,16 +17,14 @@ pub struct WordScore {
     pub coverage: f64
 }
 
-pub fn rank_candidates(query: str, candidates: Vec<Candidate>, limit: u64) -> Vec<i64> {
-    let scores = score_candidates(query, candidates)
-    scores.truncate(limit)
+pub fn rank_by_words(query: str, candidates: Vec<Candidate>) -> Ranking {
+    let entries: Vec<Ranked> = []
 
-    let ids: Vec<i64> = []
-    for score in scores {
-        ids.push(score.id)
+    for score in score_candidates(query, candidates) {
+        entries.push(Ranked { id: score.id, score: score.relevance })
     }
 
-    ids
+    Ranking { scale: .Words, entries: entries }
 }
 
 // best first, coverage is the share of the query's rarity that the memory holds
