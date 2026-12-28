@@ -15,5 +15,5 @@ fn memory_statements() -> Vec<str> {
 
 // one entry per schema version, only ever append
 fn schema_migrations() -> Vec<Vec<str>> {
-    [memory_statements()]
+    [memory_statements(), version_statements()]
 }

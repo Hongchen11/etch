@@ -35,7 +35,7 @@ fn insert_in_transaction(mut database: bsqlite.Database, project: str, drafts: V
     let inserted: u64 = 0
 
     for draft in drafts {
-        if insert_and_replace(mut database, project, draft, created_at_in_seconds)?.is_some() { inserted += 1 }
+        if keep_distilled_draft(mut database, project, draft, created_at_in_seconds)? { inserted += 1 }
     }
 
     let _ = database.exec("COMMIT")?

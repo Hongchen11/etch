@@ -1,7 +1,7 @@
 namespace etch.memory
 
 fn change_markers() -> Vec<str> {
-    ["replaces", "replaced", "instead of", "no longer", "moved to", "moved from", "switched", "switch to", "changed", "removed", "dropped", "deprecated", "from now on", "(was ", "ya no", "en vez de", "en lugar de", "cambiamos", "reemplaza"]
+    ["replaces", "replaced", "replacing", "instead of", "no longer", "moved to", "moved from", "migrated", "switched", "switch to", "changed", "removed", "dropped", "deprecated", "(was ", "ya no", "en vez de", "en lugar de", "cambiamos", "migramos", "reemplaza"]
 }
 
 pub fn is_replaced_by(old: Draft, new: Draft) -> bool {
@@ -77,8 +77,9 @@ fn without_numbers(terms: Vec<str>) -> Vec<str> {
     words
 }
 
+// a body often tells of changes that are not about the old memory, so only the title counts
 fn announces_change(draft: Draft) -> bool {
-    let text = std.text.lower("${draft.title}\n${draft.body}")
+    let text = std.text.lower(draft.title)
 
     for marker in change_markers() {
         if text.contains(marker) { return true }

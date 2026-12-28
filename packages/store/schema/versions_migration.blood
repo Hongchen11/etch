@@ -1,0 +1,19 @@
+namespace etch.store
+
+// SQLite cannot drop a table constraint, so the table is rebuilt with the same ids
+fn version_statements() -> Vec<str> {
+    [
+        "CREATE TABLE memories_rebuilt (id INTEGER PRIMARY KEY, project TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, session_id TEXT NOT NULL, agent TEXT NOT NULL, created_at INTEGER NOT NULL, use_count INTEGER NOT NULL DEFAULT 0, superseded_by INTEGER)",
+        "INSERT INTO memories_rebuilt SELECT id, project, kind, title, body, session_id, agent, created_at, use_count, superseded_by FROM memories",
+        "DROP TABLE memories",
+        "ALTER TABLE memories_rebuilt RENAME TO memories",
+        "CREATE UNIQUE INDEX memories_current_title ON memories (project, title) WHERE superseded_by IS NULL",
+        "CREATE INDEX memories_by_title ON memories (project, title)",
+        "CREATE TRIGGER memories_indexed AFTER INSERT ON memories BEGIN INSERT INTO memories_search (rowid, title, body) VALUES (new.id, new.title, new.body); END",
+        "CREATE TRIGGER memories_unindexed AFTER DELETE ON memories BEGIN INSERT INTO memories_search (memories_search, rowid, title, body) VALUES ('delete', old.id, old.title, old.body); END",
+        "CREATE INDEX memories_by_project ON memories (project, created_at DESC) WHERE superseded_by IS NULL",
+        "CREATE INDEX memories_by_age ON memories (created_at DESC) WHERE superseded_by IS NULL",
+        "CREATE INDEX memories_by_session ON memories (session_id)",
+        "CREATE INDEX memories_by_replacement ON memories (superseded_by) WHERE superseded_by IS NOT NULL",
+    ]
+}

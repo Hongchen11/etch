@@ -9,8 +9,8 @@ test "deleting a memory removes it from search and restores what it replaced" {
         let .Some(new) = insert_memory(mut store.database, PROJECT, goal("add a checkout", "s2"), 20)? else { fail bsqlite.Error.NotFound }
         supersede_memory(mut store.database, old, new)?
 
-        assert delete_memory(mut store.database, new)?
-        assert !delete_memory(mut store.database, new)?
+        assert delete_memory(mut store.database, new)?.is_some()
+        assert delete_memory(mut store.database, new)?.is_none()
         assert find_candidates(mut store.database, PROJECT, "\"checkout\"", 10)?.is_empty()
         assert titles(list_memories(mut store.database, .None, .None, 10)?) == ["add a cart"]
     }

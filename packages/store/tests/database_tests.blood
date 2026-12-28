@@ -5,7 +5,7 @@ test "opening creates the parent folder and the current schema" {
         let store = open_temporary_store()?
         defer close_temporary_store(move store)
 
-        assert read_schema_version(mut store.database)? == 1
+        assert read_schema_version(mut store.database)? == 2
         assert store.database.query("PRAGMA journal_mode")?.rows.len() == 1
     }
 }
@@ -36,11 +36,11 @@ test "opening twice changes nothing" {
         defer bsqlite.Database.close(move second)
 
         assert count_memories(mut second)? == 1
-        assert read_schema_version(mut second)? == 1
+        assert read_schema_version(mut second)? == 2
     }
 }
 
-test "a database at version 1 migrates to a newer version and keeps its memories" {
+test "a current database migrates to a newer version and keeps its memories" {
     provide { std.sys.Host } {
         let store = open_temporary_store()?
         defer close_temporary_store(move store)
@@ -50,7 +50,7 @@ test "a database at version 1 migrates to a newer version and keeps its memories
         migrations.push(["CREATE TABLE added_later (id INTEGER)"])
         migrate_schema(mut store.database, migrations)?
 
-        assert read_schema_version(mut store.database)? == 2
+        assert read_schema_version(mut store.database)? == 3
         assert count_memories(mut store.database)? == 1
         assert store.database.query("SELECT name FROM sqlite_master WHERE name = 'added_later'")?.rows.len() == 1
     }

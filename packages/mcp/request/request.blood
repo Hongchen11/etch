@@ -8,7 +8,7 @@ pub const INVALID_PARAMS: i64 = -32602
 // every id is the raw JSON the client sent, so replies echo it byte for byte
 @derive(Eq)
 pub enum Request {
-    Initialize { id: str, protocol_version: str }
+    Initialize { id: str, protocol_version: str, client_name: str }
     ListTools { id: str }
     Search { id: str, query: str, limit: u64 }
     Save { id: str, title: str, body: str, kind: etch.memory.Kind, replaces: Option<i64> }
