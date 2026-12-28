@@ -1,0 +1,35 @@
+---
+title: Setup
+description: How to connect and check and remove Etch.
+---
+
+## init
+
+```sh
+etch init
+```
+
+Finds your agents and asks which to connect, then whether to turn on the [session review](/documentation/privacy#session-review). Without a terminal it connects all of them.
+
+| Option | What it does |
+| --- | --- |
+| `--agent <name>` | claude-code, codex, cursor, gemini, opencode, copilot, windsurf, zed or amp. |
+| `--yes` | Connect every agent found without asking. |
+| `--project` | Write the project's own files. |
+| `--remove` | Take the Etch entries back out. |
+
+## doctor
+
+```sh
+etch doctor
+```
+
+Shows the database, each agent and how to fix what is wrong.
+
+## uninstall
+
+```sh
+etch uninstall
+```
+
+See [Uninstall](/documentation/uninstall).

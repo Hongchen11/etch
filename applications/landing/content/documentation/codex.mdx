@@ -1,0 +1,19 @@
+---
+title: Codex
+description: Hooks record the session and an MCP server lets Codex search it.
+---
+
+```sh
+etch init --agent codex
+```
+
+Then run `/hooks` in Codex and approve the Etch hooks.
+
+## What changes
+
+| File | What goes in it |
+| --- | --- |
+| `~/.codex/hooks.json` | Hooks for session start and end, prompts, tool calls and stop. |
+| `~/.codex/config.toml` | The Etch MCP server. |
+
+`CODEX_HOME` is respected when it is set.

@@ -1,33 +1,27 @@
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
+import defaultComponents from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { MenuDrawer } from "@/components/documentation/navigation/menu-drawer";
-import { PageNavigation } from "@/components/documentation/navigation/page-navigation";
-import { TableOfContents } from "@/components/documentation/navigation/table-of-contents";
-import { Sidebar } from "@/components/documentation/navigation/sidebar";
-import { Article } from "@/components/documentation/page/article";
-import { SearchDialog } from "@/components/documentation/search/search-dialog";
-import { Entrance } from "@/components/motion/entrance";
-import { DOCUMENTATION_PAGES } from "@/content/documentation/groups";
-import { buildSearchEntries } from "@/content/documentation/model/search";
-import type { DocumentationPage } from "@/content/documentation/model/types";
+import { MorphText, orderStyle } from "@/components/motion/morph-text";
+import { RevealChildren } from "@/components/motion/reveal-children";
+import { CopyPageButton } from "@/components/documentation/copy-page-button";
+import { documentationSource } from "@/documentation/source";
 
 type RouteProperties = {
   params: Promise<{ slug?: string[] }>;
 };
 
-const SEARCH_ENTRIES = buildSearchEntries(DOCUMENTATION_PAGES);
-
 export const dynamicParams = false;
 
-export function generateStaticParams(): { slug: string[] }[] {
-  return DOCUMENTATION_PAGES.map((page) => ({ slug: page.slug ? [page.slug] : [] }));
+export function generateStaticParams(): { slug?: string[] }[] {
+  return documentationSource.generateParams();
 }
 
-async function findPage(properties: RouteProperties): Promise<DocumentationPage> {
+async function findPage(properties: RouteProperties) {
   const { slug } = await properties.params;
-  const page = DOCUMENTATION_PAGES.find((candidate) => candidate.slug === (slug?.join("/") ?? ""));
+  const page = documentationSource.getPage(slug);
 
   if (!page) notFound();
 
@@ -37,28 +31,28 @@ async function findPage(properties: RouteProperties): Promise<DocumentationPage>
 export async function generateMetadata(properties: RouteProperties): Promise<Metadata> {
   const page = await findPage(properties);
 
-  return { title: page.title, description: page.lead };
+  return { title: page.data.title, description: page.data.description, alternates: { canonical: page.url } };
 }
 
 export default async function DocumentationRoute(properties: RouteProperties): Promise<ReactNode> {
   const page = await findPage(properties);
+  const { body: Body, toc } = await page.data.load();
+  const markdown = `# ${page.data.title}\n\n${page.data.description}\n\n${await page.data.getText("processed")}`;
 
   return (
-    <main className="grid grid-cols-1 gap-x-8 px-6 pt-6 pb-20 sm:px-16 md:grid-cols-[10rem_minmax(0,1fr)] md:pt-12 lg:grid-cols-[10rem_minmax(0,1fr)_8rem]">
-      <Entrance>
-        <div className="mb-8 flex items-center gap-2 md:mb-7">
-          <MenuDrawer key={page.slug} currentSlug={page.slug} />
-          <SearchDialog entries={SEARCH_ENTRIES} />
-        </div>
-        <div className="hidden md:block">
-          <Sidebar currentSlug={page.slug} />
-        </div>
-      </Entrance>
-      <div className="min-w-0">
-        <Article key={page.slug} page={page} />
-        <PageNavigation currentSlug={page.slug} />
-      </div>
-      <TableOfContents page={page} />
-    </main>
+    <DocsPage toc={toc}>
+      <CopyPageButton markdown={markdown} />
+      <DocsTitle>
+        <MorphText key={page.url} text={page.data.title} />
+      </DocsTitle>
+      <DocsDescription className="morph" style={orderStyle(4)}>
+        {page.data.description}
+      </DocsDescription>
+      <DocsBody>
+        <RevealChildren key={page.url}>
+          <Body components={defaultComponents} />
+        </RevealChildren>
+      </DocsBody>
+    </DocsPage>
   );
 }

@@ -1,26 +1,26 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Entrance } from "@/components/motion/entrance";
+import { orderStyle } from "@/components/motion/morph-text";
 import { Logo } from "@/components/ui/logo";
 import { NAVIGATION_LINKS } from "@/content/site";
 
 export function SiteHeader(): ReactNode {
   return (
-    <header>
-      <Entrance className="flex h-16 items-center justify-between px-6 sm:px-16">
-        <Link href="/" className="flex items-center gap-2 py-2">
-          <Logo sizeInPixels={18} />
-          <span className="font-wordmark text-[15px] font-semibold">etch</span>
+    <header className="relative z-20">
+      <div className="mx-auto flex h-20 max-w-5xl items-center justify-between px-6 sm:px-12">
+        <Link href="/" className="morph flex min-h-11 items-center gap-2">
+          <Logo sizeInPixels={20} />
+          <span className="font-wordmark text-[16px] font-semibold">etch</span>
         </Link>
-        <nav aria-label="Main" className="flex gap-4 text-[13px] sm:gap-6 text-ash">
-          {NAVIGATION_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="underline-grow py-2 hover:text-bone">
+        <nav aria-label="Main" className="flex gap-4 text-[13px] text-bone/70 sm:gap-8">
+          {NAVIGATION_LINKS.map((link, position) => (
+            <Link key={link.href} href={link.href} className="underline-grow morph py-3 hover:text-bone" style={orderStyle(2 + position * 2)}>
               {link.label}
             </Link>
           ))}
         </nav>
-      </Entrance>
+      </div>
     </header>
   );
 }

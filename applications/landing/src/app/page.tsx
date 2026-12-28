@@ -1,27 +1,22 @@
 import type { ReactNode } from "react";
 
-import { Agents } from "@/components/agents/agents";
-import { ArtBand } from "@/components/art/art-band";
-import { BenchmarkSection } from "@/components/benchmark/benchmark-section";
-import { FlowSection } from "@/components/flow/flow-section";
+import { ComparisonSection } from "@/components/benchmark/comparison-section";
+import { Closing } from "@/components/closing/closing";
+import { FaqSection } from "@/components/faq/faq-section";
 import { Hero } from "@/components/hero/hero";
-import { HowItWorks } from "@/components/how-it-works/how-it-works";
-import { Network } from "@/components/network/network";
-import { DELUGE, EXPULSION, FIRST_LIGHT, MOONLIT_COAST } from "@/content/artwork";
+import { StorySection } from "@/components/memory/story-section";
+import { HOME_QUESTIONS } from "@/content/faq";
 
 export default function HomePage(): ReactNode {
   return (
     <main>
       <Hero />
-      <FlowSection />
-      <ArtBand artwork={MOONLIT_COAST} />
-      <BenchmarkSection />
-      <ArtBand artwork={EXPULSION} />
-      <HowItWorks />
-      <ArtBand artwork={FIRST_LIGHT} />
-      <Agents />
-      <Network />
-      <ArtBand artwork={DELUGE} />
+      <StorySection />
+      <ComparisonSection />
+      <Closing />
+      <div className="mx-auto max-w-3xl px-6 pb-20 sm:px-12">
+        <FaqSection entries={HOME_QUESTIONS} />
+      </div>
     </main>
   );
 }

@@ -1,0 +1,19 @@
+---
+title: Uninstall
+description: Only Etch's own entries are removed from your agents.
+---
+
+## From every agent
+
+```sh
+etch uninstall
+```
+
+It asks before deleting your memories and keeps them by default. `--delete-memories` also erases them, and `--yes` skips the question.
+
+## The program
+
+```sh
+rm ~/.etch/bin/etch
+rm -r ~/.etch/model
+```

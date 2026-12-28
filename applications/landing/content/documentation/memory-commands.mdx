@@ -1,0 +1,64 @@
+---
+title: Memories
+description: Read and change what is kept for the current project.
+---
+
+## search
+
+```sh
+etch search "database port" --limit 5
+```
+
+## list
+
+```sh
+etch list --kind fix --limit 50
+```
+
+## show
+
+```sh
+etch show 12
+```
+
+Prints the memory and every older version it replaced, with date and agent.
+
+## save
+
+```sh
+etch save "Port" "The API listens on 8080"
+```
+
+`--kind` is goal, fix, preference or decision, the default. `--replaces <id>` marks an older memory as replaced. The same title with a new body is a new version that replaces the old one.
+
+## forget
+
+```sh
+etch forget 12
+etch forget --session <id>
+```
+
+Forgetting the newest version makes the one before it current again.
+
+## context
+
+```sh
+etch context
+```
+
+Prints what a new session is told.
+
+## vacuum
+
+```sh
+etch vacuum
+```
+
+Shrinks the database file.
+
+## Everywhere
+
+| Option | What it does |
+| --- | --- |
+| `--database <path>` | Use another database. |
+| `--project <path>` | Work on another project. |

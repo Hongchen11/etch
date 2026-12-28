@@ -1,0 +1,105 @@
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+@theme {
+  --color-fd-background: var(--color-night);
+  --color-fd-foreground: var(--color-bone);
+  --color-fd-muted: var(--color-surface);
+  --color-fd-muted-foreground: var(--color-ash);
+  --color-fd-popover: var(--color-surface);
+  --color-fd-popover-foreground: var(--color-bone);
+  --color-fd-card: var(--color-surface);
+  --color-fd-card-foreground: var(--color-bone);
+  --color-fd-border: var(--color-line);
+  --color-fd-primary: var(--color-bone);
+  --color-fd-primary-foreground: var(--color-night);
+  --color-fd-secondary: var(--color-surface);
+  --color-fd-secondary-foreground: var(--color-bone);
+  --color-fd-accent: rgb(243 238 233 / 0.07);
+  --color-fd-accent-foreground: var(--color-bone);
+  --color-fd-ring: var(--color-ash);
+}
+
+#nd-docs-layout {
+  --fd-layout-width: 1000px;
+}
+
+@media (min-width: 48rem) {
+  #nd-docs-layout {
+    --fd-sidebar-width: 14rem !important;
+  }
+}
+
+@media (min-width: 80rem) {
+  #nd-docs-layout {
+    --fd-toc-width: 11rem !important;
+  }
+}
+
+#nd-page :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  font-synthesis: none;
+  font-weight: 400;
+}
+
+#nd-page > h1 {
+  font-size: clamp(2.75rem, 6vw, 3.5rem);
+  line-height: 1;
+}
+
+#nd-page > p {
+  font-size: 1.125rem;
+}
+
+#nd-page .prose {
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+#nd-page .prose h2 {
+  font-size: 2.25rem;
+  line-height: 1.15;
+}
+
+#nd-page .prose h3 {
+  font-size: 1.625rem;
+}
+
+#nd-page .prose :is(pre, table) {
+  font-size: 0.875rem;
+}
+
+#nd-sidebar a,
+#nd-toc a {
+  font-size: 0.9375rem;
+}
+
+#nd-sidebar {
+  background-color: transparent;
+}
+
+#nd-page a.rounded-lg.border:hover {
+  border-color: rgb(243 238 233 / 0.35);
+  background-color: var(--color-surface);
+}
+
+#nd-page a.rounded-lg.border:hover > div:first-child svg {
+  rotate: 0deg;
+  translate: -4px 0;
+}
+
+#nd-page a.rounded-lg.border.text-end:hover > div:first-child svg {
+  translate: 4px 0;
+}
+
+#nd-sidebar a:hover,
+#nd-toc a:hover {
+  translate: 3px 0;
+}
+
+#nd-sidebar a,
+#nd-toc a,
+#nd-page a.rounded-lg.border {
+  transition-property: color, background-color, border-color, translate, scale, outline-offset, outline-color;
+  transition-duration: 220ms;
+}

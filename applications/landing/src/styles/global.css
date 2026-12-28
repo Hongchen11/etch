@@ -1,11 +1,12 @@
 @import "tailwindcss";
-@import "./loops.css";
 @import "./motion.css";
+@import "./documentation.css";
 
 @theme {
   --color-night: #0b0809;
   --color-surface: #120d0f;
   --color-blood: #e0243b;
+  --color-blood-bright: #ff5a6e;
   --color-clot: #8e1226;
   --color-bone: #f3eee9;
   --color-ash: #a69c98;
@@ -21,9 +22,9 @@ html {
   color: var(--color-bone);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-bone);
-  outline-offset: 3px;
+::selection {
+  background: var(--color-clot);
+  color: var(--color-bone);
 }
 
 h1,
@@ -34,6 +35,12 @@ h3 {
 
 .font-display {
   font-synthesis: none;
+}
+
+.hero-shade {
+  background:
+    radial-gradient(58% 42% at 50% 50%, rgb(11 8 9 / 0.74), transparent),
+    linear-gradient(to bottom, rgb(11 8 9 / 0.4), transparent 30%);
 }
 
 .dissolve {

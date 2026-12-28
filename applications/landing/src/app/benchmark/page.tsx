@@ -1,64 +1,48 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { ComparisonTable } from "@/components/benchmark/comparison-table";
-import { MetricFigure } from "@/components/benchmark/metric-figure";
-import { Section } from "@/components/layout/section";
-import { Entrance } from "@/components/motion/entrance";
-import { TextLink } from "@/components/ui/text-link";
-import { MEASUREMENT, RECALL_METRICS, TOOL_METRICS } from "@/benchmark/summary";
-import { BENCHMARK_LEAD, BENCHMARK_LIMITS, RECALL_LEAD } from "@/content/benchmark";
-import { REPOSITORY_URL } from "@/content/site";
+import { ClosestTable } from "@/components/benchmark/closest-table";
+import { MeasureGroups } from "@/components/benchmark/measure-groups";
+import { FaqSection } from "@/components/faq/faq-section";
+import { MorphText } from "@/components/motion/morph-text";
+import { RevealGroup } from "@/components/motion/reveal-group";
+import { MEASUREMENT } from "@/benchmark/summary";
+import { BENCHMARK_QUESTIONS } from "@/content/faq";
 
 export const metadata: Metadata = {
   title: "Benchmark",
-  description: "Speed, weight, token cost and recall of Etch next to other memory tools, one chart per metric.",
+  description: "How Etch compares with other memory tools on speed and size and tokens and recall including where they beat it.",
+  alternates: { canonical: "/benchmark" },
 };
 
 export default function BenchmarkPage(): ReactNode {
   return (
-    <main>
-      <Entrance className="space-y-3 px-6 pt-20 pb-16 text-xs leading-relaxed text-ash sm:px-16">
-        <h1 className="font-display text-[42px] leading-none text-bone sm:text-[56px]">Benchmark</h1>
-        <p>
-          {MEASUREMENT.date}, {MEASUREMENT.machine}. {MEASUREMENT.note}
+    <main className="mx-auto max-w-5xl px-6 pb-28 sm:px-12">
+      <header className="py-24 sm:py-32">
+        <h1 className="font-display text-[56px] leading-none sm:text-[84px]">
+          <MorphText text="Benchmark" isByLetter />
+        </h1>
+        <p className="mt-6 max-w-md leading-relaxed text-ash">
+          <MorphText text={`Every tool on the same machine with the same inputs, ${MEASUREMENT.date}.`} startOrder={5} />
         </p>
-        <ul className="flex flex-wrap gap-x-5">
-          {MEASUREMENT.versions.map((entry) => (
-            <li key={entry.tool}>
-              {entry.tool}: {entry.version}
-            </li>
-          ))}
-        </ul>
-        <p>
-          <TextLink href={`${REPOSITORY_URL}/tree/main/benchmark`}>Method, raw results and where others beat Etch</TextLink>.
-        </p>
-      </Entrance>
+      </header>
 
-      <Section id="comparison" title="Side by side">
-        <ComparisonTable />
-      </Section>
+      <section aria-label="Measures, every tool">
+        <MeasureGroups />
+      </section>
 
-      <Section id="speed" title="Speed, weight and tokens" lead={BENCHMARK_LEAD}>
-        <div className="space-y-16">
-          {TOOL_METRICS.map((metric) => (
-            <MetricFigure key={metric.id} metric={metric} isDetailed />
-          ))}
-        </div>
-      </Section>
+      <section aria-labelledby="closest-title" className="py-28 sm:py-40">
+        <RevealGroup>
+          <h2 id="closest-title" className="mb-12 font-display text-[36px] leading-tight sm:text-[48px]">
+            <MorphText text="Side by side." />
+          </h2>
+          <div className="morph">
+            <ClosestTable />
+          </div>
+        </RevealGroup>
+      </section>
 
-      <Section id="recall" title="Recall and reading cost" lead={RECALL_LEAD}>
-        <div className="space-y-16">
-          {RECALL_METRICS.map((metric) => (
-            <MetricFigure key={metric.id} metric={metric} isDetailed />
-          ))}
-        </div>
-        <ul className="mt-12 max-w-xl space-y-2 text-xs leading-relaxed text-ash">
-          {BENCHMARK_LIMITS.map((limit) => (
-            <li key={limit}>{limit}</li>
-          ))}
-        </ul>
-      </Section>
+      <FaqSection entries={BENCHMARK_QUESTIONS} />
     </main>
   );
 }

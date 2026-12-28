@@ -32,12 +32,28 @@
       "source": "anthropics/skills",
       "sourceType": "github"
     },
+    "impeccable": {
+      "commit": "4216d6b1d942f86182a098b63badabaff4019138",
+      "computedHash": "15cf2d33fb76c6778f85707788206038de0a85d522e0469fd215100c5390c454",
+      "installMode": "copy",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
     "megacave": {
       "commit": "95227c7c981aa64e97c2398cb3d704e2612fe4b7",
       "computedHash": "d38301dd11ffdbf9c876cb5a15ff245a31fe7806a29f7800e7fbe44fc306fd62",
       "installMode": "copy",
       "skillPath": "skills/megacave/SKILL.md",
       "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "taste-design": {
+      "commit": "5f0a59a4b58fd4e1eac60b95447bfb8005412902",
+      "computedHash": "d101901322826f194c39909ebd8e6e1826ef454f0cbcd434578f03f32c71e5dd",
+      "installMode": "copy",
+      "skillPath": "plugins/stitch-utilities/skills/taste-design/SKILL.md",
+      "source": "google-labs-code/stitch-skills",
       "sourceType": "github"
     },
     "ultracave": {

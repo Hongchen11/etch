@@ -1,29 +1,29 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 
-import { HeroArtwork } from "@/components/hero/hero-artwork";
+import islandOfTheDead from "@/assets/artwork/island-of-the-dead.jpg";
+import { AgentPrompt } from "@/components/install/agent-prompt";
 import { InstallCommand } from "@/components/install/install-command";
-import { Entrance } from "@/components/motion/entrance";
-import { HERO_LEAD, HERO_TITLE } from "@/content/hero";
+import { MorphText, orderStyle } from "@/components/motion/morph-text";
+import { HERO_ARTWORK_ALT, HERO_LEAD, HERO_TITLE } from "@/content/hero";
 
 export function Hero(): ReactNode {
   return (
-    <section aria-labelledby="hero-title">
-      <div className="flex flex-col items-center px-6 pt-20 pb-4 text-center sm:pt-28">
-        <Entrance delayInMilliseconds={0}>
-          <h1 id="hero-title" className="max-w-xl font-display text-[42px] leading-[1.02] sm:text-[64px]">
-            {HERO_TITLE}
-          </h1>
-        </Entrance>
-        <Entrance delayInMilliseconds={150}>
-          <p className="mt-4 text-sm leading-relaxed text-ash">{HERO_LEAD}</p>
-        </Entrance>
-        <Entrance delayInMilliseconds={300} className="mt-8 w-full max-w-sm">
-          <InstallCommand />
-        </Entrance>
+    <section aria-labelledby="hero-title" className="relative -mt-20 flex min-h-svh flex-col items-center justify-center px-6 pt-28 pb-20 text-center">
+      <div className="dissolve absolute inset-0 -z-10 overflow-clip">
+        <Image src={islandOfTheDead} alt={HERO_ARTWORK_ALT} fill preload fetchPriority="high" quality={92} sizes="(max-width: 640px) 1500px, 100vw" className="drift object-cover brightness-125 object-[36%_60%] sm:object-[50%_60%]" />
+        <div aria-hidden="true" className="hero-shade absolute inset-0" />
       </div>
-      <Entrance delayInMilliseconds={500}>
-        <HeroArtwork />
-      </Entrance>
+      <h1 id="hero-title" className="max-w-3xl font-display text-[46px] leading-[1.02] sm:text-[76px]">
+        <MorphText text={HERO_TITLE} isByLetter />
+      </h1>
+      <p className="mt-6 max-w-md text-base leading-relaxed text-bone/80">
+        <MorphText text={HERO_LEAD} startOrder={12} />
+      </p>
+      <div className="morph mt-10 flex flex-col items-center gap-3 sm:flex-row" style={orderStyle(22)}>
+        <InstallCommand />
+        <AgentPrompt />
+      </div>
     </section>
   );
 }

@@ -6,23 +6,30 @@ export type Bar = {
   text: string;
 };
 
+export type MeasuredBar = Bar & { value: number };
+
 export type Metric = {
   id: string;
   title: string;
   description: string;
   bars: Bar[];
-  scale?: number;
 };
 
 export const MEASUREMENT = summary.measurement;
-
-export const DATASET = summary.dataset;
 
 export const TOOL_METRICS: Metric[] = summary.metrics;
 
 export const RECALL_METRICS: Metric[] = summary.recall;
 
-export const COMPARED_TOOLS = [...new Set(TOOL_METRICS.flatMap((metric) => metric.bars.map((bar) => bar.label)))];
+export const MEASURED_TOOLS = summary.tools.filter((tool) => tool.measured);
+
+export const UNMEASURED_TOOLS = summary.tools.filter((tool) => !tool.measured);
+
+export const COMPARED_TOOLS = MEASURED_TOOLS.map((tool) => tool.label);
+
+export const ETCH = "Etch";
+
+const ETCH_WITHOUT_MODEL = "Etch without the model";
 
 export function findMetric(id: string): Metric {
   const metric = [...TOOL_METRICS, ...RECALL_METRICS].find((candidate) => candidate.id === id);
@@ -32,14 +39,22 @@ export function findMetric(id: string): Metric {
   return metric;
 }
 
-export function readBarText(metricId: string, label: string): string {
+export function findBar(metricId: string, label: string): Bar {
   const bar = findMetric(metricId).bars.find((candidate) => candidate.label === label);
 
   if (!bar) throw new Error(`benchmark metric ${metricId} has no bar ${label}`);
 
-  return bar.text;
+  return bar;
 }
 
-export function findBarText(metricId: string, label: string): string | null {
-  return findMetric(metricId).bars.find((candidate) => candidate.label === label)?.text ?? null;
+export function readBarText(metricId: string, label: string): string {
+  return findBar(metricId, label).text;
+}
+
+export function formatBarText(text: string): string {
+  return /^\d{4,}$/.test(text) ? Number(text).toLocaleString("en-US") : text.replace(/^\d{4,}(?=\.)/, (whole) => Number(whole).toLocaleString("en-US"));
+}
+
+export function listMeasuredBars(metricId: string): MeasuredBar[] {
+  return findMetric(metricId).bars.filter((bar): bar is MeasuredBar => bar.value !== null && bar.label !== ETCH_WITHOUT_MODEL);
 }

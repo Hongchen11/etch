@@ -1,0 +1,10 @@
+{
+  "pages": [
+    "---Getting started---", "index", "install",
+    "---Agents---", "claude-code", "codex", "cursor", "gemini-cli", "opencode", "other-agents",
+    "---Memory---", "how-memory-works", "privacy", "import",
+    "---Commands---", "setup-commands", "memory-commands", "hook-and-mcp",
+    "---Configuration---", "configuration",
+    "---Help---", "troubleshooting", "uninstall"
+  ]
+}

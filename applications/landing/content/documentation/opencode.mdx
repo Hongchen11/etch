@@ -1,0 +1,17 @@
+---
+title: opencode
+description: A small plugin records the session and an MCP server lets opencode search it.
+---
+
+```sh
+etch init --agent opencode
+```
+
+Then start a new session. It needs opencode 2.
+
+## What changes
+
+| File | What goes in it |
+| --- | --- |
+| `~/.config/opencode/plugins/etch.ts` | The plugin that runs the hooks. |
+| `~/.config/opencode/opencode.json` | The Etch MCP server. An existing `opencode.jsonc` is used instead. |
