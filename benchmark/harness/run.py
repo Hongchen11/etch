@@ -25,7 +25,7 @@ def build_etch():
     if "ETCH_BIN" in os.environ:
         return
     binary = os.path.join(REPOSITORY, "build", "etch")
-    subprocess.run(["blood", "build", "etch.main", "--release", "-o", binary], cwd=REPOSITORY, check=True)
+    subprocess.run(["blood", "build", "etch.main", "--release", "--opt=s", "-o", binary], cwd=REPOSITORY, check=True)
     os.environ["ETCH_BIN"] = binary
 
 
