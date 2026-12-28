@@ -8,6 +8,8 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Proc
 }
 
 fn run_command(name: str, arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    if is_help_request(name, arguments) { return run_command_help(name) }
+
     match name {
         "help" | "--help" | "-h" => run_help(arguments)
         "version" | "--version" | "-V" => run_version(arguments)
@@ -27,4 +29,12 @@ fn run_command(name: str, arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.
         "review" => run_review(arguments)
         _ => report_usage_error("unknown command $name")
     }
+}
+
+fn is_help_request(name: str, arguments: Vec<str>) -> bool {
+    if arguments.is_empty() { return false }
+
+    let is_help_flag = arguments[0] == "--help" || arguments[0] == "-h"
+
+    is_help_flag && name != "help" && name != "--help" && name != "-h"
 }
