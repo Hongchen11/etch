@@ -5,7 +5,7 @@ const DURABLE_MARKER: str = ".durable"
 const RECOVERED_MARKER: str = ".recovered"
 
 // the system writes its cache back long before this, so an older journal is checked only once
-const SETTLE_TIME_IN_NANOSECONDS: i64 = 600000000000
+const SETTLE_TIME_IN_NANOSECONDS: i64 = 60_000_000_000
 
 struct WrittenJournal {
     written_at: i64
@@ -14,7 +14,7 @@ struct WrittenJournal {
 
 // journals whose memories a power cut may have taken, oldest first
 pub fn list_unsettled_sessions(folder: str, database_path: str) -> Vec<Vec<etch.memory.Event>> needs { std.sys.Fs } fails { std.sys.IoError } {
-    let settled_at = find_settled_time(folder, database_path)?
+    let settled_at = find_settled_time(folder, database_path)
     let unsettled: Vec<WrittenJournal> = []
 
     for path in list_journals(folder)? {
@@ -25,19 +25,28 @@ pub fn list_unsettled_sessions(folder: str, database_path: str) -> Vec<Vec<etch.
 
     let sessions: Vec<Vec<etch.memory.Event>> = []
     for journal in unsettled {
-        sessions.push(read_journal(journal.path)?)
+        let events = read_journal(journal.path)?
+        if has_ended_turn(events) { sessions.push(events) }
     }
 
     sessions
 }
 
+fn has_ended_turn(events: Vec<etch.memory.Event>) -> bool {
+    for event in events {
+        if event.kind == .Answer || event.kind == .SessionEnd { return true }
+    }
+
+    false
+}
+
 // a checkpoint, a delete or an earlier recovery: nothing older needs another look
-fn find_settled_time(folder: str, database_path: str) -> i64 needs { std.sys.Fs } fails { std.sys.IoError } {
+fn find_settled_time(folder: str, database_path: str) -> i64 needs { std.sys.Fs } {
     let checkpointed_at = read_modified_time(database_path)
     let deleted_at = read_modified_time("$folder/$DURABLE_MARKER")
-    let recovered: Option<i64> = try std.num.parse_i64(std.text.from_utf8_lossy(read_if_present("$folder/$RECOVERED_MARKER")?.view_of()).trim())
+    let recovered_at = read_modified_time("$folder/$RECOVERED_MARKER") - SETTLE_TIME_IN_NANOSECONDS
 
-    std.num.max(std.num.max(checkpointed_at, deleted_at), recovered ?? 0)
+    std.num.max(std.num.max(checkpointed_at, deleted_at), recovered_at)
 }
 
 fn read_modified_time(path: str) -> i64 needs { std.sys.Fs } {
@@ -47,12 +56,10 @@ fn read_modified_time(path: str) -> i64 needs { std.sys.Fs } {
     details.modified.ns
 }
 
-pub fn mark_recovered(folder: str, now_in_nanoseconds: i64) needs { std.sys.Fs } fails { std.sys.IoError } {
+// only the time of this empty file counts, rewriting content would make close wait for the disk
+pub fn mark_recovered(folder: str) needs { std.sys.Fs } fails { std.sys.IoError } {
     let file = open_private_file("$folder/$RECOVERED_MARKER", .Truncate)?
-    let written = try std.sys.Fs.write_all(file, std.bytes.of_str("${now_in_nanoseconds - SETTLE_TIME_IN_NANOSECONDS}").view_of())
     std.sys.Fs.close(move file)?
-
-    written?
 }
 
 // written with a sync, a memory someone deleted must not come back from its journal

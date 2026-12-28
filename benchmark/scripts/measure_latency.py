@@ -47,7 +47,7 @@ def cases():
         yield name, lambda binary, folder, event=event: [binary, "hook", event, "--database", f"{folder}/40/etch.db"], lambda run, body=body: body, None
     for size in ("40", "10k"):
         yield f"hook Stop, stores a memory, {size}", lambda binary, folder, size=size: [binary, "hook", "Stop", "--database", f"{folder}/{size}/etch.db"], lambda run, size=size: stop_payload(size, run), size
-        yield f"save, {size}", lambda binary, folder, size=size: [binary, "save", "--database", f"{folder}/{size}/etch.db", "--project", PROJECT, "--kind", "decision", "--title", f"measured save {time.time_ns()}", "--body", "measured"], lambda run: None, None
+        yield f"save, {size}", lambda binary, folder, size=size: [binary, "save", "--database", f"{folder}/{size}/etch.db", "--project", PROJECT, "--kind", "decision", f"measured save {time.time_ns()}", "measured"], lambda run: None, None
     for size, _, _ in STORE_SIZES:
         yield f"session start, {size}", lambda binary, folder, size=size: [binary, "hook", "SessionStart", "--database", f"{folder}/{size}/etch.db"], lambda run: payload(), None
     for size, _, _ in STORE_SIZES:

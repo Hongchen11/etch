@@ -26,7 +26,6 @@ fn mark_used(configuration: Configuration, ids: Vec<i64>) needs { std.sys.Clock,
 // a session end does not sync its memories, so their journals bring back what a power cut took
 fn recover_lost_memories(configuration: Configuration) needs { std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
     let sessions = etch.store.list_unsettled_sessions(configuration.journal_folder, configuration.database_path)?
-    let checked_at = std.time.wall_ns()
     if sessions.is_empty() { return }
 
     let reader = etch.store.open_store_for_reading(configuration.database_path)?
@@ -35,23 +34,13 @@ fn recover_lost_memories(configuration: Configuration) needs { std.sys.Clock, st
         recover_session(configuration, events)?
     }
 
-    etch.store.mark_recovered(configuration.journal_folder, checked_at)?
+    etch.store.mark_recovered(configuration.journal_folder)?
 }
 
 fn recover_session(configuration: Configuration, events: Vec<etch.memory.Event>) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
-    if !has_ended_turn(events) { return }
-
     let drafts = etch.capture.distill_session_events(events)
     if drafts.is_empty() { return }
 
     let last = events.len() - 1
     let _ = etch.store.insert_memories(configuration.database_path, events[last].project, drafts, events[last].created_at_in_seconds)?
-}
-
-fn has_ended_turn(events: Vec<etch.memory.Event>) -> bool {
-    for event in events {
-        if event.kind == .Answer || event.kind == .SessionEnd { return true }
-    }
-
-    false
 }

@@ -135,14 +135,13 @@ Before opening, the reader creates an empty `-shm` index if there is none. A rea
 
 ### Writing and what a power cut can lose
 
-`Stop` and `SessionEnd` with new memories or used ids, `etch_save` and the commands that change memories open a writer. A writer that closes last checkpoints the log and syncs it, and the agent waits for that: about five fsyncs for a session end that stores memories, none for one that stores nothing.
+`Stop` and `SessionEnd` hold a read only connection open while they write. A writer that does not close last leaves the log alone, so it syncs nothing and the agent waits for no disk. The log is checkpointed by the commit that takes it over 1,000 pages, about one session end in a hundred. The first write to an empty log still costs two fsyncs, and creating the database about ten. The log now stays next to the database, so a copy of the database needs `etch.db-wal` too.
 
-A committed write is in the operating system's cache before it is reported, so a crash or kill of any process loses nothing. A power cut or kernel crash can lose:
+`etch save` and `etch_save` hold the same reader and set `synchronous=FULL`, so a memory someone asked for is synced with one fdatasync before the reply. `etch forget` closes as the only writer, which checkpoints and takes the forgotten text out of the log.
 
-- the journal lines of the last seconds, which are never synced;
-- memories committed while another connection was open, so the writer could not checkpoint, until the system writes its cache back or a later writer closes alone. Readers never sync them.
+A committed write is in the operating system's cache before it is reported, so a crash or kill of any process loses nothing. A power cut or kernel crash can lose the last seconds of journal lines and of memories stored by a session end. The database stays consistent.
 
-The database stays consistent in both cases. The log cannot grow without bound: a writer that closes alone removes it, and a commit that leaves it over 1,000 pages checkpoints it.
+Those memories come back from the journals. After `SessionStart` has printed, `recover_lost_memories` distills again every session with an ended turn whose journal is newer than all of these: the database file, the last `etch forget` (`.durable`) and one minute before the last recovery (`.recovered`). Storing a memory twice is a no-op. A forgotten memory does not return, because `forget` syncs `.durable`.
 
 ### Private files
 
@@ -154,7 +153,9 @@ The journal folder and the folder of the database are `0700`, journals and the d
 - There is no `PRAGMA optimize` and no `ANALYZE`.
 - A connection that gets `Busy` can stay busy until it is reopened. `open_store` and `insert_memories` reopen with a short backoff. Other writes retry on the same connection.
 - Closing the last writable connection checkpoints the log, which costs an fsync. A read only one never does.
-- A partial index is not used, so a condition on `superseded_by` reads the whole table. `find_candidates` therefore searches the index for each term, then reads the best matches by id and keeps those of the project.
+- A partial index is never read through, and a second index column is only searched when it directly follows `project`. Migration 3 therefore indexes `(project, created_at)`, `(project, use_count)` and `superseded_by`. The partial unique index on titles stays, it only enforces.
+- `IN (...)` scans the table, and `ORDER BY` an indexed column sorts every row before `LIMIT`. Only rowid order stops at the limit, so the newest entries of a large project are first narrowed to a time range.
+- `find_candidates` searches the full text index for each term, then reads the best matches by id and keeps those of the project.
 - `open_rw_trusted` is used because the default open walks every page of the file.
 
 ### Replaced memories
@@ -164,7 +165,7 @@ A memory is never edited. A new version is inserted and the old row points to it
 What replaces what:
 
 - The same title with another body is always a new version. The same title and body is a no-op.
-- `etch.memory.is_replaced_by` compares a new memory with the current ones of the same project and kind. It is conservative, because a wrong replacement hides a true memory. Goals are never replaced. A preference or decision is replaced when the titles differ only in numbers, or when they share at least two key terms covering half of the old title and the new title announces a change ("replaces", "moved to", "(was", "ya no", "en vez de"). A change told only in the body does not count, bodies often mention changes to something else. A fix is replaced by a later fix of the same files with a similar title. A preference or decision also goes when the new text moves away from something the old title asks to use ("vitest instead of jest" outdates "use jest").
+- `etch.memory.is_replaced_by` compares a new memory with the current ones of the same project and kind. It is conservative, because a wrong replacement hides a true memory. Goals are never replaced. A preference or decision is replaced when the titles differ only in numbers or state another value for the same subject (`X is N`, `X es N`, `X: N`, `X = N`) and both name the same numbered item (`Phase 1` and `Phase 2` are two things), or when they share at least two key terms covering half of the old title and the new title announces a change ("replaces", "moved to", "(was", "ya no", "en vez de"). A change told only in the body does not count, bodies often mention changes to something else. A fix is replaced by a later fix of the same files with a similar title. A preference or decision also goes when the new text moves away from something the old title asks to use ("vitest instead of jest" outdates "use jest").
 - `etch_save` and `etch save` take `replaces: <id>`. If that id was already replaced, its current version is replaced instead. Saving the same title and body again with `replaces` adds no copy, it only links the old memory.
 - When a save leaves current preferences or decisions that look like the same subject, the reply names up to three of them, so the agent can save again with `replaces`. The same happens when the text restates an old version, naming what replaced it.
 
