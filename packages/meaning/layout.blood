@@ -3,6 +3,7 @@ namespace etch.meaning
 // where each section of a parsed model file starts, every field checked against the file length
 pub struct Layout {
     pub dimensions: u64
+    pub vector_bytes: u64
     pub token_count: u64
     pub vector_count: u64
     pub slot_count: u64
