@@ -1,6 +1,6 @@
 {
   "name": "etch-memory",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Etch, the fastest memory for coding agents. Downloads its release binary on first run.",
   "license": "MIT",
   "type": "module",
