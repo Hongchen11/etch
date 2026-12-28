@@ -10,7 +10,7 @@ permissions:
 jobs:
   build:
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - platform: linux-x86_64
@@ -63,7 +63,7 @@ jobs:
       - name: smoke run
         run: |
           build/etch > smoke.txt
-          grep -q '^etch: ' smoke.txt
+          grep -q '^Usage: etch' smoke.txt
       - name: package
         run: tar -czf "etch-${{ matrix.platform }}.tar.gz" -C build etch
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
