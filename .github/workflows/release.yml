@@ -73,8 +73,25 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  model:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: build the meaning model
+        run: uv run tools/meaning/build_model.py --output dist/etch-meaning.bin
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: etch-meaning.bin
+          path: dist/etch-meaning.bin
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
-    needs: build
+    needs: [build, model]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -91,9 +108,9 @@ jobs:
       - name: write checksums
         run: |
           cd dist
-          sha256sum etch-*.tar.gz > SHA256SUMS.txt
+          sha256sum etch-*.tar.gz etch-meaning.bin > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: create release
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/etch-*.tar.gz dist/SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" dist/etch-*.tar.gz dist/etch-meaning.bin dist/SHA256SUMS.txt \
             --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
