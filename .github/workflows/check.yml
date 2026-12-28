@@ -36,6 +36,8 @@ jobs:
         run: bash applications/etch/tests/scripts/projects.sh
       - name: 24 processes write the journal and the store at once
         run: bash packages/store-checks/scripts/concurrent_writes.sh
+      - name: two agents change one memory over MCP
+        run: bash applications/etch/tests/scripts/cross_agent.sh
 
   landing:
     runs-on: ubuntu-latest

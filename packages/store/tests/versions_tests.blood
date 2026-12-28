@@ -1,0 +1,149 @@
+namespace etch.store
+
+fn save(mut database: bsqlite.Database, title: str, body: str, replaces: Option<i64>) -> i64 needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    save_written_memory(mut database, PROJECT, decision(title, body), replaces, 10)?.id
+}
+
+fn current_bodies(mut database: bsqlite.Database) -> Vec<str> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let bodies: Vec<str> = []
+
+    for memory in list_memories(mut database, .Some(PROJECT), .None, 10)? {
+        bodies.push(memory.draft.body.clone())
+    }
+
+    bodies
+}
+
+test "a changed body under the same title becomes a new version" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let first = save(mut store.database, "api port", "3000", .None)?
+        let second = save(mut store.database, "api port", "4000", .None)?
+
+        assert first != second
+        assert current_bodies(mut store.database)? == ["4000"]
+        assert titles(list_older_versions(mut store.database, second)?) == ["api port"]
+        assert find_candidates(mut store.database, PROJECT, "\"3000\"", 10)?.is_empty()
+        assert save(mut store.database, "api port", "4000", .None)? == second
+        assert count_memories(mut store.database)? == 2
+    }
+}
+
+test "writing an old value again brings it back as a new version" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let _ = save(mut store.database, "api port", "3000", .None)?
+        let _ = save(mut store.database, "api port", "4000", .None)?
+        let third = save(mut store.database, "api port", "3000", .None)?
+
+        assert current_bodies(mut store.database)? == ["3000"]
+        assert list_older_versions(mut store.database, third)?.len() == 2
+    }
+}
+
+test "replaces follows a replaced memory to its current version, without a second copy" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let first = save(mut store.database, "queue runs on bullmq", "redis", .None)?
+        let _ = save(mut store.database, "queue runs on bullmq", "redis cluster", .None)?
+        let other = save(mut store.database, "pg-boss handles background work", "postgres", .None)?
+        let again = save(mut store.database, "pg-boss handles background work", "postgres", .Some(first))?
+
+        assert again == other
+        assert current_bodies(mut store.database)? == ["postgres"]
+        assert list_older_versions(mut store.database, other)?.len() == 2
+    }
+}
+
+test "forgetting the newest version brings the previous one back" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let first = save(mut store.database, "api port", "3000", .None)?
+        let second = save(mut store.database, "api port", "4000", .None)?
+
+        assert delete_memory(mut store.database, second)? == .Some([first])
+        assert current_bodies(mut store.database)? == ["3000"]
+    }
+}
+
+test "forgetting an old version never brings back an older one" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let _ = save(mut store.database, "api port", "3000", .None)?
+        let second = save(mut store.database, "api port", "4000", .None)?
+        let third = save(mut store.database, "api port", "5000", .None)?
+
+        assert delete_memory(mut store.database, second)? == .Some([])
+        assert current_bodies(mut store.database)? == ["5000"]
+        assert list_older_versions(mut store.database, third)?.len() == 1
+    }
+}
+
+test "a title used again keeps one current version after forgetting" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let first = save(mut store.database, "api port", "3000", .None)?
+        let renamed = save(mut store.database, "server listens on 4000", "4000", .Some(first))?
+        let _ = save(mut store.database, "api port", "5000", .None)?
+
+        assert delete_memory(mut store.database, renamed)? == .Some([])
+        assert current_bodies(mut store.database)? == ["5000"]
+    }
+}
+
+test "distilling a session again never brings back a replaced memory" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        assert keep_distilled_draft(mut store.database, PROJECT, decision("test runner", "jest"), 10)?
+        let _ = save(mut store.database, "test runner", "vitest", .None)?
+
+        assert !keep_distilled_draft(mut store.database, PROJECT, decision("test runner", "jest"), 30)?
+        assert !keep_distilled_draft(mut store.database, PROJECT, decision("test runner", "jest, said the agent"), 30)?
+        assert current_bodies(mut store.database)? == ["vitest"]
+    }
+}
+
+test "an import skips a title that has any version" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-store")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = "${directory.path()}/etch.db"
+        let imported = etch.memory.store_draft(0, PROJECT, decision("test runner", "jest"), 5)
+        assert insert_imported_memories(path, [imported.clone()])? == 1
+
+        let database = open_store(path)?
+        let saved = try save(mut database, "test runner", "vitest", .None)
+        bsqlite.Database.close(move database)
+        assert saved.is_ok()
+
+        assert insert_imported_memories(path, [imported.clone()])? == 0
+    }
+}
+
+test "related memories include what replaced a restated version" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let first = save(mut store.database, "queue runs on bullmq", "redis", .None)?
+        let _ = save(mut store.database, "pg-boss handles background work", "postgres", .Some(first))?
+        let restated = decision("queue runs on bullmq", "redis")
+        let written = save_written_memory(mut store.database, PROJECT, restated, .None, 20)?
+
+        assert titles(list_related_memories(mut store.database, PROJECT, restated, written.id, 3)?) == ["pg-boss handles background work"]
+    }
+}

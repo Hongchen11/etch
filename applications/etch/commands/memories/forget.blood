@@ -23,8 +23,8 @@ fn forget_memory(options: Options) -> u8 needs { std.sys.Clock, std.sys.Env, std
     let database = open_database(open_workspace(options)?)?
 
     defer bsqlite.Database.close(move database)
-    if !etch.store.delete_memory(mut database, id)? { return report_failure("there is no memory #$id, see etch list") }
-    print_line("forgot #$id")
+    let .Some(restored_ids) = etch.store.delete_memory(mut database, id)? else { return report_failure("there is no memory #$id, see etch list") }
+    print_line("forgot #$id${describe_restored(restored_ids)}")
 
     EXIT_SUCCESS
 }
@@ -41,4 +41,14 @@ fn forget_session(options: Options, session_id: str) -> u8 needs { std.sys.Clock
     print_line("forgot $deleted memories of that session")
 
     EXIT_SUCCESS
+}
+
+fn describe_restored(restored_ids: Vec<i64>) -> str {
+    let text = ""
+
+    for id in restored_ids {
+        text.push(", #$id is current again")
+    }
+
+    text
 }

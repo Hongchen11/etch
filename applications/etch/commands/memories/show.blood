@@ -18,6 +18,7 @@ fn show_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys
     defer bsqlite.Database.close(move database)
     let .Some(memory) = etch.store.read_memory(mut database, id)? else { return report_failure("there is no memory #$id, see etch list") }
     print_memory(memory, current_time_in_seconds())
+    print_older_versions(etch.store.list_older_versions(mut database, id)?)
 
     EXIT_SUCCESS
 }
@@ -25,6 +26,23 @@ fn show_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys
 fn print_memory(memory: etch.memory.Memory, now_in_seconds: i64) needs { std.sys.Stdio } {
     print_line(etch.mcp.describe_memories([memory.clone()], now_in_seconds))
     print_line("\nproject: ${memory.project}")
+    print_line("saved: ${describe_origin(memory)}")
 
     if memory.superseded_by is .Some(newer) { print_line("replaced by #$newer") }
+}
+
+fn print_older_versions(older: Vec<etch.memory.Memory>) needs { std.sys.Stdio } {
+    if older.is_empty() { return }
+
+    print_line("\nreplaced versions:")
+    for memory in older {
+        print_line("#${memory.id} ${describe_origin(memory)}: ${memory.draft.title}")
+        print_line("    ${memory.draft.body.replace("\n", "\n    ")}")
+    }
+}
+
+fn describe_origin(memory: etch.memory.Memory) -> str {
+    let day = std.time.civil_from_days(memory.created_at_in_seconds / SECONDS_PER_DAY)
+
+    "${std.time.format_date(day)} by ${etch.memory.agent_name(memory.draft.agent)}"
 }
