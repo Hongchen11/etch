@@ -15,8 +15,12 @@ fn save_from_arguments(arguments: Vec<str>) -> u8 needs { std.sys.Clock, std.sys
     if read_option(options, "--replaces") is .Some(text) { replaces = .Some(parse_id(text)?) }
 
     let workspace = open_workspace(options)?
+    // the reader keeps the log, so the save is one sync and the next session end needs none
+    let reader = open_database_for_reading(workspace)?
+    defer bsqlite.Database.close(move reader)
     let database = open_database(workspace)?
     defer bsqlite.Database.close(move database)
+    etch.store.make_commits_durable(mut database)?
     let outcome = save_memory(mut database, workspace.project, draft, replaces, current_time_in_seconds())?
     print_line(describe_save(outcome))
 

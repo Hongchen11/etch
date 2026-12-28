@@ -1,0 +1,13 @@
+namespace etch.store
+
+// bsqlite never reads through a partial index, and seeks a range only right after the project
+fn index_statements() -> Vec<str> {
+    [
+        "DROP INDEX memories_by_project",
+        "DROP INDEX memories_by_age",
+        "DROP INDEX memories_by_replacement",
+        "CREATE INDEX memories_by_project ON memories (project, created_at)",
+        "CREATE INDEX memories_by_use ON memories (project, use_count)",
+        "CREATE INDEX memories_by_replacement ON memories (superseded_by)",
+    ]
+}

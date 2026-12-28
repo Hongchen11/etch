@@ -19,3 +19,28 @@ test "the index lists newest and most used current memories of one project" {
         assert most_used[0].id == first
     }
 }
+
+fn insert_dated(mut database: bsqlite.Database, title_start: str, count: u64, first_time: i64) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = database.exec("BEGIN IMMEDIATE")?
+    for number in 0..count {
+        let _ = keep_distilled_draft(mut database, PROJECT, goal("$title_start $number", "s1"), first_time + number.to_i64())?
+    }
+    let _ = database.exec("COMMIT")?
+}
+
+test "a large project lists the newest by date, even after older history is written" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        insert_dated(mut store.database, "recent", 20, 100000)?
+        insert_dated(mut store.database, "history", 600, 1000)?
+
+        let newest = list_newest_entries(mut store.database, PROJECT, 30)?
+
+        assert newest.len() == 30
+        assert newest[0].title == "recent 19"
+        assert newest[19].title == "recent 0"
+        assert newest[20].title == "history 599"
+    }
+}

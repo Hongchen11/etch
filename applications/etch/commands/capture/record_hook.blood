@@ -43,21 +43,3 @@ fn store_hook(request: HookRequest, captured: etch.capture.CapturedHook, now_in_
 
     RecordedHook { session_index: session_index, cleanup: .Some(move configuration) }
 }
-
-fn distill_session(configuration: Configuration, event: etch.memory.Event, now_in_seconds: i64) needs { std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
-    apply_used_memories(configuration)?
-    let events = etch.store.read_session_events(configuration.journal_folder, event.session_id)?
-    let drafts = etch.capture.distill_session_events(events)
-    if drafts.is_empty() { return }
-
-    let _ = etch.store.insert_memories(configuration.database_path, event.project, drafts, now_in_seconds)?
-}
-
-fn apply_used_memories(configuration: Configuration) needs { std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
-    let ids = etch.store.take_used_memories(configuration.journal_folder)?
-    if ids.is_empty() { return }
-
-    let database = etch.store.open_store(configuration.database_path)?
-    defer bsqlite.Database.close(move database)
-    etch.store.mark_memories_used(mut database, ids.view_of())?
-}

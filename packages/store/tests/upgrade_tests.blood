@@ -1,10 +1,14 @@
 namespace etch.store
 
 fn create_version_one_store(path: str) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
+    create_old_store(path, [memory_statements()])?
+}
+
+fn create_old_store(path: str, migrations: Vec<Vec<str>>) needs { std.sys.Clock, std.sys.Fs } fails { bsqlite.Error } {
     create_database_file(path)?
     let database = bsqlite.Database.open_rw_trusted(path)?
     defer bsqlite.Database.close(move database)
-    migrate_schema(mut database, [memory_statements()])?
+    migrate_schema(mut database, migrations)?
 
     execute(mut database, "INSERT INTO memories (id, project, kind, title, body, session_id, agent, created_at, use_count, superseded_by) VALUES (1, '/code/shop', 'decision', 'queue is bullmq', 'redis', 's1', 'claude-code', 10, 4, 2)")?
     execute(mut database, "INSERT INTO memories (id, project, kind, title, body, session_id, agent, created_at, use_count, superseded_by) VALUES (2, '/code/shop', 'decision', 'queue is pgboss', 'postgres', 's2', 'codex', 20, 1, NULL)")?
@@ -21,7 +25,7 @@ test "upgrading keeps every memory, its history and the search index" {
         let database = open_store(path)?
         defer bsqlite.Database.close(move database)
 
-        assert read_schema_version(mut database)? == 2
+        assert read_schema_version(mut database)? == 3
         assert count_memories(mut database)? == 3
         let .Some(old) = read_memory(mut database, 1)? else { fail bsqlite.Error.NotFound }
         assert old.superseded_by == .Some(2) && old.use_count == 4 && old.created_at_in_seconds == 10
@@ -57,5 +61,24 @@ test "two current memories cannot share a title" {
         execute(mut store.database, statement)?
 
         assert (try execute(mut store.database, statement)).is_err()
+    }
+}
+
+test "upgrading a version 2 store keeps its memories and reads them through the new indexes" {
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-upgrade")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let path = "${directory.path()}/etch.db"
+        create_old_store(path, [memory_statements(), version_statements()])?
+
+        let database = open_store(path)?
+        defer bsqlite.Database.close(move database)
+
+        assert read_schema_version(mut database)? == 3
+        assert count_memories(mut database)? == 3
+        assert list_replaced_by(mut database, 2)?.len() == 1
+        assert list_newest_entries(mut database, PROJECT, 10)?.len() == 2
+        assert list_most_used_entries(mut database, PROJECT, 10)?.len() == 1
+        assert titles(find_candidates(mut database, PROJECT, "\"queue\"", 10)?) == ["queue is pgboss"]
     }
 }

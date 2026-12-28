@@ -7,6 +7,10 @@ const CLEANUP_MARKER: str = ".cleaned"
 fn clean_up_after_reply(cleanup: Option<Configuration>, now_in_seconds: i64) needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     let .Some(configuration) = cleanup else { return }
 
+    recover_lost_memories(configuration) catch {
+        std.sys.IoError { kind } => log_error("hook SessionStart: cannot recover memories, file error ${kind}")
+        error => log_error("hook SessionStart: cannot recover memories, database error ${error}")
+    }
     delete_old_journals(configuration, now_in_seconds) catch { std.sys.IoError { kind } => log_error("hook SessionStart: cannot delete old journals ${kind}") }
 }
 
