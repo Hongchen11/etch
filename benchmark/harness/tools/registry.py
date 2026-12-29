@@ -6,6 +6,7 @@ TOOL_MODULES = {
     "engram": "tools.hooked.engram",
     "claude_mem": "tools.hooked.claude_mem",
     "agentmemory": "tools.hooked.agentmemory",
+    "specmem": "tools.hooked.specmem",
     "basic_memory": "tools.servers.basic_memory",
     "mcp_memory": "tools.servers.mcp_memory",
     "memory_service": "tools.servers.memory_service",

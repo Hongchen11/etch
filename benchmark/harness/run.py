@@ -17,7 +17,7 @@ from tools.registry import TOOL_MODULES
 REPOSITORY = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 RESULTS = os.path.join(REPOSITORY, "benchmark", "results")
 # tools are interleaved inside a group, and Etch is in every group as the common reference
-GROUPS = (("etch", "etch_words", "engram", "claude_mem", "mcp_memory", "notes_grep"), ("etch", "agentmemory", "mem0"), ("etch", "basic_memory", "memory_service"))
+GROUPS = (("etch", "etch_words", "engram", "claude_mem", "mcp_memory", "notes_grep"), ("etch", "agentmemory", "mem0"), ("etch", "basic_memory", "memory_service"), ("etch", "specmem"))
 
 
 def build_etch():

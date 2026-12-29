@@ -42,6 +42,8 @@ The pairs were rewritten once, on 28 December 2026. In the first version both si
 
 Run on 28 December 2026 on an AMD Ryzen 5 5600X (12 threads, 16 GB), Ubuntu 24.04. Etch was built at commit 39957b9 (`main` at d82f493 plus the harness), Blood 0.0.23. One run of every tool, every tool quiet by the harness rules. Raw output is in `results/`.
 
+SpecMem 1.0.0 is in the harness; its numbers are pending a quiet run and are not in the tables below.
+
 | Tool | Version | Right memory in top 5 | Put first | New decision first (updated) | Hook per Bash call | Hook per prompt | Search | Tools and instructions | Per search | Memory in use | Installed |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Etch | 0.1.0 | 32/36 | 26/36 | 22/24 | 1.2 ms | 1.4 ms | 2.9 ms | 227 | 274 | 7.6 MB | 19.7 MB |
@@ -94,7 +96,7 @@ Also not measured but real: engram has a terminal UI and sync, claude-mem has a 
 
 ## How each tool was run
 
-- An updated decision uses `replaces` in Etch, the same `topic_key` in engram, `bm_delete` and `bm_write` in Basic Memory, `delete_entities` and `create_entities` in the MCP memory server, `memory_update` with `versioned` in mcp-memory-service and `update` in mem0. claude-mem and agentmemory document no update call, so it is saved again. In grep the old line is removed.
+- An updated decision uses `replaces` in Etch, `--supersedes` in SpecMem, the same `topic_key` in engram, `bm_delete` and `bm_write` in Basic Memory, `delete_entities` and `create_entities` in the MCP memory server, `memory_update` with `versioned` in mcp-memory-service and `update` in mem0. claude-mem and agentmemory document no update call, so it is saved again. In grep the old line is removed.
 - The MCP memory server matches the whole query as one substring, so the harness also searches each word. Its tokens per search count all those calls.
 - mcp-memory-service refuses text it already holds under another project, so the saved again trial uses its own database.
 - mem0 runs with `infer=False` and a local embedder, because its default extraction needs a model.
