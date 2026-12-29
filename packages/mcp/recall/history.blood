@@ -26,9 +26,9 @@ fn describe_version(memory: etch.memory.Memory, older: Vec<etch.memory.Memory>) 
     let title = plain_title(shown_title(memory), memory.draft.kind)
     let agent = etch.memory.agent_name(memory.draft.agent)
 
-    let origin = describe_provenance(memory.created_at_in_seconds, etch.memory.is_automatic(memory.draft.session_id))
+    let origin = describe_provenance(memory.created_at_in_seconds, etch.memory.is_automatic(memory.draft.session_id), agent)
 
-    "#${memory.id} $kind $title ($origin, $agent)"
+    "#${memory.id} $kind $title ($origin)"
 }
 
 // a version stopped being true on the day its replacement was saved

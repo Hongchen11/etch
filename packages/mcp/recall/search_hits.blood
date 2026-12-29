@@ -78,7 +78,7 @@ fn compact_hit(memory: etch.memory.Memory, replaced: Vec<etch.memory.Memory>, ne
 }
 
 fn describe_origin(memory: etch.memory.Memory) -> str {
-    describe_provenance(memory.created_at_in_seconds, etch.memory.is_automatic(memory.draft.session_id))
+    describe_provenance(memory.created_at_in_seconds, etch.memory.is_automatic(memory.draft.session_id), etch.memory.agent_name(memory.draft.agent))
 }
 
 // a cut title still opens its body up to the mark

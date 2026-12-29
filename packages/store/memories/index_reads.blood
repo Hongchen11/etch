@@ -8,6 +8,7 @@ pub struct IndexEntry {
     pub created_at_in_seconds: i64
     pub use_count: u64
     pub is_automatic: bool
+    pub agent: str
 }
 
 pub fn list_newest_entries(mut database: bsqlite.Database, project: str, limit: u64) -> Vec<IndexEntry> needs { std.sys.Fs } fails { bsqlite.Error } {
@@ -46,7 +47,7 @@ pub fn list_most_used_entries(mut database: bsqlite.Database, project: str, limi
 
 fn query_entries(mut database: bsqlite.Database, order: str, condition: str, project: str, limit: u64) -> Vec<IndexEntry> needs { std.sys.Fs } fails { bsqlite.Error } {
     let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), .Int(limit.to_i64())]
-    let rows = database.query_params("SELECT id, kind, title, created_at, use_count, session_id, CASE WHEN kind = 'fix' THEN body ELSE '' END FROM memories WHERE project = ? AND superseded_by IS NULL$condition ORDER BY $order LIMIT ?", parameters.view_of())?
+    let rows = database.query_params("SELECT id, kind, title, created_at, use_count, session_id, CASE WHEN kind = 'fix' THEN body ELSE '' END, agent FROM memories WHERE project = ? AND superseded_by IS NULL$condition ORDER BY $order LIMIT ?", parameters.view_of())?
     let entries: Vec<IndexEntry> = []
 
     for row in 0..rows.len() {
@@ -60,6 +61,7 @@ fn query_entries(mut database: bsqlite.Database, order: str, condition: str, pro
             created_at_in_seconds: integer_at(rows, row, 3),
             use_count: integer_at(rows, row, 4).to_u64(),
             is_automatic: etch.memory.is_automatic(session_id),
+            agent: text_at(rows, row, 7),
         })
     }
 

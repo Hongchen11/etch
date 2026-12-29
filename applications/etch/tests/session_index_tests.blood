@@ -4,7 +4,7 @@ fn rules(first_id: i64, count: i64) -> Vec<etch.store.IndexEntry> {
     let listed: Vec<etch.store.IndexEntry> = []
 
     for number in first_id..first_id + count {
-        listed.push(etch.store.IndexEntry { id: number, kind: .Decision, title: "decision: stripe webhooks of shop number $number are verified with the raw body", created_at_in_seconds: 0, use_count: 0, is_automatic: false })
+        listed.push(etch.store.IndexEntry { id: number, kind: .Decision, title: "decision: stripe webhooks of shop number $number are verified with the raw body", created_at_in_seconds: 0, use_count: 0, is_automatic: false, agent: "codex" })
     }
 
     listed
@@ -14,14 +14,14 @@ fn entries(first_id: i64, count: i64) -> Vec<etch.store.IndexEntry> {
     let listed: Vec<etch.store.IndexEntry> = []
 
     for number in first_id..first_id + count {
-        listed.push(etch.store.IndexEntry { id: number, kind: .Fix, title: "fix: the checkout webhook rejected every signed request from stripe, note $number", created_at_in_seconds: 0, use_count: 0, is_automatic: false })
+        listed.push(etch.store.IndexEntry { id: number, kind: .Fix, title: "fix: the checkout webhook rejected every signed request from stripe, note $number", created_at_in_seconds: 0, use_count: 0, is_automatic: false, agent: "codex" })
     }
 
     listed
 }
 
 fn entry(id: i64, kind: etch.memory.Kind, title: str) -> etch.store.IndexEntry {
-    etch.store.IndexEntry { id: id, kind: kind, title: title.clone(), created_at_in_seconds: 0, use_count: 0, is_automatic: false }
+    etch.store.IndexEntry { id: id, kind: kind, title: title.clone(), created_at_in_seconds: 0, use_count: 0, is_automatic: false, agent: "codex" }
 }
 
 test "the session index never passes its budget and keeps room for recent work" {
@@ -38,7 +38,7 @@ test "rules come before recent work, preferences first" {
 
     let index = format_session_index(listed_rules, [entry(4, .Goal, "Add the Stripe webhook handler")], [], 400)
 
-    assert index.ends_with("Preferences:\n#2 never use floats for money (1970-01-01)\nDecisions:\n#3 use pg-boss for the queue (1970-01-01)\nRecent work:\n#4 Add the Stripe webhook handler (1970-01-01)\n")
+    assert index.ends_with("Preferences:\n#2 never use floats for money (1970-01-01 codex)\nDecisions:\n#3 use pg-boss for the queue (1970-01-01 codex)\nRecent work:\n#4 Add the Stripe webhook handler (1970-01-01 codex)\n")
 }
 
 test "a goal that says nothing without its session is left out" {
@@ -46,7 +46,7 @@ test "a goal that says nothing without its session is left out" {
 
     let index = format_session_index([], work, [], 400)
 
-    assert index.ends_with("Recent work:\n#4 Add a health check endpoint (1970-01-01)\n")
+    assert index.ends_with("Recent work:\n#4 Add a health check endpoint (1970-01-01 codex)\n")
 }
 
 test "near identical titles are listed once, opposite ones both" {
@@ -89,7 +89,7 @@ test "replies follow what each agent reads" {
 }
 
 fn dated_entry(id: i64, title: str, day: i64, is_automatic: bool) -> etch.store.IndexEntry {
-    etch.store.IndexEntry { id: id, kind: .Decision, title: title.clone(), created_at_in_seconds: day * 86_400, use_count: 0, is_automatic: is_automatic }
+    etch.store.IndexEntry { id: id, kind: .Decision, title: title.clone(), created_at_in_seconds: day * 86_400, use_count: 0, is_automatic: is_automatic, agent: "codex" }
 }
 
 test "an automatic memory nobody used for two months leaves the index" {
@@ -97,7 +97,7 @@ test "an automatic memory nobody used for two months leaves the index" {
 
     let index = format_session_index(listed_rules, [], [], 400)
 
-    assert index.ends_with("Decisions:\n#3 cache the feed (1970-04-11)\n#1 payments go through stripe (1970-01-11)\n")
+    assert index.ends_with("Decisions:\n#3 cache the feed (1970-04-11 codex)\n#1 payments go through stripe (1970-01-11 codex)\n")
 }
 
 test "an automatic memory is listed after one saved on purpose a few days earlier" {
@@ -105,11 +105,19 @@ test "an automatic memory is listed after one saved on purpose a few days earlie
 
     let index = format_session_index(listed_rules, [], [], 400)
 
-    assert index.ends_with("Decisions:\n#1 payments go through stripe (1970-01-09)\n#2 queue is pg-boss (1970-01-11 auto)\n")
+    assert index.ends_with("Decisions:\n#1 payments go through stripe (1970-01-09 codex)\n#2 queue is pg-boss (1970-01-11 auto codex)\n")
 }
 
 test "the header tells the agent to check the memories against the code" {
     let index = format_session_index([entry(1, .Decision, "use pg-boss")], [], [], 400)
 
     assert index.starts_with("Etch memory of this project, check it against the code (auto: saved by a rule).")
+}
+
+test "an index line names the agent that saved the memory" {
+    let listed_rules: Vec<etch.store.IndexEntry> = [etch.store.IndexEntry { id: 4, kind: .Decision, title: "queue is pg-boss", created_at_in_seconds: 86_400, use_count: 0, is_automatic: false, agent: "cursor" }]
+
+    let index = format_session_index(listed_rules, [], [], 400)
+
+    assert index.ends_with("Decisions:\n#4 queue is pg-boss (1970-01-02 cursor)\n")
 }

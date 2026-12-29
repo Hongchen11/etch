@@ -12,11 +12,11 @@ pub fn describe_age(age_in_seconds: i64) -> str {
     "${age_in_seconds / SECONDS_PER_DAY}d ago"
 }
 
-// a served memory says how old it is and whether a rule wrote it
-pub fn describe_provenance(time_in_seconds: i64, is_automatic: bool) -> str {
-    if !is_automatic { return describe_day(time_in_seconds) }
+// a served memory says when it was saved, whether a rule wrote it and which agent saved it
+pub fn describe_provenance(time_in_seconds: i64, is_automatic: bool, agent: str) -> str {
+    if !is_automatic { return "${describe_day(time_in_seconds)} $agent" }
 
-    "${describe_day(time_in_seconds)} auto"
+    "${describe_day(time_in_seconds)} auto $agent"
 }
 
 fn describe_day(time_in_seconds: i64) -> str {
