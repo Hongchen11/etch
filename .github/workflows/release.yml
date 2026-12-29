@@ -20,7 +20,7 @@ jobs:
             runner: ubuntu-22.04-arm
             cpu_baseline: ""
           - platform: macos-arm64
-            runner: macos-latest
+            runner: macos-14
             cpu_baseline: ""
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
