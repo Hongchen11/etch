@@ -25,7 +25,9 @@ Shared memory for every agent working on this repository. Read it at the start o
 - 2026-12-28: macOS release runners can stay queued for long. Rerun only the failed jobs, not the whole release.
 - 2026-12-28: The model at `~/.cache/etch-work/meaning-engine/meaning.bin` in the shared agent brief is format v1 and is ignored. Build one with `tools/meaning/build_model.py`.
 - 2026-12-28: End to end, `install.sh` accepts a `file://` `ETCH_DOWNLOAD_URL` but the npm package needs `http://`. Claude Code can be tried without its user config with `--setting-sources "" --settings <file> --mcp-config <file> --strict-mcp-config` and hooks run as `env HOME=<temporary> etch`.
-- 2026-12-28: The release macOS arm64 job runs on `macos-26` (GA arm64 label in the runner-images README). `macos-15` is arm64 but often not picked up. `.agents/skills/**` is marked `linguist-vendored`.
+- 2026-12-28: `.agents/skills/**` is marked `linguist-vendored`.
+- 2026-12-29: The release macOS job runs on `macos-15`. `macos-26` and `macos-latest` got no runner that day, `macos-14` is retired. Check the label against the runner-images README before changing it.
+- 2026-12-29: Branch names cannot hold dots, the lefthook branch check rejects them.
 - 2026-12-28: Goal bodies and `etch_context {id}` are capped at 6 KB (`packages/memory/text/body_cap.blood`). Archived automatic memories are skipped by default search, `etch search --archived` includes them.
 - 2026-12-29: Native Windows is refused with a WSL hint by `install.sh` and `applications/npm/src/release/platform.ts`. Blood 0.0.23 lists Windows x86-64 as experimental (needs MSVC, lld-link, Windows SDK) and could not be verified here, so no Windows release job exists yet.
 - 2026-12-29: SpecMem is SuperagenticAI/specmem on PyPI (`specmem==1.0.0`), a benchmark adapter in `benchmark/harness/tools/hooked/specmem.py`. Its CLI `remember` and MCP `recall` are used. `blood` and `clang` are not installed on the dev machine, so `run.py` cannot build Etch there. An npm package also named `specmem` (hardwicksoftware, pgvector) is a different project and was not benchmarked.

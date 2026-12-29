@@ -53,7 +53,9 @@ Restore the locked skills with `npx skills install`. The `blood` skill is copied
 
 ## Releases
 
-- Push a tag `vX.Y.Z` to start `.github/workflows/release.yml`. Nothing else starts it.
+- Push a tag `vX.Y.Z` to start `.github/workflows/release.yml`. Only a tag publishes.
+- `gh workflow run release.yml` builds and tests every platform without publishing. Run it before tagging.
+- GitHub sometimes gives the macOS job no runner. `release-retry.yml` reruns the failed jobs of a release, up to three times.
 - The workflow builds `etch-linux-x86_64`, `etch-linux-arm64` and `etch-macos-arm64`, runs the tests and a smoke run, then publishes the tarballs, `etch-meaning.bin` and `SHA256SUMS.txt` as one GitHub release.
 - A separate `model` job builds `etch-meaning.bin` once with `uv run tools/meaning/build_model.py --output dist/etch-meaning.bin`. The model is opaque bytes to the release: it is never committed, and its SHA-256 is listed in `SHA256SUMS.txt`. The release needs `tools/meaning/build_model.py` from the meaning search change.
 - Linux x86_64 is built with `BLOOD_CPU=generic` so it runs on older CPUs. Other targets use Blood's default CPU.
