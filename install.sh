@@ -19,6 +19,7 @@ detect_platform() {
         Linux:x86_64) platform="linux-x86_64" ;;
         Linux:aarch64 | Linux:arm64) platform="linux-arm64" ;;
         Darwin:arm64) platform="macos-arm64" ;;
+        MINGW*:* | MSYS*:* | CYGWIN*:*) fail "Etch does not run natively on Windows; run it inside WSL, where the Linux binary works: https://learn.microsoft.com/windows/wsl/install" ;;
         *) fail "unsupported platform $(uname -s) $(uname -m); supported: Linux x86_64, Linux arm64, macOS arm64" ;;
     esac
 }

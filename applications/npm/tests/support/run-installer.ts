@@ -4,11 +4,11 @@ import type { LauncherResult } from "./run-launcher.js";
 
 const INSTALL_SCRIPT = fileURLToPath(new URL("../../../../../../install.sh", import.meta.url));
 
-export function runInstaller(home: string, downloadUrl: string): Promise<LauncherResult> {
+export function runInstaller(home: string, downloadUrl: string, pathPrefix = ""): Promise<LauncherResult> {
     return new Promise((resolve, reject) => {
         const child = spawn("sh", [INSTALL_SCRIPT], {
             detached: true,
-            env: { PATH: process.env.PATH ?? "", HOME: home, ETCH_DOWNLOAD_URL: downloadUrl },
+            env: { PATH: `${pathPrefix}${process.env.PATH ?? ""}`, HOME: home, ETCH_DOWNLOAD_URL: downloadUrl },
         });
         let stdout = "";
         let stderr = "";
