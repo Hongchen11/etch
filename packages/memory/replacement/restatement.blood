@@ -13,6 +13,21 @@ pub fn is_same_fact(old: Draft, new: Draft) -> bool {
     words.len() >= 2 && words == list_meaningful_words(new.title)
 }
 
+// Equal facts share every meaningful word. The verb forms of use and usar share only the prefix "us".
+pub fn restatement_term(title: str) -> Option<str> {
+    if title.len() > LONGEST_COMPARABLE_TITLE_IN_BYTES { return .None }
+    let words = list_meaningful_words(title)
+    if words.len() < 2 { return .None }
+
+    let longest = ""
+    for word in words {
+        if word != "use" && word != "usar" && word.len() > longest.len() { longest = word.clone() }
+    }
+    if longest.is_empty() { return .Some("us") }
+
+    .Some(longest)
+}
+
 fn list_meaningful_words(title: str) -> Vec<str> {
     let empty_words: Vec<str> = ["preference", "decision", "a", "an", "the", "we", "our", "will", "ll", "please", "el", "la", "los", "las", "un", "una", "os"]
     let words: Vec<str> = []

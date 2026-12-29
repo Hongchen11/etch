@@ -83,12 +83,10 @@ fn mark_replaced_memories(mut database: bsqlite.Database, project: str, draft: e
     // a goal is history and replaces nothing
     if draft.kind == .Goal { return }
 
-    let same_kind = " AND kind = '${etch.memory.kind_name(draft.kind)}'"
-    let older = list_newest_written(mut database, project, same_kind, RULE_CANDIDATE_LIMIT)?
-
-    for memory in older {
-        if memory.id == new_id || !etch.memory.is_replaced_by(memory.draft, draft) { continue }
-        set_replacement(mut database, memory.id, new_id)?
+    for id in find_replacement_candidates(mut database, project, draft)? {
+        if id == new_id { continue }
+        let .Some(memory) = read_current_memory(mut database, project, id)? else { continue }
+        if etch.memory.is_replaced_by(memory.draft, draft) { set_replacement(mut database, id, new_id)? }
     }
 }
 

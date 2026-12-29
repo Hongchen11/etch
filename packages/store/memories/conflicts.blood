@@ -10,6 +10,7 @@ pub fn find_possible_conflicts(mut database: bsqlite.Database, project: str, dra
     let _ = listed.insert(written_id)
 
     for id in find_restated_versions(mut database, project, draft, written_id)? {
+        if conflicts.len() >= limit { break }
         if !listed.insert(id) { continue }
         if read_current_memory(mut database, project, id)? is .Some(memory) { conflicts.push(memory) }
     }
@@ -25,11 +26,7 @@ pub fn find_possible_conflicts(mut database: bsqlite.Database, project: str, dra
     }
     if conflicts.len() >= limit { return conflicts }
 
-    for id in find_matching_titles(mut database, draft, mut listed)? {
-        if conflicts.len() >= limit { break }
-        let .Some(memory) = read_current_memory(mut database, project, id)? else { continue }
-        if etch.memory.is_similar_subject(memory.draft, draft) { conflicts.push(move memory) }
-    }
+    append_title_conflicts(mut database, project, draft, mut listed, mut conflicts, limit)?
 
     conflicts
 }
@@ -46,21 +43,6 @@ fn rank_suspects(closeness: Vec<Closeness>, draft: etch.memory.Draft, mut listed
     ranked.sort_by { left, right => order_by_similarity(left, right) }
 
     ranked
-}
-
-fn find_matching_titles(mut database: bsqlite.Database, draft: etch.memory.Draft, mut listed: Set<i64>) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let ids: Vec<i64> = []
-    for term in etch.memory.conflict_terms(draft) {
-        let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text("\"$term\"*")]
-        let rows = database.query_params("SELECT rowid FROM memories_search WHERE title MATCH ?", parameters.view_of())?
-        for row in 0..rows.len() {
-            let id = integer_at(rows, row, 0)
-            if listed.insert(id) { ids.push(id) }
-        }
-    }
-    ids.sort_by { left, right => right.cmp(left) }
-
-    ids
 }
 
 // saying an old version again contradicts whatever replaced it

@@ -27,6 +27,17 @@ test "a newer decision marks the one it replaces" {
     }
 }
 
+test "a one letter subject still gets its new value" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let first = stored(mut store.database, "x is 10")?
+        let second = stored(mut store.database, "x is 20")?
+        assert find_current_version(mut store.database, first)? == second
+    }
+}
+
 test "another project never replaces a memory" {
     provide { std.sys.Host } {
         let store = open_temporary_store()?

@@ -4,6 +4,16 @@ fn change_markers() -> Vec<str> {
     ["replaces", "replaced", "replacing", "instead of", "no longer", "moved to", "moved from", "migrated", "switched", "switch to", "changed", "removed", "dropped", "deprecated", "(was ", "ya no", "en vez de", "en lugar de", "cambiamos", "migramos", "reemplaza"]
 }
 
+pub fn replacement_terms(draft: Draft) -> Option<Vec<str>> {
+    if draft.kind == .Fix { return .Some(subject_terms(draft.title)) }
+    if read_stated_value(draft.title) is .Some(stated) && subject_terms(stated.subject).is_empty() { return .None }
+
+    let terms = conflict_terms(draft)
+    if restatement_term(draft.title) is .Some(term) && !terms.contains(term) { terms.push(move term) }
+
+    .Some(terms)
+}
+
 pub fn is_replaced_by(old: Draft, new: Draft) -> bool {
     if old.kind != new.kind || (old.title == new.title && old.body == new.body) { return false }
 

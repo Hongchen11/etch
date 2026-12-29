@@ -1,0 +1,55 @@
+namespace etch.store
+
+const FIRST_TITLE_MATCHES: u64 = 16
+
+fn append_title_conflicts(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft, mut listed: Set<i64>, mut conflicts: Vec<etch.memory.Memory>, limit: u64) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let terms = etch.memory.conflict_terms(draft)
+    let windows: Vec<Option<u64>> = [.Some(FIRST_TITLE_MATCHES), .None]
+    for window in windows {
+        let ids = find_matching_titles(mut database, terms, window)?
+        for id in ids {
+            if !listed.insert(id) { continue }
+            let .Some(memory) = read_current_memory(mut database, project, id)? else { continue }
+            if etch.memory.is_similar_subject(memory.draft, draft) { conflicts.push(move memory) }
+            if conflicts.len() >= limit { return }
+        }
+        if ids.len() < FIRST_TITLE_MATCHES { return }
+    }
+}
+
+fn find_matching_titles(mut database: bsqlite.Database, terms: Vec<str>, limit: Option<u64>) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let sql = "SELECT rowid FROM memories_search WHERE title MATCH ?"
+    if limit is .Some(count) { sql.push(" ORDER BY rowid DESC LIMIT $count") }
+
+    let listed: Set<i64> = Set.new()
+    let ids: Vec<i64> = []
+    for term in terms {
+        let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text("\"$term\"*")]
+        let rows = database.query_params(sql, parameters.view_of())?
+        for row in 0..rows.len() {
+            let id = integer_at(rows, row, 0)
+            if listed.insert(id) { ids.push(id) }
+        }
+    }
+    ids.sort_by { left, right => right.cmp(left) }
+
+    // Only the newest N across the union are certain when each term returned at most N.
+    if limit is .Some(count) && ids.len() > count { return ids.slice(0, count) }
+
+    ids
+}
+
+fn find_replacement_candidates(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    if etch.memory.replacement_terms(draft) is .Some(terms) {
+        return find_matching_titles(mut database, terms, .None)?
+    }
+
+    let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text(project), bsqlite.OwnedVal.text(etch.memory.kind_name(draft.kind))]
+    let rows = database.query_params("SELECT id FROM memories WHERE project = ? AND kind = ? AND superseded_by IS NULL", parameters.view_of())?
+    let ids: Vec<i64> = []
+    for row in 0..rows.len() {
+        ids.push(integer_at(rows, row, 0))
+    }
+
+    ids
+}

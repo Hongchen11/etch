@@ -4,18 +4,28 @@ fn stored(mut database: bsqlite.Database, title: str) -> i64 needs { std.sys.Clo
     save_written_memory(mut database, PROJECT, decision(title, title), .None, 10)?.id
 }
 
-test "words and meaning find current rules behind 600 newer decisions" {
+test "saves and conflict suggestions find current rules behind 600 newer decisions" {
     provide { std.sys.Host } {
         let store = open_temporary_store()?
         defer close_temporary_store(move store)
 
         let hosting = stored(mut store.database, "RDS hosts the primary database")?
         let postgres = stored(mut store.database, "database is PostgreSQL")?
+        let port = stored(mut store.database, "port is 3000")?
+        let _ = stored(mut store.database, "use Redis for the cache")?
+        let scored: Vec<Closeness> = []
         execute(mut store.database, "BEGIN IMMEDIATE")?
         for number in 0..600 {
             let _ = insert_row(mut store.database, PROJECT, decision("use queue $number", "PostgreSQL"), 20)?
+            scored.push(Closeness { id: store.database.last_insert_rowid(), similarity: 0.1 })
         }
         execute(mut store.database, "COMMIT")?
+
+        let restated = decision("we use Redis for the cache", "fast")
+        assert !keep_distilled_draft(mut store.database, PROJECT, restated, 30)?
+
+        let changed = stored(mut store.database, "port is 4000")?
+        assert find_current_version(mut store.database, port)? == changed
 
         let draft = decision("we no longer use PostgreSQL, we use MySQL", "MySQL")
         let written = save_written_memory(mut store.database, PROJECT, draft, .None, 30)?
@@ -29,6 +39,9 @@ test "words and meaning find current rules behind 600 newer decisions" {
         closeness.push(Closeness { id: postgres, similarity: 0.19 })
         let measured = find_possible_conflicts(mut store.database, PROJECT, draft, written.id, closeness, 3)?
         assert titles(measured) == ["RDS hosts the primary database"]
+
+        let filtered = find_possible_conflicts(mut store.database, PROJECT, decision("queue PostgreSQL", ""), written.id, scored, 1)?
+        assert titles(filtered) == ["database is PostgreSQL"]
     }
 }
 
