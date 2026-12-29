@@ -2,9 +2,9 @@ namespace etch.mcp
 
 // the agent pays for both texts in every session, a test keeps them short
 pub fn server_instructions() -> str {
-    "Etch is this project's memory, shared between agents. Search it before debugging or choosing. Save unasked any settled decision, preference or non-obvious fix, even a one-line remark, and use replaces when it changes. Don't save what code or git shows, one-off requests, guesses or secrets."
+    "Etch is this project's memory, shared by all agents. Search it before debugging or choosing. Save unasked each settled decision, preference or non-obvious fix, even a one-line remark. Save only confirmed things, not guesses. On change, save with replaces: its old id. Don't save what code shows, one-off requests or secrets."
 }
 
 pub fn tool_definitions() -> str {
-    r#"[{"name":"etch_search","description":"Search memory.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}},{"name":"etch_save","description":"Save a memory. The title states the current value.","inputSchema":{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string","description":"why"},"kind":{"enum":["goal","fix","preference","decision"]},"replaces":{"type":"integer","description":"outdated id"},"id":{"type":"integer"}}}},{"name":"etch_context","description":"id: whole memory and its history. No id: newest. … means cut.","inputSchema":{"type":"object","properties":{"id":{"type":"integer"}}}}]"#
+    r#"[{"name":"etch_search","description":"Search memory.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}},{"name":"etch_save","description":"Save a settled decision, preference or fix. Title states the current value.","inputSchema":{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string","description":"why"},"kind":{"enum":["goal","fix","preference","decision"]},"replaces":{"type":"integer","description":"outdated id"},"id":{"type":"integer"}}}},{"name":"etch_context","description":"id: whole memory and its history. No id: newest. … means cut.","inputSchema":{"type":"object","properties":{"id":{"type":"integer"}}}}]"#
 }

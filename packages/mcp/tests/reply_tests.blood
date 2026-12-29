@@ -44,7 +44,7 @@ test "instructions and tool definitions stay under 260 tokens" {
 }
 
 test "initialize sends the instructions" {
-    assert render_initialized("0", "2025-06-18", "0.1.0").contains("\"instructions\":\"Etch is this project's memory")
+    assert render_initialized("0", "2025-06-18", "0.1.0").contains("\"instructions\":\"Etch is this project's memory, shared by all agents")
 }
 
 test "a client is recognised by its name" {
