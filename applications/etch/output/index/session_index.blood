@@ -5,7 +5,7 @@ const BYTES_PER_TOKEN: u64 = 3
 const WORK_SHARE_IN_PERCENT: u64 = 25
 const MOST_WORK_LINES: u64 = 5
 
-const INDEX_HEADER: str = "Etch memory of this project, check it against the code (auto: saved by a rule). etch_context {id} reads one, etch_search finds more.\n"
+const INDEX_HEADER: str = "Etch memory of this project, check it against the code (auto: saved by a rule). Save confirmed choices with etch_save when settled. etch_context {id} reads one, etch_search finds more.\n"
 const PREFERENCES_HEADING: str = "Preferences:\n"
 const DECISIONS_HEADING: str = "Decisions:\n"
 const WORK_HEADING: str = "Recent work:\n"
