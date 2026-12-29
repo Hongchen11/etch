@@ -22,6 +22,8 @@ curl -fsSL https://raw.githubusercontent.com/francogalfre/etch/main/install.sh |
 
 Check it with `etch doctor` and remove it with `etch uninstall`.
 
+On Windows, install and run Etch inside [WSL](https://learn.microsoft.com/windows/wsl/install). Native Windows is not supported.
+
 ## Why another memory
 
 The memories people use today are either heavy or forgetful. claude-mem records everything, but it keeps a worker running and can send every tool call to a second model. engram is a light binary, but it only remembers what the agent decides to save. Etch records every session and stays a single binary with no daemon.

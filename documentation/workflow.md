@@ -44,6 +44,7 @@ blood pkg fetch
 - `install.sh` downloads the release, checks its SHA-256 and installs `~/.etch/bin/etch` and, when the release has one, the meaning model.
 - It adds `export PATH="$HOME/.etch/bin:$PATH"` once to `~/.zshrc`, `~/.bashrc` or fish's `config.fish`, found by `$SHELL`. `ETCH_NO_MODIFY_PATH=1` skips that and prints the line instead.
 - When a terminal is available, even under `curl ... | sh`, it runs `etch init` from `/dev/tty`, which lists the agents found and accepts `n` for none. Without a terminal it prints `etch init` to run later.
+- Windows is not supported natively: `install.sh` and the npm launcher stop with a line that says to use WSL. Inside WSL, run the Linux install (`curl ... | sh` or `npx etch-memory init`) and use the agents installed in WSL.
 - `ETCH_DOWNLOAD_URL` replaces the release folder, for local tests: a folder with the tarball, `etch-meaning.bin` and `SHA256SUMS.txt`.
 
 ## Skills
