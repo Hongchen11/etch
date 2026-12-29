@@ -5,6 +5,21 @@ const SAME_WORDS_SIMILARITY: f64 = 0.25
 const CHANGED_SUBJECT_SIMILARITY: f64 = 0.2
 const SAME_SUBJECT_SIMILARITY: f64 = 0.36
 
+pub fn conflict_terms(draft: Draft) -> Vec<str> {
+    let terms = subject_terms(draft.title)
+    for name in list_dropped_names(std.text.lower("${draft.title}\n${draft.body}")) {
+        if !terms.contains(name) { terms.push(name.clone()) }
+    }
+
+    terms
+}
+
+pub fn minimum_conflict_similarity(draft: Draft) -> f64 {
+    if mentions_a_change(draft) { return CHANGED_SUBJECT_SIMILARITY }
+
+    SAME_WORDS_SIMILARITY
+}
+
 // only asks the agent to look, closeness of meaning never hides a memory
 pub fn may_be_outdated(old: Draft, new: Draft, similarity: f64) -> bool {
     if !is_rule(old.kind) || !is_rule(new.kind) || names_other_items(old.title, new.title) { return false }

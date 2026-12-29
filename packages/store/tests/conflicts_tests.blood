@@ -4,6 +4,79 @@ fn stored(mut database: bsqlite.Database, title: str) -> i64 needs { std.sys.Clo
     save_written_memory(mut database, PROJECT, decision(title, title), .None, 10)?.id
 }
 
+test "words and meaning find current rules behind 600 newer decisions" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let hosting = stored(mut store.database, "RDS hosts the primary database")?
+        let postgres = stored(mut store.database, "database is PostgreSQL")?
+        execute(mut store.database, "BEGIN IMMEDIATE")?
+        for number in 0..600 {
+            let _ = insert_row(mut store.database, PROJECT, decision("use queue $number", "PostgreSQL"), 20)?
+        }
+        execute(mut store.database, "COMMIT")?
+
+        let draft = decision("we no longer use PostgreSQL, we use MySQL", "MySQL")
+        let written = save_written_memory(mut store.database, PROJECT, draft, .None, 30)?
+        let words = find_possible_conflicts(mut store.database, PROJECT, draft, written.id, [], 3)?
+        assert titles(words) == ["database is PostgreSQL"]
+
+        let closeness: Vec<Closeness> = [Closeness { id: hosting, similarity: 0.2 }]
+        let both = find_possible_conflicts(mut store.database, PROJECT, draft, written.id, closeness, 3)?
+        assert titles(both) == ["RDS hosts the primary database", "database is PostgreSQL"]
+
+        closeness.push(Closeness { id: postgres, similarity: 0.19 })
+        let measured = find_possible_conflicts(mut store.database, PROJECT, draft, written.id, closeness, 3)?
+        assert titles(measured) == ["RDS hosts the primary database"]
+    }
+}
+
+test "a choice dropped in the body finds only current rules of this project" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let previous = stored(mut store.database, "PostgreSQL stores orders")?
+        let current = stored(mut store.database, "database is PostgreSQL")?
+        supersede_memory(mut store.database, previous, current)?
+        let other = save_written_memory(mut store.database, "/code/other", decision("database is PostgreSQL", ""), .None, 10)?
+        let task = save_written_memory(mut store.database, PROJECT, goal("install PostgreSQL", "s1"), .None, 10)?
+
+        let draft = decision("Switch to MySQL", "MySQL instead of PostgreSQL")
+        let written = save_written_memory(mut store.database, PROJECT, draft, .None, 20)?
+        let found = find_possible_conflicts(mut store.database, PROJECT, draft, written.id, [], 3)?
+        assert found.len() == 1
+        assert found[0].id == current
+
+        let closeness: Vec<Closeness> = [Closeness { id: current, similarity: 0.4 }]
+        for id in [previous, other.id, task.id, written.id] {
+            closeness.push(Closeness { id: id, similarity: 0.9 })
+        }
+        let measured = find_possible_conflicts(mut store.database, PROJECT, draft, written.id, closeness, 3)?
+        assert measured.len() == 1
+        assert measured[0].id == current
+    }
+}
+
+test "equal similarities and unmeasured matches each put newer rules first" {
+    provide { std.sys.Host } {
+        let store = open_temporary_store()?
+        defer close_temporary_store(move store)
+
+        let older = stored(mut store.database, "SQS handles retries")?
+        let newer = stored(mut store.database, "RabbitMQ handles failures")?
+        let _ = stored(mut store.database, "queue workers process mail")?
+        let _ = stored(mut store.database, "worker pools")?
+        let draft = decision("worker queue", "jobs")
+        let written = save_written_memory(mut store.database, PROJECT, draft, .None, 20)?
+        let closeness: Vec<Closeness> = [Closeness { id: older, similarity: 0.4 }, Closeness { id: newer, similarity: 0.4 }]
+
+        let found = find_possible_conflicts(mut store.database, PROJECT, draft, written.id, closeness, 4)?
+        assert titles(found) == ["RabbitMQ handles failures", "SQS handles retries", "worker pools", "queue workers process mail"]
+    }
+}
+
 test "meaning names at most the closest candidates, closest first" {
     provide { std.sys.Host } {
         let store = open_temporary_store()?
