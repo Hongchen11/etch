@@ -3,17 +3,17 @@ Package {
     version: "0.2.0"
     src: "."
     entry: "etch.main"
-    caps: [.Clock, .Env, .Fs, .Process, .Stdio]
+    caps: [.Clock, .Env, .Fs, .Process, .Random, .Stdio]
     deps: [
         Dep { name: "etch.memory", caps: [] }
         Dep { name: "etch.meaning", caps: [] }
-        Dep { name: "etch.import", caps: [.Clock, .Fs, .Stdio] }
+        Dep { name: "etch.import", caps: [.Clock, .Fs, .Random, .Stdio] }
         Dep { name: "etch.capture", caps: [] }
         Dep { name: "etch.search", caps: [] }
         Dep { name: "etch.mcp", caps: [] }
         Dep { name: "etch.setup", caps: [] }
         Dep { name: "etch.review", caps: [] }
-        Dep { name: "etch.store", caps: [.Clock, .Fs, .Stdio] }
-        Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Stdio] }
+        Dep { name: "etch.store", caps: [.Clock, .Fs, .Random, .Stdio] }
+        Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Random, .Stdio] }
     ]
 }
