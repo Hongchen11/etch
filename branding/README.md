@@ -35,7 +35,7 @@ All four are on Google Fonts.
 
 ## Banner
 
-`banner/banner.svg` opens the README: the mark and the wordmark on Night, with a blood red light rising from the bottom edge. The text is drawn as paths, so it looks the same on GitHub without the fonts installed.
+`banner/banner.svg` opens the README: the mark and the wordmark on Night, with a blood red light rising from the bottom edge. The text is drawn as paths, so it looks the same on GitHub without the fonts installed. `banner/banner.png` is the same banner rendered at 2x for the npm README, which cannot show an SVG from GitHub.
 
 ## Artwork
 
