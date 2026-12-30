@@ -52,6 +52,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check version consistency
+        run: |
+          npm_version=$(node -p "require('./applications/npm/package.json').version")
+          cli_version=$(sed -n 's/.*"\([0-9][0-9.]*\)".*//p' applications/etch/commands/help/version.blood | head -1)
+          echo "npm package version: $npm_version"
+          echo "CLI version: $cli_version"
+          if [ "$npm_version" != "$cli_version" ]; then
+            echo "::error::Version mismatch: applications/npm/package.json is $npm_version but version.blood is $cli_version"
+            exit 1
+          fi
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
