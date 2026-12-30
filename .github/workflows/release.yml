@@ -54,6 +54,13 @@ jobs:
           echo "$BLOOD_CC is clang $major"
           test "$major" -ge 16
       - run: blood pkg fetch
+      - name: set the version from the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sed -i.bak "s/VERSION: str = \"[^\"]*\"/VERSION: str = \"$version\"/" applications/etch/commands/help/version.blood
+          sed -i.bak "s/^\( *version: \)\"[^\"]*\"/\1\"$version\"/" applications/etch/package.blood
+          rm applications/etch/commands/help/version.blood.bak applications/etch/package.blood.bak
       - run: blood test
       - name: build etch
         env:
@@ -65,6 +72,12 @@ jobs:
         run: |
           build/etch > smoke.txt
           grep -q '^Usage: etch' smoke.txt
+          if [ "${GITHUB_REF#refs/tags/v}" != "$GITHUB_REF" ]; then
+            expected="etch ${GITHUB_REF_NAME#v}"
+            actual=$(build/etch --version)
+            echo "$actual"
+            test "$actual" = "$expected"
+          fi
       - name: package
         run: tar -czf "etch-${{ matrix.platform }}.tar.gz" -C build etch
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -133,10 +146,8 @@ jobs:
             echo "::notice::NPM_TOKEN secret is not set, etch-memory was not published to npm"
             exit 0
           fi
-          package_version=$(node -p "require('./applications/npm/package.json').version")
-          if [ "v$package_version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match applications/npm/package.json version $package_version"
-            exit 1
+          if [ "${GITHUB_REF#refs/tags/v}" != "$GITHUB_REF" ]; then
+            (cd applications/npm && npm pkg set version="${GITHUB_REF_NAME#v}")
           fi
           printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$RUNNER_TEMP/npmrc"
           cd applications/npm
