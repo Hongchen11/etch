@@ -2,17 +2,17 @@ import http, { type IncomingMessage } from "node:http";
 import https from "node:https";
 
 const MAXIMUM_REDIRECTS = 5;
-const DOWNLOAD_TIMEOUT_MS = 30000;
+const DOWNLOAD_TIMEOUT_IN_MILLISECONDS = 30000;
 const HTTP_OK = 200;
 
-export async function fetchBuffer(url: string, redirectsLeft = MAXIMUM_REDIRECTS, timeoutMs = DOWNLOAD_TIMEOUT_MS): Promise<Buffer> {
-    const response = await openResponse(url, timeoutMs);
+export async function fetchBuffer(url: string, redirectsLeft = MAXIMUM_REDIRECTS, timeoutInMilliseconds = DOWNLOAD_TIMEOUT_IN_MILLISECONDS): Promise<Buffer> {
+    const response = await openResponse(url, timeoutInMilliseconds);
     const location = redirectLocation(response);
 
     if (location !== undefined) {
         response.resume();
 
-        return fetchBuffer(redirectTarget(url, location, redirectsLeft), redirectsLeft - 1, timeoutMs);
+        return fetchBuffer(redirectTarget(url, location, redirectsLeft), redirectsLeft - 1, timeoutInMilliseconds);
     }
     if (response.statusCode !== HTTP_OK) {
         response.resume();
@@ -23,12 +23,20 @@ export async function fetchBuffer(url: string, redirectsLeft = MAXIMUM_REDIRECTS
     return readBody(response);
 }
 
-function openResponse(url: string, timeoutMs: number): Promise<IncomingMessage> {
+function openResponse(url: string, timeoutInMilliseconds: number): Promise<IncomingMessage> {
     return new Promise((resolve, reject) => {
-        const request = url.startsWith("https:") ? https.get(url, resolve) : http.get(url, resolve);
+        let openedResponse: IncomingMessage | undefined;
+        const keepResponse = (response: IncomingMessage) => {
+            openedResponse = response;
+            resolve(response);
+        };
+        const request = url.startsWith("https:") ? https.get(url, keepResponse) : http.get(url, keepResponse);
 
-        request.setTimeout(timeoutMs, () => {
-            request.destroy(new Error(`download from ${url} timed out after ${timeoutMs}ms`));
+        request.setTimeout(timeoutInMilliseconds, () => {
+            const timeoutError = new Error(`download from ${url} timed out after ${timeoutInMilliseconds}ms`);
+
+            openedResponse?.destroy(timeoutError);
+            request.destroy(timeoutError);
         });
         request.on("error", reject);
     });
