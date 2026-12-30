@@ -111,7 +111,14 @@ print_path_hint() {
 add_to_shell_profile() {
     case "$(basename "${SHELL:-}")" in
         zsh) profile="$HOME/.zshrc"; line='export PATH="$HOME/.etch/bin:$PATH"' ;;
-        bash) profile="$HOME/.bashrc"; line='export PATH="$HOME/.etch/bin:$PATH"' ;;
+        bash)
+            if [ "${platform#macos}" != "$platform" ]; then
+                profile="$HOME/.bash_profile"
+            else
+                profile="$HOME/.bashrc"
+            fi
+            line='export PATH="$HOME/.etch/bin:$PATH"'
+            ;;
         fish) profile="$HOME/.config/fish/config.fish"; line='fish_add_path "$HOME/.etch/bin"' ;;
         *) print_path_hint; return ;;
     esac
