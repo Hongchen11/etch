@@ -59,7 +59,7 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           sed -i.bak "s/VERSION: str = \"[^\"]*\"/VERSION: str = \"$version\"/" applications/etch/commands/help/version.blood
-          sed -i.bak "s/\( *version: \)\"[^\"]*\"/\1\"$version\"/" applications/etch/package.blood
+          sed -i.bak "s/^\( *version: \)\"[^\"]*\"/\1\"$version\"/" applications/etch/package.blood
           rm applications/etch/commands/help/version.blood.bak applications/etch/package.blood.bak
       - run: blood test
       - name: build etch
@@ -147,7 +147,7 @@ jobs:
             exit 0
           fi
           if [ "${GITHUB_REF#refs/tags/v}" != "$GITHUB_REF" ]; then
-            (cd applications/npm && npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version)
+            (cd applications/npm && npm pkg set version="${GITHUB_REF_NAME#v}")
           fi
           printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$RUNNER_TEMP/npmrc"
           cd applications/npm
