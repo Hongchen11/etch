@@ -13,6 +13,46 @@ pub fn is_same_fact(old: Draft, new: Draft) -> bool {
     words.len() >= 2 && words == list_meaningful_words(new.title)
 }
 
+// the verb forms of use and usar share only the prefix "us"
+pub fn restatement_terms(title: str) -> Vec<str> {
+    if title.len() > LONGEST_COMPARABLE_TITLE_IN_BYTES { return [] }
+    let words = list_meaningful_words(title)
+    if words.len() < 2 { return [] }
+
+    let terms: Vec<str> = []
+    let searchable: Vec<str> = []
+    for word in words {
+        let term = word.clone()
+        if term == "use" || term == "usar" { term = "us" }
+        if has_ascii_byte(term) { searchable.push(term.clone()) }
+        terms.push(move term)
+    }
+    if searchable.is_empty() { return terms }
+
+    searchable
+}
+
+pub fn restatement_term(title: str) -> Option<str> {
+    let terms = restatement_terms(title)
+    if terms.is_empty() { return .None }
+
+    let longest = "us"
+    for term in terms {
+        if longest == "us" || (term != "us" && term.len() > longest.len()) { longest = term.clone() }
+    }
+
+    .Some(longest)
+}
+
+// the title index finds no token in a word made only of symbols
+fn has_ascii_byte(word: str) -> bool {
+    for position in 0..word.len() {
+        if word.byte(position) < 0x80 { return true }
+    }
+
+    false
+}
+
 fn list_meaningful_words(title: str) -> Vec<str> {
     let empty_words: Vec<str> = ["preference", "decision", "a", "an", "the", "we", "our", "will", "ll", "please", "el", "la", "los", "las", "un", "una", "os"]
     let words: Vec<str> = []
