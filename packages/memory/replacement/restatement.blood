@@ -13,7 +13,7 @@ pub fn is_same_fact(old: Draft, new: Draft) -> bool {
     words.len() >= 2 && words == list_meaningful_words(new.title)
 }
 
-// Equal facts share every meaningful word. The verb forms of use and usar share only the prefix "us".
+// the verb forms of use and usar share only the prefix "us"
 pub fn restatement_term(title: str) -> Option<str> {
     if title.len() > LONGEST_COMPARABLE_TITLE_IN_BYTES { return .None }
     let words = list_meaningful_words(title)

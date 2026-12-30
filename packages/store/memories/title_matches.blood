@@ -18,14 +18,14 @@ fn append_title_conflicts(mut database: bsqlite.Database, project: str, draft: e
 }
 
 fn find_matching_titles(mut database: bsqlite.Database, terms: Vec<str>, limit: Option<u64>) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
-    let sql = "SELECT rowid FROM memories_search WHERE title MATCH ?"
-    if limit is .Some(count) { sql.push(" ORDER BY rowid DESC LIMIT $count") }
+    let query = "SELECT rowid FROM memories_search WHERE title MATCH ?"
+    if limit is .Some(count) { query.push(" ORDER BY rowid DESC LIMIT $count") }
 
     let listed: Set<i64> = Set.new()
     let ids: Vec<i64> = []
     for term in terms {
         let parameters: Vec<bsqlite.OwnedVal> = [bsqlite.OwnedVal.text("\"$term\"*")]
-        let rows = database.query_params(sql, parameters.view_of())?
+        let rows = database.query_params(query, parameters.view_of())?
         for row in 0..rows.len() {
             let id = integer_at(rows, row, 0)
             if listed.insert(id) { ids.push(id) }
