@@ -39,6 +39,28 @@ fn find_matching_titles(mut database: bsqlite.Database, terms: Vec<str>, limit: 
     ids
 }
 
+fn find_titles_with_every_term(mut database: bsqlite.Database, terms: Vec<str>) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
+    if terms.is_empty() { return [] }
+
+    let ids = find_matching_titles(mut database, [terms[0].clone()], .None)?
+    for position in 1..terms.len() {
+        if ids.is_empty() { break }
+
+        let found: Set<i64> = Set.new()
+        for id in find_matching_titles(mut database, [terms[position].clone()], .None)? {
+            let _ = found.insert(id)
+        }
+
+        let shared: Vec<i64> = []
+        for id in ids {
+            if found.contains(id) { shared.push(id) }
+        }
+        ids = move shared
+    }
+
+    ids
+}
+
 fn find_replacement_candidates(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft) -> Vec<i64> needs { std.sys.Fs } fails { bsqlite.Error } {
     if etch.memory.replacement_terms(draft) is .Some(terms) {
         return find_matching_titles(mut database, terms, .None)?

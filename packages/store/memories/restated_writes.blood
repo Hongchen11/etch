@@ -4,8 +4,8 @@ namespace etch.store
 fn states_stored_fact(mut database: bsqlite.Database, project: str, draft: etch.memory.Draft) -> bool needs { std.sys.Fs } fails { bsqlite.Error } {
     if draft.kind != .Preference && draft.kind != .Decision { return false }
 
-    let .Some(term) = etch.memory.restatement_term(draft.title) else { return false }
-    for id in find_matching_titles(mut database, [term], .None)? {
+    let terms = etch.memory.restatement_terms(draft.title)
+    for id in find_titles_with_every_term(mut database, terms)? {
         let .Some(memory) = read_current_memory(mut database, project, id)? else { continue }
         if memory.draft.title != draft.title && etch.memory.is_same_fact(memory.draft, draft) { return true }
     }
