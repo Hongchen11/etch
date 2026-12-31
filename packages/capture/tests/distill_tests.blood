@@ -73,3 +73,8 @@ test "a goal whose last command passed is not marked" {
 
     assert distill_session_events(events)[0].title == "Make the tests pass"
 }
+
+test "rules after a login page heading are kept" {
+  let drafts = preferences_from_prompt("For the login page:\nAlways validate the email format.")
+  assert count_of_kind(drafts, .Preference) == 1
+}
