@@ -75,6 +75,6 @@ test "a goal whose last command passed is not marked" {
 }
 
 test "rules after a login page heading are kept" {
-  let drafts = distill_session_events([event_of(.Prompt, "For the login page:\nAlways validate the email format."])
+  let drafts = distill_session_events([event_of(.Prompt, "For the login page:\nAlways validate the email format."]))
   assert count_of_kind(drafts, .Preference) == 1
 }
