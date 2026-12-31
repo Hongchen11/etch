@@ -36,7 +36,11 @@ fn is_lasting_rule(sentence: str) -> bool {
 }
 
 fn quotes_someone(lowered: str) -> bool {
-    contains_any(lowered, [" says", " said", " dice", " dijo", " say ", " diz ", " disse"])
+    if contains_any(lowered, [" says", " said", " dice", " dijo", " diz ", " disse"]) { return true }
+    // "say" reports someone only with a subject; after a modal or a universal
+    // it is the rule's own verb, as in "texts must never say sorry".
+    let own_verb: Vec<str> = [" never say ", " always say ", " must say ", " should say ", " please say ", " don't say ", " do not say "]
+    lowered.contains(" say ") && !contains_any(lowered, own_verb)
 }
 
 // the goal leaves out the rules that are already stored as preferences
