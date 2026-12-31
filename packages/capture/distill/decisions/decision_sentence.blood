@@ -68,7 +68,7 @@ fn is_log_line(lowered: str) -> bool {
     let line: str = lowered.trim().clone()
 
     for level in levels {
-        if line.starts_with("$level:") || line.starts_with("$level ") || (level == "[" && line.starts_with(level)) { return true }
+        if line.starts_with("$level:") || (level == "[" && line.starts_with(level)) { return true }
     }
 
     false
