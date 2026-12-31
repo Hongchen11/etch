@@ -63,7 +63,7 @@ test "a repeated prompt yields one memory per title" {
 }
 
 test "never mind is not a standing preference" {
-  let drafts = distill_session_events([event_of(.Prompt, "Never mind that.")])
+  let drafts = distill_session_events([event_of(.Prompt, "Never mind that.")]))
   assert count_of_kind(drafts, .Preference) == 0
 }
 
