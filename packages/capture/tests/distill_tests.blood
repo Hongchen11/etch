@@ -73,3 +73,9 @@ test "a goal whose last command passed is not marked" {
 
     assert distill_session_events(events)[0].title == "Make the tests pass"
 }
+
+test "a rule about error messages is not pasted output" {
+    let drafts = distill_session_events([event_of(.Prompt, "Error messages must always be in English. Never log passwords.")])
+    assert count_of_kind(drafts, .Preference) == 1
+    assert titles_of_kind(drafts, .Preference)[0].contains("Never log passwords.")
+}
