@@ -62,6 +62,12 @@ test "a repeated prompt yields one memory per title" {
     assert count_of_kind(distill_session_events(events), .Preference) == 1
 }
 
+test "never mind is not a standing preference" {
+  let drafts = preferences_from_prompt("Never mind that.")
+  assert count_of_kind(drafts, .Preference) == 0
+}
+}
+
 test "a goal whose last command failed is marked unverified" {
     let events: Vec<etch.memory.Event> = [event_of(.Prompt, "Make the tests pass"), event_of(.FileChange, "/code/shop/a.ts"), event_of(.FailedCommand, "pnpm test\nError: 2 failed"), event_of(.Command, "grep -n total a.ts"), event_of(.Answer, "All tests pass.")]
 
