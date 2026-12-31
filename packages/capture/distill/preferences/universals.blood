@@ -20,7 +20,7 @@ fn reports_an_event(tokens: Vec<str>, position: u64) -> bool {
     let irregular_pasts: Vec<str> = ["got", "had", "saw", "was", "vi", "fue", "fui", "había", "tinha"]
     let first = tokens.get_cloned(0) ?? ""
 
-    next == "me" || irregular_pasts.contains(next) || is_past_verb(next) || subjects.contains(first) |(| tokens[position] == "never" && next.starts_with("mind"))
+    next == "me" || irregular_pasts.contains(next) || is_past_verb(next) || subjects.contains(first) |(|  tokens[position] == "never" && next.starts_with("mind"))
 }
 
 fn is_past_verb(word: str) -> bool {
