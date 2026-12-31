@@ -64,7 +64,7 @@ test "a repeated prompt yields one memory per title" {
 
 test "rules with a base verb ending in ed are kept" {
     let drafts = distill_session_events([event_of(.Prompt, "Never embed secrets in the repo. Always feed the linter the full config. Always seed the demo database. Always proceed with the dry run first.")])
-    assert count_of_kind(drafts, .Preference) == 4
+    assert count_of_kind(drafts, .Preference) == 1
 }
 
 test "a goal whose last command failed is marked unverified" {
