@@ -7,11 +7,16 @@ fn applies_always(words: str) -> bool {
 
     for position in 0..tokens.len() {
         if !universals.contains(tokens[position]) { continue }
+        if dismisses_with_never_mind(tokens, position) { continue }
         if reports_an_event(tokens, position) { continue }
         if opens_clause(tokens, position) || names_an_obligation(tokens, position) || states_a_manner(tokens, position) { return true }
     }
 
     false
+}
+
+fn dismisses_with_never_mind(tokens: Vec<str>, position: u64) -> bool {
+    tokens[position] == "never" && (tokens.get_cloned(position + 1) ?? "") == "mind"
 }
 
 fn reports_an_event(tokens: Vec<str>, position: u64) -> bool {
