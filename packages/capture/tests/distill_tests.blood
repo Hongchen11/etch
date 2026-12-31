@@ -60,6 +60,12 @@ test "a repeated prompt yields one memory per title" {
     let events: Vec<etch.memory.Event> = [event_of(.Prompt, "always use pnpm here"), event_of(.Prompt, "always use pnpm here")]
 
     assert count_of_kind(distill_session_events(events), .Preference) == 1
+
+test "rules with a base verb ending in ed are kept" {
+    let drafts = distill_session_events([event_of(.Prompt, "Never embed secrets in the repo. Always feed the linter the full config. Always seed the demo database. Always proceed with the dry run first.")])
+    assert count_of_kind(drafts, .Preference) == 4
+}
+
 }
 
 test "a goal whose last command failed is marked unverified" {
