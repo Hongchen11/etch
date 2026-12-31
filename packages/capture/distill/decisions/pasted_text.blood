@@ -26,7 +26,7 @@ fn remove_pasted_text(prompt: str) -> str {
 
 fn introduces_quotation(line: str) -> bool {
     let lowered = std.text.lower(line)
-    let sources: Vec<str> = [" message", " email", " said", " says", " wrote", " readme", " log", " mensaje", " correo", " dice", " dijo"]
+    let sources: Vec<str> = [" message ", " message:", " email ", " email:", " said ", " said:", " says ", " says:", " wrote ", " wrote:", " readme ", " readme:", " log ", " log:", " mensaje ", " mensaje:", " correo ", " correo:", " dice ", " dice:", " dijo ", " dijo:"]
 
     lowered.ends_with(":") && contains_any(" ${lowered}", sources)
 }
