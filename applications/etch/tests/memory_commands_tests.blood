@@ -27,6 +27,15 @@ test "save, search, list, show and forget work on one database" {
     }
 }
 
+test "forget does not delete a memory of another project" {
+    let fixture = fixture_in("forget-other-project")
+    remember_a_fact(fixture.clone(), "the shop closes on Mondays")
+    let other = Fixture { database: fixture.database.clone(), project: "other-project" }
+    let forgotten = run_forget(memory_arguments(other, ["#1"]))
+    assert!(forgotten.is_err(), "forgetting another project's memory should fail")
+    assert_eq!(stored_memories(fixture).len(), 1)
+}
+
 test "a command used wrongly exits with the usage code" {
     provide { std.sys.Host } {
         assert run_search([]) == EXIT_USAGE
