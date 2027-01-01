@@ -29,10 +29,9 @@ test "save, search, list, show and forget work on one database" {
 
 test "forget does not delete a memory of another project" {
     let fixture = fixture_in("forget-other-project")
-    remember_a_fact(fixture.clone(), "the shop closes on Mondays")
+    assert run_save(memory_arguments(fixture, ["the shop closes on Mondays"])) == EXIT_SUCCESS
     let other = Fixture { database: fixture.database.clone(), project: "other-project" }
-    let forgotten = run_forget(memory_arguments(other, ["#1"]))
-    assert!(forgotten.is_err(), "forgetting another project's memory should fail")
+    assert run_forget(memory_arguments(other, ["#1"])) == EXIT_FAILURE
     assert stored_memories(fixture).len() == 1
 }
 
