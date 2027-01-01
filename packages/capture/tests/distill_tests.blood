@@ -60,7 +60,7 @@ test "a repeated prompt yields one memory per title" {
     let events: Vec<etch.memory.Event> = [event_of(.Prompt, "always use pnpm here"), event_of(.Prompt, "always use pnpm here")]
 
     assert count_of_kind(distill_session_events(events), .Preference) == 1
-  }
+}
 
 test "rules with a base verb ending in ed are kept" {
     let rules: Vec<str> = ["Never embed secrets in the repo", "Always feed the linter the full config", "Always seed the demo database", "Always proceed with the dry run first", "always need two reviews", "always speed up the test suite", "always shed unused dependencies"]
