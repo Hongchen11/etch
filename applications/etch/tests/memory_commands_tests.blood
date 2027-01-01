@@ -28,12 +28,17 @@ test "save, search, list, show and forget work on one database" {
 }
 
 test "forget does not delete a memory of another project" {
-    provide { std.sys.Stdio } {
-        let fixture = fixture_in("forget-other-project")
-        assert run_save(memory_arguments(fixture, ["the shop closes on Mondays"])) == EXIT_SUCCESS
-        let other = Fixture { database: fixture.database.clone(), project: "other-project" }
-        assert run_forget(memory_arguments(other, ["#1"])) == EXIT_FAILURE
-        assert stored_memories(fixture).len() == 1
+    provide { std.sys.Host } {
+        let directory = std.r#test.TempDir.with_prefix("etch-forget")?
+        defer { let _ = try std.r#test.TempDir.close(move directory) }
+        let fixture = fixture_in(directory.path())
+        provide { std.sys.Env.Fixed(environment_with_home(directory.path())?) } {
+            assert run_save(memory_arguments(fixture, ["the shop closes on Mondays"])) == EXIT_SUCCESS
+            let other = Fixture { database: fixture.database.clone(), project: "other-project" }
+            assert run_forget(memory_arguments(other, ["#1"])) == EXIT_FAILURE
+            let kept = stored_memories(fixture)?
+            assert kept.len() == 1
+        }
     }
 }
 
