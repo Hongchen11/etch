@@ -33,7 +33,7 @@ test "forget does not delete a memory of another project" {
         defer { let _ = try std.r#test.TempDir.close(move directory) }
         let fixture = fixture_in(directory.path())
         provide { std.sys.Env.Fixed(environment_with_home(directory.path())?) } {
-            assert run_save(memory_arguments(fixture, ["the shop closes on Mondays"])) == EXIT_SUCCESS
+            assert run_save(memory_arguments(fixture, ["shop hours", "the shop closes on Mondays"])) == EXIT_SUCCESS
             let other = Fixture { database: fixture.database.clone(), project: "other-project" }
             assert run_forget(memory_arguments(other, ["#1"])) == EXIT_FAILURE
             let kept = stored_memories(fixture)?
