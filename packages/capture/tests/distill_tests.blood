@@ -75,8 +75,8 @@ test "a goal whose last command passed is not marked" {
 }
 
 test "rules after a login page heading are kept" {
-  let drafts = distill_session_events([event_of(.Prompt, "For the login page:\nAlways use the accent colour for errors.")])
-  assert count_of_kind(drafts, .Preference) == 1
+    let drafts = distill_session_events([event_of(.Prompt, "For the login page:\nAlways use the accent colour for errors.")])
+    assert count_of_kind(drafts, .Preference) == 1
 
     let log: Vec<etch.memory.Event> = [event_of(.Prompt, "Here is the log:\nalways use the shared button")]
     assert count_of_kind(distill_session_events(log), .Preference) == 0
