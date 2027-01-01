@@ -30,6 +30,8 @@ fn reports_an_event(tokens: Vec<str>, position: u64) -> bool {
 
 fn is_past_verb(word: str) -> bool {
     let endings: Vec<str> = ["ed", "ó", "í", "ou", "ei"]
+    let base_verbs: Vec<str> = ["embed", "feed", "seed", "bleed", "proceed", "succeed", "exceed", "need", "speed", "shed"]
+    if base_verbs.contains(word) { return false }
     if word.len() < 4 { return false }
 
     for ending in endings {
