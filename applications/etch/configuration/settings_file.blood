@@ -1,7 +1,6 @@
 namespace etch
 
-// a huge count means "no limit", not a number to compute with; anything larger
-// than this is capped to it so the arithmetic that uses it cannot overflow
+// a huge count means "no limit"; cap it so arithmetic cannot overflow
 pub const LARGEST_COUNT: u64 = 1000000
 
 pub struct Settings {
