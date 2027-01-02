@@ -1,7 +1,7 @@
 namespace etch.capture
 
 test "looking around is not work" {
-    let looking: Vec<str> = ["grep -rn TODO src", "grep -rn TODO src 2>/dev/null", "grep -rn TODO src 2>&1", "find . -name '*.blood'", "git branch", "git branch -a", "git branch --show-current", "git remote", "git remote -v", "git remote show origin", "echo hello > /dev/null"]
+    let looking: Vec<str> = ["grep -rn TODO src", "grep -rn TODO src 2>/dev/null", "grep -rn TODO src 2>&1", "find . -name '*.blood'", "git branch", "git branch -a", "git branch --all", "grep -rn \"=>\"\" src", "git branch --show-current", "git remote", "git remote -v", "git remote show origin", "echo hello > /dev/null"]
     for command in looking {
         assert !does_real_work(command)
     }
